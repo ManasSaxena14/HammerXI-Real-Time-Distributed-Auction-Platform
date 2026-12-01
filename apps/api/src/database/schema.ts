@@ -166,7 +166,7 @@ export const purseLedger = pgTable('purse_ledger', {
   organizationId: uuid('organization_id').notNull(),
   auctionId: uuid('auction_id').notNull(),
   franchiseId: uuid('franchise_id').notNull(),
-  account: text('account', { enum: ['purse', 'treasury'] }).notNull(),
+  account: text('account', { enum: ['purse', 'held', 'treasury'] }).notNull(),
   kind: text('kind', {
     enum: ['allocation', 'adjustment', 'hold', 'release', 'settlement'],
   }).notNull(),
