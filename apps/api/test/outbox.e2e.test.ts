@@ -50,12 +50,19 @@ describe('email outbox', () => {
 
   it('retries a failed delivery later and scrubs the body once sent', async () => {
     const recipient = uniqueEmail('retry');
-    const send = vi
-      .spyOn(first.mailbox, 'send')
-      .mockRejectedValueOnce(new Error('SMTP unavailable'));
-    const fallback = vi
-      .spyOn(second.mailbox, 'send')
-      .mockRejectedValue(new Error('SMTP unavailable'));
+    // Fail only this test's message, once: other messages may still be waiting in the shared outbox
+    let failuresLeft = 1;
+    const failOnceFor = (transport: TestApp['mailbox']) => {
+      const original = transport.send.bind(transport);
+      return vi.spyOn(transport, 'send').mockImplementation((email) => {
+        if (email.to === recipient && failuresLeft > 0) {
+          failuresLeft--;
+          return Promise.reject(new Error('SMTP unavailable'));
+        }
+        return original(email);
+      });
+    };
+    const spies = [failOnceFor(first.mailbox), failOnceFor(second.mailbox)];
     try {
       await enqueue(first, recipient);
       await vi.waitFor(async () => {
@@ -67,7 +74,6 @@ describe('email outbox', () => {
         expect(rows[0]!.last_error).toContain('SMTP unavailable');
       });
 
-      fallback.mockRestore();
       await first.db.query('UPDATE email_outbox SET available_at = now() WHERE recipient = $1', [
         recipient,
       ]);
@@ -75,14 +81,13 @@ describe('email outbox', () => {
 
       await vi.waitFor(async () => {
         const { rows } = await first.db.query(
-          'SELECT status, body_text, body_html FROM email_outbox WHERE recipient = $1',
+          'SELECT status, attempts, body_text, body_html FROM email_outbox WHERE recipient = $1',
           [recipient],
         );
-        expect(rows[0]).toEqual({ status: 'sent', body_text: null, body_html: null });
+        expect(rows[0]).toEqual({ status: 'sent', attempts: 1, body_text: null, body_html: null });
       });
     } finally {
-      send.mockRestore();
-      fallback.mockRestore();
+      spies.forEach((spy) => spy.mockRestore());
     }
   });
 });
