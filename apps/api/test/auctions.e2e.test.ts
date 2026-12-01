@@ -95,6 +95,15 @@ describe('auction setup', () => {
     expect(auction.pool.byStatus.available).toBe(168);
     for (const team of auction.franchises) expect(team.purseRemaining).toBe(auction.rules.purse);
 
+    // The list view counts teams and players with its own query, so check it separately
+    const listed = (await browser.get(`/api/orgs/${orgId}/auctions`)).json<{
+      auctions: { id: string; franchiseCount: number; playerCount: number }[];
+    }>();
+    expect(listed.auctions.find((a) => a.id === auction.id)).toMatchObject({
+      franchiseCount: 8,
+      playerCount: 168,
+    });
+
     const legs = await ledger(orgId, auction.id);
     expect(legs).toHaveLength(16);
     expect(legs.reduce((sum, leg) => sum + leg.amount, 0)).toBe(0);

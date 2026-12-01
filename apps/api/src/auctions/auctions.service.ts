@@ -92,8 +92,8 @@ export class AuctionsService {
       const rows = await tx
         .select({
           auction: auctions,
-          franchiseCount: sql<number>`(SELECT count(*)::int FROM franchises f WHERE f.auction_id = ${auctions.id})`,
-          playerCount: sql<number>`(SELECT count(*)::int FROM players p WHERE p.auction_id = ${auctions.id})`,
+          franchiseCount: sql<number>`(SELECT count(*)::int FROM franchises f WHERE f.auction_id = "auctions"."id")`,
+          playerCount: sql<number>`(SELECT count(*)::int FROM players p WHERE p.auction_id = "auctions"."id")`,
         })
         .from(auctions)
         .where(eq(auctions.organizationId, actor.orgId))
