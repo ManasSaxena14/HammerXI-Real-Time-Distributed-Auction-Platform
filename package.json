@@ -23,7 +23,8 @@
     "test": "npm run build:shared && npm run test --workspaces --if-present",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "check": "npm run format:check && npm run lint && npm run typecheck && npm test && npm run build"
+    "check": "npm run format:check && npm run lint && npm run typecheck && npm test && npm run build",
+    "dev:auth": "npm run dev:auth -w @hammerxi/api"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

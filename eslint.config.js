@@ -22,6 +22,10 @@ export default defineConfig(
     languageOptions: { globals: globals.browser },
   },
   {
+    files: ['apps/api/scripts/**/*.mjs'],
+    languageOptions: { globals: globals.node },
+  },
+  {
     // Asymmetric matchers such as expect.any() are typed as any by design
     files: ['**/*.test.{ts,tsx}', '**/test/**/*.ts'],
     rules: {
