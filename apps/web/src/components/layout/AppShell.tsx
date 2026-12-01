@@ -1,7 +1,7 @@
 import type { CurrentUser } from '@hammerxi/shared';
 import { useQueryClient } from '@tanstack/react-query';
 import { Activity, ChevronsUpDown, LogOut, MailWarning, Plus, UserRound } from 'lucide-react';
-import { Link, Outlet, useLocation, useNavigate, useParams } from 'react-router';
+import { Link, Outlet, ScrollRestoration, useLocation, useNavigate, useParams } from 'react-router';
 import { auth } from '../../lib/neon';
 import { useOrganizations } from '../../lib/organizations';
 import { Menu, MenuContent, MenuItem, MenuLabel, MenuSeparator, MenuTrigger } from '../ui/Menu';
@@ -108,6 +108,7 @@ export function AppShell({ user }: { user: CurrentUser }) {
         </div>
       </header>
 
+      <ScrollRestoration />
       <main id="main" className="mx-auto max-w-6xl px-5 pt-12 pb-24 sm:px-8">
         {/* Keyed by section, so moving between leagues animates but switching a league's tabs does not */}
         <div key={section} className="animate-[rise_380ms_var(--ease-snap)]">

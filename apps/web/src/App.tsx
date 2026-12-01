@@ -44,8 +44,18 @@ const router = createBrowserRouter([
         ...page(() => import('./pages/app/OrganizationLayout'), 'OrganizationLayout'),
         children: [
           { index: true, ...page(() => import('./pages/app/MembersPage'), 'MembersPage') },
+          { path: 'auctions', ...page(() => import('./pages/app/AuctionsPage'), 'AuctionsPage') },
           { path: 'activity', ...page(() => import('./pages/app/ActivityPage'), 'ActivityPage') },
           { path: 'settings', ...page(() => import('./pages/app/SettingsPage'), 'SettingsPage') },
+        ],
+      },
+      {
+        path: '/orgs/:orgId/auctions/:auctionId',
+        ...page(() => import('./pages/auction/AuctionLayout'), 'AuctionLayout'),
+        children: [
+          { index: true, ...page(() => import('./pages/auction/TeamsPage'), 'TeamsPage') },
+          { path: 'players', ...page(() => import('./pages/auction/PlayersPage'), 'PlayersPage') },
+          { path: 'rules', ...page(() => import('./pages/auction/RulesPage'), 'RulesPage') },
         ],
       },
     ],

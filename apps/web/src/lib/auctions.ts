@@ -1,0 +1,80 @@
+import type {
+  AuctionDetail,
+  AuctionPreset,
+  AuctionSummary,
+  MemberSummary,
+  PlayerPage,
+  PlayerRole,
+} from '@hammerxi/shared';
+import { type QueryClient, useInfiniteQuery, useQuery } from '@tanstack/react-query';
+import { useOutletContext } from 'react-router';
+import { api } from './api';
+import { keys } from './query';
+
+export const auctionPath = (orgId: string, auctionId = '') =>
+  `/api/orgs/${orgId}/auctions${auctionId ? `/${auctionId}` : ''}`;
+
+export const useAuctions = (orgId: string) =>
+  useQuery({
+    queryKey: keys.auctions(orgId),
+    queryFn: async () =>
+      (await api<{ auctions: AuctionSummary[] }>('GET', auctionPath(orgId))).auctions,
+  });
+
+export const useAuction = (orgId: string, auctionId: string) =>
+  useQuery({
+    queryKey: keys.auction(orgId, auctionId),
+    retry: false,
+    queryFn: async () =>
+      (await api<{ auction: AuctionDetail }>('GET', auctionPath(orgId, auctionId))).auction,
+  });
+
+export const usePresets = (orgId: string, enabled: boolean) =>
+  useQuery({
+    queryKey: keys.presets(orgId),
+    enabled,
+    staleTime: Infinity,
+    queryFn: async () =>
+      (await api<{ presets: AuctionPreset[] }>('GET', `/api/orgs/${orgId}/auction-presets`))
+        .presets,
+  });
+
+export const useMembers = (orgId: string) =>
+  useQuery({
+    queryKey: keys.members(orgId),
+    queryFn: async () =>
+      (await api<{ members: MemberSummary[] }>('GET', `/api/orgs/${orgId}/members`)).members,
+  });
+
+export interface PlayerFilters {
+  role?: PlayerRole | undefined;
+  q?: string | undefined;
+}
+
+export const usePlayers = (orgId: string, auctionId: string, filters: PlayerFilters) =>
+  useInfiniteQuery({
+    queryKey: [...keys.players(orgId, auctionId), filters],
+    initialPageParam: '',
+    getNextPageParam: (page: PlayerPage) => page.nextCursor ?? undefined,
+    queryFn: ({ pageParam }) => {
+      const query = new URLSearchParams({ limit: '50' });
+      if (pageParam) query.set('cursor', pageParam);
+      if (filters.role) query.set('role', filters.role);
+      if (filters.q) query.set('q', filters.q);
+      return api<PlayerPage>('GET', `${auctionPath(orgId, auctionId)}/players?${query}`);
+    },
+  });
+
+// A write returns the fresh overview; store it and refresh the lists that depend on it
+export function storeAuction(client: QueryClient, orgId: string, auction: AuctionDetail) {
+  client.setQueryData(keys.auction(orgId, auction.id), auction);
+  void client.invalidateQueries({ queryKey: keys.auctions(orgId), exact: true });
+}
+
+export interface AuctionContext {
+  orgId: string;
+  auction: AuctionDetail;
+  canManage: boolean;
+}
+
+export const useAuctionContext = () => useOutletContext<AuctionContext>();

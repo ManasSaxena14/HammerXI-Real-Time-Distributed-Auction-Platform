@@ -40,6 +40,7 @@ export function OrganizationLayout() {
   const org = organization.data;
   const tabs = [
     { to: '', label: 'Members', end: true },
+    { to: 'auctions', label: 'Auctions', end: false },
     ...(can(org.role, 'audit:read') ? [{ to: 'activity', label: 'Activity', end: false }] : []),
     { to: 'settings', label: 'Settings', end: false },
   ];

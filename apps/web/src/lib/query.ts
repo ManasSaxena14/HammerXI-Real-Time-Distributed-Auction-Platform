@@ -19,4 +19,9 @@ export const keys = {
   members: (id: string) => ['orgs', id, 'members'] as const,
   invitations: (id: string) => ['orgs', id, 'invitations'] as const,
   activity: (id: string) => ['orgs', id, 'activity'] as const,
+  auctions: (orgId: string) => ['orgs', orgId, 'auctions'] as const,
+  auction: (orgId: string, auctionId: string) => ['orgs', orgId, 'auctions', auctionId] as const,
+  players: (orgId: string, auctionId: string) =>
+    ['orgs', orgId, 'auctions', auctionId, 'players'] as const,
+  presets: (orgId: string) => ['orgs', orgId, 'auction-presets'] as const,
 };
