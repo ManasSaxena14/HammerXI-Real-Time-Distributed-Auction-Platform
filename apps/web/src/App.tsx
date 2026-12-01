@@ -50,6 +50,10 @@ const router = createBrowserRouter([
         ],
       },
       {
+        path: '/orgs/:orgId/auctions/:auctionId/room',
+        ...page(() => import('./pages/auction/RoomPage'), 'RoomPage'),
+      },
+      {
         path: '/orgs/:orgId/auctions/:auctionId',
         ...page(() => import('./pages/auction/AuctionLayout'), 'AuctionLayout'),
         children: [

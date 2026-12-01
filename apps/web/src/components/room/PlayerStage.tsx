@@ -1,0 +1,76 @@
+import { formatRupees, type LiveLot, playerRoleLabels } from '@hammerxi/shared';
+import gsap from 'gsap';
+import { useLayoutEffect, useRef } from 'react';
+import { cn } from '../../lib/cn';
+import { prefersReducedMotion } from '../motion/motion';
+
+// The player under the hammer, as a card that swings in on its own axis when a new lot opens
+export function PlayerStage({ lot, accent }: { lot: LiveLot; accent: string | null }) {
+  const card = useRef<HTMLDivElement>(null);
+
+  useLayoutEffect(() => {
+    const element = card.current;
+    if (!element || prefersReducedMotion()) return;
+    const tween = gsap.fromTo(
+      element,
+      { rotateY: -70, rotateX: 8, z: -260, opacity: 0, transformPerspective: 1100 },
+      { rotateY: 0, rotateX: 0, z: 0, opacity: 1, duration: 0.7, ease: 'expo.out' },
+    );
+    return () => {
+      tween.kill();
+    };
+  }, [lot.playerId]);
+
+  return (
+    <div className="[perspective:1100px]">
+      <div
+        ref={card}
+        className="relative overflow-hidden rounded-sheet bg-deck p-6 shadow-[inset_0_0_0_1px_var(--color-rail-strong),0_40px_80px_-40px_rgb(0_0_0/0.9)] [transform-style:preserve-3d] sm:p-8"
+        style={{
+          backgroundImage: `radial-gradient(90% 120% at 100% 0%, ${accent ?? '#d4ff3a'}26, transparent 55%)`,
+        }}
+      >
+        <span
+          aria-hidden
+          className="shout pointer-events-none absolute -right-4 -bottom-10 text-[9rem] leading-none text-white/[0.04] tabular sm:text-[13rem]"
+        >
+          {String(lot.lot).padStart(3, '0')}
+        </span>
+        <div className="relative flex flex-wrap items-center gap-2">
+          <span className="tag rounded-full bg-pink px-3 py-1 font-bold text-pink-ink">
+            Lot {lot.lot}
+          </span>
+          {lot.setName && <span className="tag text-haze">{lot.setName}</span>}
+        </div>
+        <h2 className="shout relative mt-5 text-[clamp(2rem,5vw,3.75rem)] leading-[0.92] text-balance">
+          {lot.name}
+        </h2>
+        <div className="relative mt-5 flex flex-wrap gap-2">
+          {[
+            playerRoleLabels[lot.role],
+            lot.country,
+            lot.overseas ? 'Overseas' : null,
+            lot.capped ? 'Capped' : 'Uncapped',
+          ]
+            .filter(Boolean)
+            .map((label) => (
+              <span
+                key={label}
+                className={cn(
+                  'tag rounded-full px-3 py-1.5 font-bold',
+                  label === 'Overseas'
+                    ? 'bg-pink/15 text-pink'
+                    : 'bg-stand text-mist shadow-[inset_0_0_0_1px_var(--color-rail)]',
+                )}
+              >
+                {label}
+              </span>
+            ))}
+        </div>
+        <p className="relative mt-6 text-small text-haze">
+          Base price <span className="font-semibold text-chalk">{formatRupees(lot.basePrice)}</span>
+        </p>
+      </div>
+    </div>
+  );
+}

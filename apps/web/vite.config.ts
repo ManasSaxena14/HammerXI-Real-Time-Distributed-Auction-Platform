@@ -18,6 +18,6 @@ export default defineConfig({
   // One .env at the project root configures both the API and the web app
   envDir: fileURLToPath(new URL('../..', import.meta.url)),
   // Same origin in development, so no cross-origin configuration is needed
-  server: { proxy: { '/api': `http://127.0.0.1:${apiPort()}` } },
+  server: { proxy: { '/api': { target: `http://127.0.0.1:${apiPort()}`, ws: true } } },
   test: { environment: 'jsdom' },
 });

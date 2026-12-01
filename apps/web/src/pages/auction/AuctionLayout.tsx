@@ -1,6 +1,6 @@
 import { type AuctionDetail, can, formatRupees } from '@hammerxi/shared';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { ArrowLeft, Lock, LockOpen } from 'lucide-react';
+import { ArrowLeft, Gavel, Lock, LockOpen } from 'lucide-react';
 import { Link, Outlet, useLocation, useParams } from 'react-router';
 import { Button } from '../../components/ui/Button';
 import { Notice } from '../../components/ui/Notice';
@@ -114,7 +114,18 @@ export function AuctionLayout() {
             {data.name}
           </h1>
         </div>
-        {canManage && <StatusAction orgId={orgId} auction={data} />}
+        <div className="flex flex-wrap gap-2">
+          {canManage && <StatusAction orgId={orgId} auction={data} />}
+          {data.status !== 'draft' && (
+            <Link
+              to="room"
+              className="sheen shout inline-flex h-11 items-center gap-2 rounded-control bg-pink px-5 text-small text-pink-ink shadow-[0_6px_0_var(--color-pink-deep)] transition-[transform,box-shadow] duration-150 ease-snap hover:brightness-110 active:translate-y-[5px] active:shadow-[0_1px_0_var(--color-pink-deep)]"
+            >
+              <Gavel className="size-4" aria-hidden />
+              {data.status === 'live' ? 'Enter live room' : 'Open room'}
+            </Link>
+          )}
+        </div>
       </header>
 
       <dl className="stagger mt-8 grid grid-cols-2 gap-3 md:grid-cols-4">

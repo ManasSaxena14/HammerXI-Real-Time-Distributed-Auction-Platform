@@ -244,6 +244,12 @@
   }
 }
 
+@keyframes pulse-ring {
+  50% {
+    transform: scale(1.06);
+  }
+}
+
 @keyframes pop {
   from {
     opacity: 0;
