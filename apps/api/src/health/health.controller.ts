@@ -1,8 +1,10 @@
 import { Controller, Get, Header, HttpStatus, Res } from '@nestjs/common';
 import type { LivenessReport, ReadinessReport } from '@hammerxi/shared';
 import type { FastifyReply } from 'fastify';
+import { Public } from '../common/decorators.js';
 import { HealthService } from './health.service.js';
 
+@Public()
 @Controller('health')
 export class HealthController {
   constructor(private readonly health: HealthService) {}

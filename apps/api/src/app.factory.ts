@@ -1,4 +1,6 @@
 import 'reflect-metadata';
+import fastifyCookie from '@fastify/cookie';
+import fastifyHelmet from '@fastify/helmet';
 import { NestFactory } from '@nestjs/core';
 import { FastifyAdapter, type NestFastifyApplication } from '@nestjs/platform-fastify';
 import { Logger } from 'nestjs-pino';
@@ -8,7 +10,11 @@ import { REQUEST_ID_HEADER, resolveRequestId } from './logging/request-id.js';
 
 export async function createApp(env: Env): Promise<NestFastifyApplication> {
   // Fastify assigns the ID, and the request logger picks up the same one
-  const adapter = new FastifyAdapter({ genReqId: resolveRequestId });
+  const adapter = new FastifyAdapter({
+    genReqId: resolveRequestId,
+    trustProxy: env.TRUST_PROXY,
+    bodyLimit: 64 * 1024,
+  });
   adapter.getInstance().addHook('onRequest', (request, reply, done) => {
     void reply.header(REQUEST_ID_HEADER, request.id);
     done();
@@ -19,5 +25,13 @@ export async function createApp(env: Env): Promise<NestFastifyApplication> {
   });
   app.useLogger(app.get(Logger));
   app.setGlobalPrefix('api');
+
+  await app.register(fastifyCookie);
+  // The API only returns JSON, so it can forbid everything a page would need
+  await app.register(fastifyHelmet, {
+    contentSecurityPolicy: { directives: { defaultSrc: ["'none'"], frameAncestors: ["'none'"] } },
+    crossOriginResourcePolicy: { policy: 'same-origin' },
+    referrerPolicy: { policy: 'no-referrer' },
+  });
   return app;
 }
