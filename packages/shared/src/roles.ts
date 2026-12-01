@@ -29,6 +29,8 @@ const permissionRoles = {
   'members:manage': ['owner', 'organiser'],
   'invitations:manage': ['owner', 'organiser'],
   'audit:read': ['owner', 'organiser'],
+  'auctions:read': roles,
+  'auctions:manage': ['owner', 'organiser'],
   'auctions:run': ['owner', 'organiser', 'auctioneer'],
   'auctions:bid': ['team_owner'],
 } as const satisfies Record<string, readonly Role[]>;

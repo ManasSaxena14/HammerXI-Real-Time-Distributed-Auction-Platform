@@ -3,3 +3,4 @@ export * from './errors.js';
 export * from './health.js';
 export * from './organizations.js';
 export * from './roles.js';
+export * from './auctions.js';

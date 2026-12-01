@@ -1,0 +1,255 @@
+import { z } from 'zod';
+
+// Money is held in whole rupees. 1 lakh = 100,000; 1 crore = 10,000,000.
+export const LAKH = 100_000;
+export const CRORE = 10_000_000;
+
+export const auctionStatuses = ['draft', 'ready', 'live', 'paused', 'completed'] as const;
+export type AuctionStatus = (typeof auctionStatuses)[number];
+
+export const playerRoles = ['batter', 'wicket_keeper', 'all_rounder', 'bowler'] as const;
+export type PlayerRole = (typeof playerRoles)[number];
+
+export const playerRoleLabels: Record<PlayerRole, string> = {
+  batter: 'Batter',
+  wicket_keeper: 'Wicket-keeper',
+  all_rounder: 'All-rounder',
+  bowler: 'Bowler',
+};
+
+export const playerStatuses = ['available', 'sold', 'unsold'] as const;
+export type PlayerStatus = (typeof playerStatuses)[number];
+
+const rupees = (max: number, label: string) =>
+  z
+    .number({ error: `Enter ${label}` })
+    .int('Use whole rupees')
+    .positive(`${label[0]?.toUpperCase()}${label.slice(1)} must be above zero`)
+    .max(max, `${label[0]?.toUpperCase()}${label.slice(1)} is too large`);
+
+// A bid below `upTo` rises by `step`; the last band has no ceiling
+export const incrementBandSchema = z.object({
+  upTo: z.number().int().positive().nullable(),
+  step: rupees(10 * CRORE, 'the step'),
+});
+export type IncrementBand = z.infer<typeof incrementBandSchema>;
+
+export const auctionRulesSchema = z
+  .object({
+    purse: rupees(1_000 * CRORE, 'the purse'),
+    squadMin: z.number().int().min(1, 'At least 1').max(40, 'At most 40'),
+    squadMax: z.number().int().min(1, 'At least 1').max(40, 'At most 40'),
+    overseasMax: z.number().int().min(0, 'Cannot be negative').max(40, 'At most 40'),
+    homeCountry: z.string().trim().min(2).max(56),
+    increments: z.array(incrementBandSchema).min(1, 'Add at least one band').max(8),
+  })
+  .superRefine((rules, ctx) => {
+    if (rules.squadMax < rules.squadMin) {
+      ctx.addIssue({ code: 'custom', path: ['squadMax'], message: 'Must be at least the minimum' });
+    }
+    if (rules.overseasMax > rules.squadMax) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['overseasMax'],
+        message: 'Cannot exceed the squad size',
+      });
+    }
+    rules.increments.forEach((band, index) => {
+      const last = index === rules.increments.length - 1;
+      if (last !== (band.upTo === null)) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['increments', index, 'upTo'],
+          message: last ? 'The last band has no ceiling' : 'Set where this band ends',
+        });
+      }
+      const previous = rules.increments[index - 1]?.upTo;
+      if (band.upTo !== null && previous != null && band.upTo <= previous) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['increments', index, 'upTo'],
+          message: 'Bands must rise',
+        });
+      }
+    });
+  });
+export type AuctionRules = z.infer<typeof auctionRulesSchema>;
+
+export const defaultAuctionRules: AuctionRules = {
+  purse: 100 * CRORE,
+  squadMin: 15,
+  squadMax: 22,
+  overseasMax: 6,
+  homeCountry: 'India',
+  increments: [
+    { upTo: 1 * CRORE, step: 5 * LAKH },
+    { upTo: 2 * CRORE, step: 10 * LAKH },
+    { upTo: 5 * CRORE, step: 20 * LAKH },
+    { upTo: null, step: 25 * LAKH },
+  ],
+};
+
+// The smallest valid bid after `current`
+export function nextBid(current: number, increments: readonly IncrementBand[]): number {
+  const band = increments.find((b) => b.upTo === null || current < b.upTo) ?? increments.at(-1);
+  if (!band) throw new Error('No increment bands');
+  return current + band.step;
+}
+
+export const auctionNameSchema = z
+  .string()
+  .trim()
+  .min(2, 'Use at least 2 characters')
+  .max(80, 'Use at most 80 characters');
+
+export const createAuctionRequestSchema = z.object({
+  name: auctionNameSchema,
+  presetId: z
+    .string()
+    .regex(/^[a-z0-9-]{1,60}$/)
+    .optional(),
+});
+
+export const updateAuctionRequestSchema = z.object({
+  expectedVersion: z.number().int().positive(),
+  name: auctionNameSchema.optional(),
+  rules: auctionRulesSchema.optional(),
+});
+
+export const auctionStatusRequestSchema = z.object({
+  status: z.enum(['draft', 'ready']),
+  expectedVersion: z.number().int().positive(),
+});
+
+const hexColour = z
+  .string()
+  .regex(/^#[0-9a-fA-F]{6}$/, 'Use a hex colour like #1a2b3c')
+  .transform((value) => value.toLowerCase());
+
+// Logos are either files shipped with the web app or https URLs
+const logoUrl = z
+  .string()
+  .trim()
+  .max(300)
+  .regex(/^(\/presets\/[a-z0-9-]+\/[A-Za-z0-9._-]+|https:\/\/\S+)$/, 'Use an https image URL');
+
+export const franchiseInputSchema = z.object({
+  name: z.string().trim().min(2, 'Use at least 2 characters').max(60, 'Use at most 60 characters'),
+  code: z
+    .string()
+    .trim()
+    .toUpperCase()
+    .regex(/^[A-Z0-9]{2,5}$/, 'Use 2 to 5 letters or digits'),
+  primaryColor: hexColour,
+  secondaryColor: hexColour,
+  logoUrl: logoUrl.nullable().optional(),
+});
+export const updateFranchiseRequestSchema = franchiseInputSchema.partial().extend({
+  ownerUserId: z.uuid().nullable().optional(),
+});
+
+export const playerInputSchema = z.object({
+  name: z.string().trim().min(2, 'Use at least 2 characters').max(60, 'Use at most 60 characters'),
+  role: z.enum(playerRoles, { error: 'Choose a role' }),
+  country: z.string().trim().min(2, 'Enter a country').max(56),
+  capped: z.boolean(),
+  basePrice: rupees(100 * CRORE, 'the base price'),
+  setName: z.string().trim().max(40).nullable().optional(),
+  overseas: z.boolean().optional(),
+});
+export const updatePlayerRequestSchema = playerInputSchema.partial();
+
+export const importPlayersRequestSchema = z.object({
+  csv: z.string().min(1, 'The file is empty').max(1_000_000, 'Keep the file under 1 MB'),
+});
+
+export const playerListQuerySchema = z.object({
+  cursor: z.string().max(200).optional(),
+  limit: z.coerce.number().int().min(1).max(100).default(50),
+  role: z.enum(playerRoles).optional(),
+  status: z.enum(playerStatuses).optional(),
+  q: z.string().trim().max(60).optional(),
+});
+
+export interface AuctionSummary {
+  id: string;
+  name: string;
+  status: AuctionStatus;
+  purse: number;
+  franchiseCount: number;
+  playerCount: number;
+  presetId: string | null;
+  createdAt: string;
+}
+
+export interface FranchiseSummary {
+  id: string;
+  name: string;
+  code: string;
+  primaryColor: string;
+  secondaryColor: string;
+  logoUrl: string | null;
+  owner: { userId: string; displayName: string } | null;
+  purseRemaining: number;
+  squadSize: number;
+  overseasCount: number;
+}
+
+export interface PoolStats {
+  total: number;
+  overseas: number;
+  capped: number;
+  byRole: Record<PlayerRole, number>;
+  byStatus: Record<PlayerStatus, number>;
+}
+
+export interface AuctionDetail extends AuctionSummary {
+  rules: AuctionRules;
+  version: number;
+  franchises: FranchiseSummary[];
+  pool: PoolStats;
+}
+
+export interface PlayerSummary {
+  id: string;
+  lot: number;
+  name: string;
+  role: PlayerRole;
+  country: string;
+  overseas: boolean;
+  capped: boolean;
+  basePrice: number;
+  setName: string | null;
+  status: PlayerStatus;
+}
+
+export interface PlayerPage {
+  players: PlayerSummary[];
+  nextCursor: string | null;
+}
+
+export interface ImportResult {
+  created: number;
+  updated: number;
+  unchanged: number;
+  errors: { row: number; message: string }[];
+}
+
+export interface AuctionPreset {
+  id: string;
+  name: string;
+  description: string;
+  franchiseCount: number;
+  playerCount: number;
+}
+
+// ₹2 Cr, ₹75 L, ₹1.25 Cr
+export function formatRupees(amount: number): string {
+  const sign = amount < 0 ? '-' : '';
+  const value = Math.abs(amount);
+  if (value >= CRORE) return `${sign}₹${trim(value / CRORE)} Cr`;
+  if (value >= LAKH) return `${sign}₹${trim(value / LAKH)} L`;
+  return `${sign}₹${value.toLocaleString('en-IN')}`;
+}
+
+const trim = (value: number) => Number(value.toFixed(2)).toString();
