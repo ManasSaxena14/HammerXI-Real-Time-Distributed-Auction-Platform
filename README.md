@@ -8,13 +8,14 @@ Real-time cricket player auction platform built with TypeScript, React, NestJS, 
 
 ## Features
 
-**Accounts and sessions**
+**Accounts**
 
-- Email sign-up with verification, sign-in, password reset and password change
-- Google sign-in through OpenID Connect with PKCE, state and nonce
-- Short-lived access tokens with rotating refresh tokens; a replayed refresh token ends the session
-- Device list with remote sign-out; revocation takes effect on every server at once
-- Registration cannot be used to discover accounts or to pre-claim someone else's email
+- Sign-up, sign-in, Google sign-in and password reset through Neon Auth, with six-digit email codes
+- The API verifies Neon's short-lived Ed25519 JWTs against its published keys; no session state is
+  shared between the identity provider and the API
+- Users are provisioned on their first request and kept in step with changes made in Neon
+- Signing out everywhere revokes every session at once
+- Only verified email addresses can accept invitations
 
 **Organisations**
 
@@ -30,15 +31,22 @@ Real-time cricket player auction platform built with TypeScript, React, NestJS, 
 - Same-origin checks on every state-changing request, plus strict security headers
 - Consistent JSON errors carrying a request ID that matches the server logs
 
+**Interface**
+
+- Dark, high-contrast design built for a live event, with a 3D cricket ball rendered in Three.js
+- GSAP headline and ticker motion, sliding tabs, pointer-lit cards and staggered lists
+- Heavy pieces load on demand, pause when off-screen and respect reduced-motion settings
+
 ## Tech stack
 
-| Layer    | Technology                                                     |
-| -------- | -------------------------------------------------------------- |
-| Web      | React 19, React Router, TanStack Query, Tailwind CSS, Radix UI |
-| API      | NestJS on Fastify, Zod, Pino, jose, Argon2id                   |
-| Data     | PostgreSQL with Drizzle and row-level security, Redis          |
-| Quality  | TypeScript, ESLint, Prettier, Vitest                           |
-| Delivery | GitHub Actions                                                 |
+| Layer    | Technology                                                                     |
+| -------- | ------------------------------------------------------------------------------ |
+| Web      | React 19, React Router, TanStack Query, Tailwind CSS, Radix UI, GSAP, Three.js |
+| API      | NestJS on Fastify, Zod, Pino, jose                                             |
+| Data     | PostgreSQL with Drizzle and row-level security, Redis                          |
+| Identity | Neon Auth (Better Auth), Ed25519 JWTs                                          |
+| Quality  | TypeScript, ESLint, Prettier, Vitest                                           |
+| Delivery | GitHub Actions                                                                 |
 
 ## Getting started
 
@@ -72,8 +80,28 @@ npm ci
 cp .env.example .env
 ```
 
-In `.env`, set `DATABASE_URL` to use the `hammerxi` role and fill in `JWT_SECRET`
-(`openssl rand -base64 48` generates one). Then:
+In `.env`, set `DATABASE_URL` to use the `hammerxi` role. Then choose how people sign in.
+
+### Sign-in with Neon Auth
+
+1. Create a free project at [neon.com](https://neon.com) and open **Auth** in the console.
+2. Enable Neon Auth, then turn on **Email OTP** so sign-up and password reset use six-digit codes.
+   Google sign-in works with Neon's shared credentials in development.
+3. Add `http://localhost:5173` (and your production origin later) to the trusted domains.
+4. Copy the Auth URL into both `NEON_AUTH_URL` and `VITE_NEON_AUTH_URL`.
+
+### Sign-in offline
+
+Without a Neon project, a local stand-in serves the same endpoints and signs tokens the same way.
+Keep the default `http://localhost:4400/neondb/auth` in both variables and run, in its own terminal:
+
+```bash
+npm run dev:auth
+```
+
+One-time codes are printed in that terminal instead of being emailed.
+
+### Run
 
 ```bash
 npm run db:migrate
@@ -81,46 +109,46 @@ npm run dev
 ```
 
 The web app runs at http://localhost:5173 and the API at http://127.0.0.1:4000. In development,
-emails are printed to the API log, so verification and invitation links can be followed from there.
+emails are printed to the API log, so invitation links can be followed from there.
 
 ## Configuration
 
-| Variable                | Required  | Default                 | Description                             |
-| ----------------------- | --------- | ----------------------- | --------------------------------------- |
-| `DATABASE_URL`          | Yes       |                         | PostgreSQL connection string            |
-| `REDIS_URL`             | Yes       |                         | `redis://` or `rediss://` URL           |
-| `JWT_SECRET`            | Yes       |                         | At least 32 characters                  |
-| `APP_ORIGIN`            | No        | `http://localhost:5173` | Origin of the web app                   |
-| `EMAIL_TRANSPORT`       | No        | `log`                   | `log` or `smtp` (`smtp` in production)  |
-| `SMTP_URL`              | With smtp |                         | `smtp://` or `smtps://` URL             |
-| `EMAIL_FROM`            | No        | `HammerXI <no-reply@…>` | Sender address                          |
-| `GOOGLE_CLIENT_ID`      | No        |                         | Enables Google sign-in, with the secret |
-| `GOOGLE_CLIENT_SECRET`  | No        |                         |                                         |
-| `REDIS_KEY_PREFIX`      | No        | `hx:`                   | Namespace for keys on a shared Redis    |
-| `TRUST_PROXY`           | No        | `false`                 | Read client IPs from `X-Forwarded-For`  |
-| `HOST` / `PORT`         | No        | `127.0.0.1` / `4000`    | API address                             |
-| `LOG_LEVEL`             | No        | `info`                  | Pino log level                          |
-| `DEPENDENCY_TIMEOUT_MS` | No        | `2000`                  | Limit for database and Redis calls      |
+| Variable                | Required  | Default                 | Description                            |
+| ----------------------- | --------- | ----------------------- | -------------------------------------- |
+| `DATABASE_URL`          | Yes       |                         | PostgreSQL connection string           |
+| `REDIS_URL`             | Yes       |                         | `redis://` or `rediss://` URL          |
+| `NEON_AUTH_URL`         | Yes       |                         | Neon Auth URL; issues the API's tokens |
+| `VITE_NEON_AUTH_URL`    | Web       |                         | The same URL, read by the web app      |
+| `APP_ORIGIN`            | No        | `http://localhost:5173` | Origin of the web app                  |
+| `EMAIL_TRANSPORT`       | No        | `log`                   | `log` or `smtp` (`smtp` in production) |
+| `SMTP_URL`              | With smtp |                         | `smtp://` or `smtps://` URL            |
+| `EMAIL_FROM`            | No        | `HammerXI <no-reply@…>` | Sender address                         |
+| `REDIS_KEY_PREFIX`      | No        | `hx:`                   | Namespace for keys on a shared Redis   |
+| `TRUST_PROXY`           | No        | `false`                 | Read client IPs from `X-Forwarded-For` |
+| `HOST` / `PORT`         | No        | `127.0.0.1` / `4000`    | API address                            |
+| `LOG_LEVEL`             | No        | `info`                  | Pino log level                         |
+| `DEPENDENCY_TIMEOUT_MS` | No        | `2000`                  | Limit for database and Redis calls     |
 
 The API refuses to start if the configuration is invalid or unsafe for production.
 
 ## API
 
-| Area          | Endpoints                                                                                                                                                         |
-| ------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Health        | `GET /api/health/live`, `GET /api/health/ready`                                                                                                                   |
-| Auth          | `POST /api/auth/register`, `verify-email`, `resend-verification`, `login`, `refresh`, `logout`, `forgot-password`, `reset-password`; `GET /api/auth/google/start` |
-| Account       | `GET`/`PATCH /api/me`, `POST /api/me/password`, `GET`/`DELETE /api/me/sessions`                                                                                   |
-| Organisations | `GET`/`POST /api/orgs`, `GET`/`PATCH`/`DELETE /api/orgs/:id`, members, invitations, audit events                                                                  |
-| Invitations   | `POST /api/invitations/preview`, `POST /api/invitations/accept`                                                                                                   |
+| Area          | Endpoints                                                                                        |
+| ------------- | ------------------------------------------------------------------------------------------------ |
+| Health        | `GET /api/health/live`, `GET /api/health/ready`                                                  |
+| Account       | `GET`/`PATCH /api/me`                                                                            |
+| Organisations | `GET`/`POST /api/orgs`, `GET`/`PATCH`/`DELETE /api/orgs/:id`, members, invitations, audit events |
+| Invitations   | `POST /api/invitations/preview`, `POST /api/invitations/accept`                                  |
 
-Errors share one shape: `{ "error": { "code", "message", "fields"?, "requestId" } }`.
+Every endpoint except health needs `Authorization: Bearer <Neon Auth JWT>`. Errors share one shape:
+`{ "error": { "code", "message", "fields"?, "requestId" } }`.
 
 ## Scripts
 
 | Command              | Description                              |
 | -------------------- | ---------------------------------------- |
 | `npm run dev`        | Start the web app and API with reload    |
+| `npm run dev:auth`   | Run the offline Neon Auth stand-in       |
 | `npm run build`      | Build all workspaces                     |
 | `npm start`          | Run the built API                        |
 | `npm run db:migrate` | Apply database migrations                |
