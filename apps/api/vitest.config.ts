@@ -10,5 +10,9 @@ export default defineConfig({
   plugins: [swc.vite({ module: { type: 'es6' } })],
   test: {
     include: ['src/**/*.test.ts', 'test/**/*.test.ts'],
+    // End-to-end files share one database and email outbox
+    fileParallelism: false,
+    testTimeout: 15_000,
+    hookTimeout: 20_000,
   },
 });

@@ -5,7 +5,13 @@ import { createApp } from '../src/app.factory.js';
 import { loadEnv } from '../src/config/env.js';
 
 // Requires running PostgreSQL and Redis servers (see README)
-const baseEnv = { ...process.env, NODE_ENV: 'test', LOG_LEVEL: 'silent' };
+const baseEnv = {
+  JWT_SECRET: 'test-secret-that-is-at-least-32-characters',
+  ...process.env,
+  NODE_ENV: 'test',
+  LOG_LEVEL: 'silent',
+  EMAIL_TRANSPORT: 'memory',
+};
 
 async function startApp(overrides: NodeJS.ProcessEnv = {}): Promise<NestFastifyApplication> {
   const app = await createApp(loadEnv({ ...baseEnv, ...overrides }));
