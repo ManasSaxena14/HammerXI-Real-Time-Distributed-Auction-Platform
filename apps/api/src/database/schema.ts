@@ -173,3 +173,15 @@ export const purseLedger = pgTable('purse_ledger', {
   amount: bigint('amount', { mode: 'number' }).notNull(),
   createdAt: timestamptz('created_at').notNull().defaultNow(),
 });
+
+export const bids = pgTable('bids', {
+  id: bigint('id', { mode: 'number' }).primaryKey().generatedAlwaysAsIdentity(),
+  organizationId: uuid('organization_id').notNull(),
+  auctionId: uuid('auction_id').notNull(),
+  playerId: uuid('player_id').notNull(),
+  franchiseId: uuid('franchise_id').notNull(),
+  amount: bigint('amount', { mode: 'number' }).notNull(),
+  seq: integer('seq').notNull(),
+  placedBy: uuid('placed_by'),
+  placedAt: timestamptz('placed_at').notNull(),
+});

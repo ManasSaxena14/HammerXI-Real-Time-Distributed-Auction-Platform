@@ -8,5 +8,6 @@ import { PresetsService } from './presets.service.js';
 @Module({
   controllers: [AuctionsController],
   providers: [AuctionsService, AuctionCache, PresetsService, OrganizationGuard],
+  exports: [AuctionCache],
 })
 export class AuctionsModule {}

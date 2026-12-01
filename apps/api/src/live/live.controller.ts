@@ -1,0 +1,109 @@
+import { Controller, Get, HttpCode, Param, Post, UseGuards } from '@nestjs/common';
+import { Auth, Membership } from '../common/decorators.js';
+import { parseId } from '../common/parse.js';
+import type { AuthContext, MembershipContext } from '../common/request-context.js';
+import { OrganizationGuard, RequirePermission } from '../organizations/organization.guard.js';
+import { LiveService } from './live.service.js';
+
+const actorOf = (auth: AuthContext, membership: MembershipContext) => ({
+  userId: auth.userId,
+  ...membership,
+});
+
+// The auctioneer's controls. Every change is also pushed to the room over the live socket.
+@Controller('orgs/:orgId/auctions/:auctionId/live')
+@UseGuards(OrganizationGuard)
+export class LiveController {
+  constructor(private readonly live: LiveService) {}
+
+  @Get()
+  @RequirePermission('auctions:read')
+  async snapshot(@Membership() membership: MembershipContext, @Param('auctionId') id: string) {
+    return { snapshot: await this.live.snapshot(membership.orgId, parseId(id, 'Auction')) };
+  }
+
+  @Post('start')
+  @HttpCode(200)
+  @RequirePermission('auctions:run')
+  async start(
+    @Auth() auth: AuthContext,
+    @Membership() membership: MembershipContext,
+    @Param('auctionId') id: string,
+  ) {
+    return { snapshot: await this.live.start(actorOf(auth, membership), parseId(id, 'Auction')) };
+  }
+
+  @Post('next')
+  @HttpCode(200)
+  @RequirePermission('auctions:run')
+  async next(
+    @Auth() auth: AuthContext,
+    @Membership() membership: MembershipContext,
+    @Param('auctionId') id: string,
+  ) {
+    return { snapshot: await this.live.nextLot(actorOf(auth, membership), parseId(id, 'Auction')) };
+  }
+
+  @Post('sold')
+  @HttpCode(200)
+  @RequirePermission('auctions:run')
+  async sold(
+    @Auth() auth: AuthContext,
+    @Membership() membership: MembershipContext,
+    @Param('auctionId') id: string,
+  ) {
+    return {
+      snapshot: await this.live.closeNow(actorOf(auth, membership), parseId(id, 'Auction'), false),
+    };
+  }
+
+  @Post('unsold')
+  @HttpCode(200)
+  @RequirePermission('auctions:run')
+  async unsold(
+    @Auth() auth: AuthContext,
+    @Membership() membership: MembershipContext,
+    @Param('auctionId') id: string,
+  ) {
+    return {
+      snapshot: await this.live.closeNow(actorOf(auth, membership), parseId(id, 'Auction'), true),
+    };
+  }
+
+  @Post('pause')
+  @HttpCode(200)
+  @RequirePermission('auctions:run')
+  async pause(
+    @Auth() auth: AuthContext,
+    @Membership() membership: MembershipContext,
+    @Param('auctionId') id: string,
+  ) {
+    return {
+      snapshot: await this.live.pause(actorOf(auth, membership), parseId(id, 'Auction'), 'pause'),
+    };
+  }
+
+  @Post('resume')
+  @HttpCode(200)
+  @RequirePermission('auctions:run')
+  async resume(
+    @Auth() auth: AuthContext,
+    @Membership() membership: MembershipContext,
+    @Param('auctionId') id: string,
+  ) {
+    return {
+      snapshot: await this.live.pause(actorOf(auth, membership), parseId(id, 'Auction'), 'resume'),
+    };
+  }
+
+  @Post('end')
+  @HttpCode(200)
+  @RequirePermission('auctions:run')
+  async end(
+    @Auth() auth: AuthContext,
+    @Membership() membership: MembershipContext,
+    @Param('auctionId') id: string,
+  ) {
+    return { snapshot: await this.live.end(actorOf(auth, membership), parseId(id, 'Auction')) };
+  }
+}

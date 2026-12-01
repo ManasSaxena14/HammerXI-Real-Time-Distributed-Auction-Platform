@@ -8,6 +8,6 @@ import { NeonTokenVerifier } from './neon-token.verifier.js';
 @Module({
   controllers: [MeController],
   providers: [AuthGuard, NeonTokenVerifier, UserSyncService],
-  exports: [AuthGuard, UserSyncService],
+  exports: [AuthGuard, NeonTokenVerifier, UserSyncService],
 })
 export class AuthModule {}

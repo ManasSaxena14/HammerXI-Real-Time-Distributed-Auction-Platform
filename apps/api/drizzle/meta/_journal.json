@@ -29,6 +29,13 @@
       "when": 1796140000000,
       "tag": "0003_auction_setup",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796141000000,
+      "tag": "0004_live_bids",
+      "breakpoints": true
     }
   ]
 }

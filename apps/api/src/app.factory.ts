@@ -12,7 +12,8 @@ export async function createApp(env: Env): Promise<NestFastifyApplication> {
   const adapter = new FastifyAdapter({
     genReqId: resolveRequestId,
     trustProxy: env.TRUST_PROXY,
-    bodyLimit: 64 * 1024,
+    // Large enough for a player CSV import; every body is still validated field by field
+    bodyLimit: 1024 * 1024 + 64 * 1024,
   });
   adapter.getInstance().addHook('onRequest', (request, reply, done) => {
     void reply.header(REQUEST_ID_HEADER, request.id);

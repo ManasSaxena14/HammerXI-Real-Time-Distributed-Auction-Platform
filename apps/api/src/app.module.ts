@@ -11,6 +11,7 @@ import type { Env } from './config/env.js';
 import { DatabaseModule } from './database/database.module.js';
 import { EmailModule } from './email/email.module.js';
 import { HealthModule } from './health/health.module.js';
+import { LiveModule } from './live/live.module.js';
 import { loggerOptions } from './logging/logger.options.js';
 import { OrganizationsModule } from './organizations/organizations.module.js';
 import { RateLimitGuard } from './rate-limit/rate-limit.guard.js';
@@ -34,6 +35,7 @@ export class AppModule {
         AuthModule,
         OrganizationsModule,
         AuctionsModule,
+        LiveModule,
         HealthModule,
       ],
       providers: [

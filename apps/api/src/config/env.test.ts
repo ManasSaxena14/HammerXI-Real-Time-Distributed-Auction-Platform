@@ -22,6 +22,8 @@ describe('loadEnv', () => {
       EMAIL_TRANSPORT: 'log',
       EMAIL_FROM: 'HammerXI <no-reply@hammerxi.local>',
       EMAIL_POLL_INTERVAL_MS: 2000,
+      LIVE_OPEN_MS: 15_000,
+      LIVE_EXTEND_MS: 10_000,
     });
   });
 

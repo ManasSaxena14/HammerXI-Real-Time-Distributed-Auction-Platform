@@ -1,0 +1,200 @@
+import {
+  Inject,
+  Injectable,
+  Logger,
+  type OnApplicationBootstrap,
+  type OnApplicationShutdown,
+} from '@nestjs/common';
+import { HttpAdapterHost } from '@nestjs/core';
+import {
+  type BidAck,
+  bidRejectionMessages,
+  bidRequestSchema,
+  can,
+  type JoinAck,
+  joinRequestSchema,
+  LIVE_SOCKET_PATH,
+} from '@hammerxi/shared';
+import { and, eq } from 'drizzle-orm';
+import type { Server as HttpServer } from 'node:http';
+import { Server, type Socket } from 'socket.io';
+import { NeonTokenVerifier } from '../auth/neon-token.verifier.js';
+import { ENV } from '../config/config.module.js';
+import type { Env } from '../config/env.js';
+import { DatabaseService } from '../database/database.service.js';
+import { auctions, franchises, memberships } from '../database/schema.js';
+import { UserSyncService } from '../users/user-sync.service.js';
+import { LiveHub, roomOf } from './live-hub.js';
+import { LiveStore } from './live-store.js';
+import { LiveService } from './live.service.js';
+
+interface Access {
+  orgId: string;
+  teams: Set<string>;
+}
+
+interface SocketData {
+  userId: string;
+  access: Map<string, Access>;
+  recentBids: number[];
+}
+
+type LiveSocket = Socket<
+  Record<string, never>,
+  Record<string, never>,
+  Record<string, never>,
+  SocketData
+>;
+
+const BIDS_PER_SECOND = 8;
+
+const replyWith = (ack: unknown) =>
+  typeof ack === 'function' ? (ack as (body: unknown) => void) : () => undefined;
+
+// The live channel. Commands from the auctioneer arrive over HTTP; bids arrive here, because a
+// bid is latency-sensitive and the socket is already open. The handshake carries the same Neon
+// Auth token as HTTP requests, and joining a room re-checks membership in the database.
+@Injectable()
+export class LiveGateway implements OnApplicationBootstrap, OnApplicationShutdown {
+  private readonly logger = new Logger(LiveGateway.name);
+  private io: Server | null = null;
+
+  constructor(
+    private readonly adapterHost: HttpAdapterHost,
+    private readonly hub: LiveHub,
+    private readonly verifier: NeonTokenVerifier,
+    private readonly users: UserSyncService,
+    private readonly database: DatabaseService,
+    private readonly live: LiveService,
+    private readonly store: LiveStore,
+    @Inject(ENV) private readonly env: Env,
+  ) {}
+
+  onApplicationBootstrap(): void {
+    const httpServer = this.adapterHost.httpAdapter.getHttpServer() as HttpServer;
+    const io = new Server(httpServer, {
+      path: LIVE_SOCKET_PATH,
+      serveClient: false,
+      transports: ['websocket'],
+      pingInterval: 10_000,
+      pingTimeout: 8_000,
+      maxHttpBufferSize: 16 * 1024,
+      // Browsers always send Origin on a WebSocket handshake; refuse other sites outright
+      allowRequest: (request, callback) => {
+        const origin = request.headers.origin;
+        callback(null, !origin || origin === this.env.APP_ORIGIN);
+      },
+    });
+
+    io.use((socket: LiveSocket, next) => {
+      const token = (socket.handshake.auth as { token?: unknown }).token;
+      void (async () => {
+        const identity = typeof token === 'string' ? await this.verifier.verify(token) : null;
+        if (!identity) return next(new Error('unauthenticated'));
+        await this.users.sync(identity);
+        socket.data.userId = identity.userId;
+        socket.data.access = new Map();
+        socket.data.recentBids = [];
+        next();
+      })().catch(() => next(new Error('unavailable')));
+    });
+
+    io.on('connection', (socket: LiveSocket) => {
+      socket.on('join', (payload: unknown, ack: unknown) => {
+        void this.join(socket, payload).then(replyWith(ack));
+      });
+      socket.on('leave', (payload: unknown) => {
+        const auctionId = (payload as { auctionId?: unknown } | null)?.auctionId;
+        if (typeof auctionId !== 'string') return;
+        socket.data.access.delete(auctionId);
+        void socket.leave(roomOf(auctionId));
+      });
+      socket.on('bid', (payload: unknown, ack: unknown) => {
+        void this.bid(socket, payload).then(replyWith(ack));
+      });
+      // Lets clients estimate their offset from the clock deadlines are measured in
+      socket.on('time', (ack: unknown) => {
+        void this.store.now().then(replyWith(ack), () => replyWith(ack)(Date.now()));
+      });
+    });
+
+    this.io = io;
+    this.hub.attach(io);
+  }
+
+  async onApplicationShutdown(): Promise<void> {
+    await this.io?.close();
+  }
+
+  private async join(socket: LiveSocket, payload: unknown): Promise<JoinAck> {
+    const parsed = joinRequestSchema.safeParse(payload);
+    if (!parsed.success) return { ok: false, message: 'Invalid request' };
+    const { orgId, auctionId } = parsed.data;
+    const userId = socket.data.userId;
+
+    try {
+      const found = await this.database.withTenant({ userId, orgId }, async (tx) => {
+        const [membership] = await tx
+          .select({ role: memberships.role })
+          .from(memberships)
+          .where(and(eq(memberships.organizationId, orgId), eq(memberships.userId, userId)));
+        if (!membership) return null;
+        const [auction] = await tx
+          .select({ id: auctions.id })
+          .from(auctions)
+          .where(and(eq(auctions.id, auctionId), eq(auctions.organizationId, orgId)));
+        if (!auction) return null;
+        const teams = await tx
+          .select({ id: franchises.id, owner: franchises.ownerUserId })
+          .from(franchises)
+          .where(eq(franchises.auctionId, auctionId));
+        return { role: membership.role, teams };
+      });
+      if (!found) return { ok: false, message: 'Auction not found' };
+
+      const canRun = can(found.role, 'auctions:run');
+      // Those running the room can take floor bids for any team; team owners bid for their own
+      const biddable = found.teams
+        .filter((team) => canRun || team.owner === userId)
+        .map((team) => team.id);
+      socket.data.access.set(auctionId, { orgId, teams: new Set(biddable) });
+      await socket.join(roomOf(auctionId));
+
+      const snapshot = await this.live.snapshot(orgId, auctionId);
+      return {
+        ok: true,
+        canRun,
+        biddableTeamIds: biddable,
+        ...(snapshot ? { snapshot } : {}),
+      };
+    } catch (error) {
+      this.logger.error(`Join failed: ${(error as Error).message}`);
+      return { ok: false, message: 'Could not join the auction' };
+    }
+  }
+
+  private async bid(socket: LiveSocket, payload: unknown): Promise<BidAck> {
+    const parsed = bidRequestSchema.safeParse(payload);
+    if (!parsed.success) {
+      return { ok: false, code: 'stale_amount', message: 'Invalid bid' };
+    }
+    const access = socket.data.access.get(parsed.data.auctionId);
+    if (!access?.teams.has(parsed.data.franchiseId)) {
+      return { ok: false, code: 'not_allowed', message: bidRejectionMessages.not_allowed };
+    }
+
+    const now = Date.now();
+    const recent = socket.data.recentBids.filter((at) => now - at < 1000);
+    if (recent.length >= BIDS_PER_SECOND) {
+      return { ok: false, code: 'rate_limited', message: bidRejectionMessages.rate_limited };
+    }
+    socket.data.recentBids = [...recent, now];
+
+    try {
+      return await this.live.bid(socket.data.userId, parsed.data);
+    } catch (error) {
+      this.logger.error(`Bid failed: ${(error as Error).message}`);
+      return { ok: false, code: 'not_open', message: 'The bid could not be placed. Try again.' };
+    }
+  }
+}
