@@ -1,0 +1,169 @@
+Name,Role,Country,Capped,Base Price,Set
+Akash Mishra,bowler,India,yes,2 Cr,Marquee
+Andre Clarke,bowler,West Indies,yes,2 Cr,Marquee
+Ankit Nair,all_rounder,India,yes,2 Cr,Marquee
+Dilan Perera,all_rounder,Sri Lanka,yes,2 Cr,Marquee
+Freddie Pembridge,batter,England,yes,2 Cr,Marquee
+George Carlisle,all_rounder,England,yes,2 Cr,Marquee
+Hamish Hartley,bowler,Australia,yes,2 Cr,Marquee
+Harry Hollins,batter,England,yes,2 Cr,Marquee
+Harry Whitmore,batter,England,yes,2 Cr,Marquee
+Jatin Dutta,bowler,India,yes,2 Cr,Marquee
+Kemar Joseph,bowler,West Indies,yes,2 Cr,Marquee
+Kieran Sinclair,batter,New Zealand,yes,2 Cr,Marquee
+Liam Doyle,batter,Australia,yes,2 Cr,Marquee
+Manav Ghosh,all_rounder,India,yes,2 Cr,Marquee
+Nikhil Pandey,all_rounder,India,yes,2 Cr,Marquee
+Rahim Zadran,bowler,Afghanistan,yes,2 Cr,Marquee
+Ruan van Wyk,batter,South Africa,yes,2 Cr,Marquee
+Shai Clarke,bowler,West Indies,yes,2 Cr,Marquee
+Tarun Ghosh,bowler,India,yes,2 Cr,Marquee
+Thabo Ndlovu,batter,South Africa,yes,2 Cr,Marquee
+Theo Pembridge,bowler,England,yes,2 Cr,Marquee
+Vihaan Rawat,batter,India,yes,2 Cr,Marquee
+Zaid Nair,batter,India,yes,2 Cr,Marquee
+Aarav Shetty,batter,India,yes,1.5 Cr,Batters
+Cooper Hartley,batter,Australia,yes,1.5 Cr,Batters
+Gaurav Chauhan,batter,India,yes,1.5 Cr,Batters
+Parth Kapoor,batter,India,yes,1.5 Cr,Batters
+Parth Menon,batter,India,yes,1.5 Cr,Batters
+Pieter Botha,batter,South Africa,yes,1.5 Cr,Batters
+Rohan Kulkarni,batter,India,yes,1.5 Cr,Batters
+Sameer Naidu,batter,India,yes,1.5 Cr,Batters
+Tarun Rathore,batter,India,yes,1.5 Cr,Batters
+Naveed Safi,batter,Afghanistan,yes,1 Cr,Batters
+Ritvik Dutta,batter,India,yes,1 Cr,Batters
+Sameer Bose,batter,India,yes,1 Cr,Batters
+Tanmay Kulkarni,batter,India,yes,1 Cr,Batters
+Cooper Fraser,batter,Australia,yes,75 L,Batters
+Liam Hartley,batter,Australia,yes,75 L,Batters
+Pathum Wickrama,batter,Sri Lanka,yes,75 L,Batters
+Ritvik Kapoor,batter,India,yes,75 L,Batters
+Ritvik Mishra,batter,India,yes,75 L,Batters
+Ritvik Sandhu,batter,India,yes,75 L,Batters
+Rudra Malhotra,batter,India,yes,75 L,Batters
+Shai Bramble,batter,West Indies,yes,75 L,Batters
+Arjun Mehta,batter,India,yes,50 L,Batters
+Cooper McKenzie,batter,Australia,yes,50 L,Batters
+Jack Walsh,batter,Australia,yes,50 L,Batters
+Oliver Ashworth,batter,England,yes,50 L,Batters
+Parth Patil,batter,India,yes,50 L,Batters
+Vedant Sandhu,batter,India,yes,50 L,Batters
+Rudra Rathore,wicket_keeper,India,yes,1.5 Cr,Wicket-keepers
+Sameer Sandhu,wicket_keeper,India,yes,1.5 Cr,Wicket-keepers
+Dewald Mokoena,wicket_keeper,South Africa,yes,1 Cr,Wicket-keepers
+Ruan Steyn,wicket_keeper,South Africa,yes,1 Cr,Wicket-keepers
+Tanmay Kapoor,wicket_keeper,India,yes,1 Cr,Wicket-keepers
+Ishaan Naidu,wicket_keeper,India,yes,75 L,Wicket-keepers
+Ishaan Yadav,wicket_keeper,India,yes,75 L,Wicket-keepers
+Dev Yadav,wicket_keeper,India,yes,50 L,Wicket-keepers
+Vihaan Saxena,wicket_keeper,India,yes,50 L,Wicket-keepers
+Pranav Malhotra,all_rounder,India,yes,1.5 Cr,All-rounders
+Sipho Botha,all_rounder,South Africa,yes,1.5 Cr,All-rounders
+Dilan Wickrama,all_rounder,Sri Lanka,yes,1 Cr,All-rounders
+George Barrow,all_rounder,England,yes,1 Cr,All-rounders
+Reyansh Joshi,all_rounder,India,yes,1 Cr,All-rounders
+Rudra Pandey,all_rounder,India,yes,1 Cr,All-rounders
+Tarun Gill,all_rounder,India,yes,1 Cr,All-rounders
+Thabo van Wyk,all_rounder,South Africa,yes,1 Cr,All-rounders
+Ankit Naidu,all_rounder,India,yes,75 L,All-rounders
+Farid Zadran,all_rounder,Afghanistan,yes,75 L,All-rounders
+Hitesh Sandhu,all_rounder,India,yes,75 L,All-rounders
+Jatin Iyer,all_rounder,India,yes,75 L,All-rounders
+Manav Thakur,all_rounder,India,yes,75 L,All-rounders
+Pieter Pretorius,all_rounder,South Africa,yes,75 L,All-rounders
+Pranav Patil,all_rounder,India,yes,75 L,All-rounders
+Jack Brennan,all_rounder,Australia,yes,50 L,All-rounders
+Jack Hartley,all_rounder,Australia,yes,50 L,All-rounders
+Mitchell Hartley,all_rounder,Australia,yes,50 L,All-rounders
+Rudra Dutta,all_rounder,India,yes,50 L,All-rounders
+Tejas Bose,all_rounder,India,yes,50 L,All-rounders
+Vedant Kulkarni,all_rounder,India,yes,50 L,All-rounders
+Yash Thakur,all_rounder,India,yes,50 L,All-rounders
+Ankit Pillai,bowler,India,yes,1.5 Cr,Bowlers
+Arjun Joshi,bowler,India,yes,1.5 Cr,Bowlers
+Blake Rangi,bowler,New Zealand,yes,1.5 Cr,Bowlers
+Dev Gill,bowler,India,yes,1.5 Cr,Bowlers
+Jatin Rawat,bowler,India,yes,1.5 Cr,Bowlers
+Kabir Rawat,bowler,India,yes,1.5 Cr,Bowlers
+Karan Rawat,bowler,India,yes,1.5 Cr,Bowlers
+Kieran Holloway,bowler,New Zealand,yes,1.5 Cr,Bowlers
+Oliver Hollins,bowler,England,yes,1.5 Cr,Bowlers
+Oliver Pembridge,bowler,England,yes,1.5 Cr,Bowlers
+Romario Holder-Grant,bowler,West Indies,yes,1.5 Cr,Bowlers
+Shaurya Rawat,bowler,India,yes,1.5 Cr,Bowlers
+Zaid Rawat,bowler,India,yes,1.5 Cr,Bowlers
+Arjun Dutta,bowler,India,yes,1 Cr,Bowlers
+Karan Shetty,bowler,India,yes,1 Cr,Bowlers
+Parth Joshi,bowler,India,yes,1 Cr,Bowlers
+Sipho Mokoena,bowler,South Africa,yes,1 Cr,Bowlers
+Ankit Sharma,bowler,India,yes,75 L,Bowlers
+Arjun Saxena,bowler,India,yes,75 L,Bowlers
+Farid Safi,bowler,Afghanistan,yes,75 L,Bowlers
+George Hollins,bowler,England,yes,75 L,Bowlers
+Hamish Fraser,bowler,Australia,yes,75 L,Bowlers
+Kemar Holder-Grant,bowler,West Indies,yes,75 L,Bowlers
+Ruan Pretorius,bowler,South Africa,yes,75 L,Bowlers
+Shaurya Dutta,bowler,India,yes,75 L,Bowlers
+Varun Bose,bowler,India,yes,75 L,Bowlers
+Aditya Sharma,bowler,India,yes,50 L,Bowlers
+Ankit Bose,bowler,India,yes,50 L,Bowlers
+Dewald Pretorius,bowler,South Africa,yes,50 L,Bowlers
+Ishaan Saxena,bowler,India,yes,50 L,Bowlers
+Jack Fraser,bowler,Australia,yes,50 L,Bowlers
+Rahim Safi,bowler,Afghanistan,yes,50 L,Bowlers
+Rahul Kulkarni,bowler,India,yes,50 L,Bowlers
+Aniket Iyer,bowler,India,no,50 L,Uncapped
+Aniket Patil,batter,India,no,50 L,Uncapped
+Ishaan Ghosh,all_rounder,India,no,50 L,Uncapped
+Ishaan Shetty,wicket_keeper,India,no,50 L,Uncapped
+Pranav Rao,all_rounder,India,no,50 L,Uncapped
+Pranav Thakur,all_rounder,India,no,50 L,Uncapped
+Tejas Yadav,all_rounder,India,no,50 L,Uncapped
+Uday Thakur,batter,India,no,50 L,Uncapped
+Yash Yadav,bowler,India,no,50 L,Uncapped
+Zaid Chauhan,bowler,India,no,50 L,Uncapped
+Zaid Pillai,batter,India,no,50 L,Uncapped
+Aarav Joshi,bowler,India,no,40 L,Uncapped
+Aditya Mehta,batter,India,no,40 L,Uncapped
+Gaurav Kapoor,bowler,India,no,40 L,Uncapped
+Ishaan Desai,bowler,India,no,40 L,Uncapped
+Jatin Saxena,bowler,India,no,40 L,Uncapped
+Karan Sharma,batter,India,no,40 L,Uncapped
+Mihir Yadav,batter,India,no,40 L,Uncapped
+Nikhil Sandhu,bowler,India,no,40 L,Uncapped
+Pranav Gill,bowler,India,no,40 L,Uncapped
+Rahul Chauhan,batter,India,no,40 L,Uncapped
+Rahul Reddy,batter,India,no,40 L,Uncapped
+Reyansh Sharma,batter,India,no,40 L,Uncapped
+Ritvik Gill,bowler,India,no,40 L,Uncapped
+Rohan Rao,batter,India,no,40 L,Uncapped
+Sahil Rao,all_rounder,India,no,40 L,Uncapped
+Sahil Rawat,wicket_keeper,India,no,40 L,Uncapped
+Siddharth Shetty,wicket_keeper,India,no,40 L,Uncapped
+Vihaan Patil,all_rounder,India,no,40 L,Uncapped
+Zaid Gill,batter,India,no,40 L,Uncapped
+Arjun Kapoor,bowler,India,no,30 L,Uncapped
+Dev Menon,batter,India,no,30 L,Uncapped
+Dev Pillai,batter,India,no,30 L,Uncapped
+Gaurav Patil,batter,India,no,30 L,Uncapped
+Harsh Sharma,bowler,India,no,30 L,Uncapped
+Hitesh Gill,wicket_keeper,India,no,30 L,Uncapped
+Hitesh Shetty,wicket_keeper,India,no,30 L,Uncapped
+Kabir Reddy,bowler,India,no,30 L,Uncapped
+Kabir Sharma,all_rounder,India,no,30 L,Uncapped
+Kunal Pandey,all_rounder,India,no,30 L,Uncapped
+Kunal Rawat,bowler,India,no,30 L,Uncapped
+Nikhil Iyer,all_rounder,India,no,30 L,Uncapped
+Parth Bhat,wicket_keeper,India,no,30 L,Uncapped
+Pranav Sharma,wicket_keeper,India,no,30 L,Uncapped
+Rohan Saxena,all_rounder,India,no,30 L,Uncapped
+Rudra Joshi,batter,India,no,30 L,Uncapped
+Sahil Reddy,bowler,India,no,30 L,Uncapped
+Sahil Saxena,batter,India,no,30 L,Uncapped
+Sameer Nair,all_rounder,India,no,30 L,Uncapped
+Siddharth Ghosh,all_rounder,India,no,30 L,Uncapped
+Tanmay Yadav,wicket_keeper,India,no,30 L,Uncapped
+Varun Malhotra,all_rounder,India,no,30 L,Uncapped
+Zaid Kapoor,batter,India,no,30 L,Uncapped
+Zaid Mehta,wicket_keeper,India,no,30 L,Uncapped

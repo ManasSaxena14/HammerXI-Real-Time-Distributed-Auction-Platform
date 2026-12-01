@@ -1,0 +1,114 @@
+import { Injectable, Logger } from '@nestjs/common';
+import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import {
+  type AuctionPreset,
+  auctionRulesSchema,
+  franchiseInputSchema,
+  type AuctionRules,
+} from '@hammerxi/shared';
+import { z } from 'zod';
+import { type PlayerRow, parsePlayers } from './player-csv.js';
+
+// Presets ship with the repository; presets/local holds private ones that are never committed,
+// such as a league using real team names, with logos placed in the web app's public/presets.
+const ROOTS = [
+  fileURLToPath(new URL('../../presets/', import.meta.url)),
+  fileURLToPath(new URL('../../presets/local/', import.meta.url)),
+];
+
+const presetFileSchema = z.object({
+  name: z.string().min(2).max(80),
+  description: z.string().max(300),
+  rules: auctionRulesSchema,
+  franchises: z
+    .array(
+      franchiseInputSchema.omit({ logoUrl: true }).extend({
+        logo: z
+          .string()
+          .regex(/^[A-Za-z0-9._-]+$/)
+          .optional(),
+      }),
+    )
+    .min(2)
+    .max(20),
+});
+
+export interface LoadedPreset extends AuctionPreset {
+  rules: AuctionRules;
+  franchises: (z.output<typeof franchiseInputSchema> & { logoUrl: string | null })[];
+  players: PlayerRow[];
+}
+
+@Injectable()
+export class PresetsService {
+  private readonly logger = new Logger(PresetsService.name);
+  private cache: Map<string, LoadedPreset> | null = null;
+
+  list(): AuctionPreset[] {
+    return [...this.load().values()].map(
+      ({ id, name, description, franchiseCount, playerCount }) => ({
+        id,
+        name,
+        description,
+        franchiseCount,
+        playerCount,
+      }),
+    );
+  }
+
+  get(id: string): LoadedPreset | undefined {
+    return this.load().get(id);
+  }
+
+  // Read once and kept in memory; a broken preset is logged and skipped, never fatal
+  private load(): Map<string, LoadedPreset> {
+    if (this.cache) return this.cache;
+    const presets = new Map<string, LoadedPreset>();
+    for (const root of ROOTS) {
+      for (const id of safeList(root)) {
+        if (id === 'local' || !/^[a-z0-9-]{1,60}$/.test(id)) continue;
+        try {
+          presets.set(id, this.read(root, id));
+        } catch (error) {
+          this.logger.warn(`Skipping preset ${id}: ${(error as Error).message}`);
+        }
+      }
+    }
+    this.cache = presets;
+    return presets;
+  }
+
+  private read(root: string, id: string): LoadedPreset {
+    const dir = `${root}${id}/`;
+    const file = presetFileSchema.parse(JSON.parse(readFileSync(`${dir}preset.json`, 'utf8')));
+    const { rows, errors } = parsePlayers(
+      readFileSync(`${dir}players.csv`, 'utf8'),
+      file.rules.homeCountry,
+    );
+    if (errors.length > 0) {
+      throw new Error(`players.csv row ${errors[0]?.row}: ${errors[0]?.message}`);
+    }
+    return {
+      id,
+      name: file.name,
+      description: file.description,
+      rules: file.rules,
+      franchiseCount: file.franchises.length,
+      playerCount: rows.length,
+      franchises: file.franchises.map(({ logo, ...franchise }) => ({
+        ...franchise,
+        logoUrl: logo ? `/presets/${id}/${logo}` : null,
+      })),
+      players: rows,
+    };
+  }
+}
+
+function safeList(dir: string): string[] {
+  try {
+    return readdirSync(dir).filter((entry) => statSync(`${dir}${entry}`).isDirectory());
+  } catch {
+    return [];
+  }
+}

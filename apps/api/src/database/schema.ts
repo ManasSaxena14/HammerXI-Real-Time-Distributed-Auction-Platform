@@ -97,3 +97,79 @@ export const auditEvents = pgTable('audit_events', {
   ipAddress: inet('ip_address'),
   createdAt: timestamptz('created_at').notNull().defaultNow(),
 });
+
+export interface IncrementBandRow {
+  upTo: number | null;
+  step: number;
+}
+
+export const auctions = pgTable('auctions', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  organizationId: uuid('organization_id')
+    .notNull()
+    .references(() => organizations.id, { onDelete: 'cascade' }),
+  name: text('name').notNull(),
+  status: text('status', { enum: ['draft', 'ready', 'live', 'paused', 'completed'] })
+    .notNull()
+    .default('draft'),
+  purse: bigint('purse', { mode: 'number' }).notNull(),
+  squadMin: integer('squad_min').notNull(),
+  squadMax: integer('squad_max').notNull(),
+  overseasMax: integer('overseas_max').notNull(),
+  homeCountry: text('home_country').notNull(),
+  increments: jsonb('increments').$type<IncrementBandRow[]>().notNull(),
+  presetId: text('preset_id'),
+  version: integer('version').notNull().default(1),
+  createdBy: uuid('created_by').references(() => users.id, { onDelete: 'set null' }),
+  createdAt: timestamptz('created_at').notNull().defaultNow(),
+  updatedAt: timestamptz('updated_at').notNull().defaultNow(),
+});
+
+export const franchises = pgTable('franchises', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  auctionId: uuid('auction_id').notNull(),
+  organizationId: uuid('organization_id').notNull(),
+  name: text('name').notNull(),
+  code: text('code').notNull(),
+  primaryColor: text('primary_color').notNull(),
+  secondaryColor: text('secondary_color').notNull(),
+  logoUrl: text('logo_url'),
+  ownerUserId: uuid('owner_user_id').references(() => users.id, { onDelete: 'set null' }),
+  createdAt: timestamptz('created_at').notNull().defaultNow(),
+});
+
+export const players = pgTable('players', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  auctionId: uuid('auction_id').notNull(),
+  organizationId: uuid('organization_id').notNull(),
+  externalRef: text('external_ref').notNull(),
+  lot: integer('lot').notNull(),
+  name: text('name').notNull(),
+  role: text('role', { enum: ['batter', 'wicket_keeper', 'all_rounder', 'bowler'] }).notNull(),
+  country: text('country').notNull(),
+  overseas: boolean('overseas').notNull(),
+  capped: boolean('capped').notNull(),
+  basePrice: bigint('base_price', { mode: 'number' }).notNull(),
+  setName: text('set_name'),
+  status: text('status', { enum: ['available', 'sold', 'unsold'] })
+    .notNull()
+    .default('available'),
+  franchiseId: uuid('franchise_id'),
+  soldPrice: bigint('sold_price', { mode: 'number' }),
+  createdAt: timestamptz('created_at').notNull().defaultNow(),
+  updatedAt: timestamptz('updated_at').notNull().defaultNow(),
+});
+
+export const purseLedger = pgTable('purse_ledger', {
+  id: bigint('id', { mode: 'number' }).primaryKey().generatedAlwaysAsIdentity(),
+  txnId: uuid('txn_id').notNull(),
+  organizationId: uuid('organization_id').notNull(),
+  auctionId: uuid('auction_id').notNull(),
+  franchiseId: uuid('franchise_id').notNull(),
+  account: text('account', { enum: ['purse', 'treasury'] }).notNull(),
+  kind: text('kind', {
+    enum: ['allocation', 'adjustment', 'hold', 'release', 'settlement'],
+  }).notNull(),
+  amount: bigint('amount', { mode: 'number' }).notNull(),
+  createdAt: timestamptz('created_at').notNull().defaultNow(),
+});

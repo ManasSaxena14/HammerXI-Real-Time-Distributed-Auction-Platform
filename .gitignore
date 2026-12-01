@@ -8,3 +8,5 @@ coverage/
 !.env.example
 .DS_Store
 .dev-auth.json
+apps/api/presets/local/
+apps/web/public/presets/

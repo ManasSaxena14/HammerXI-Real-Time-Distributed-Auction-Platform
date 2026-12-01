@@ -1,0 +1,860 @@
+import { Injectable } from '@nestjs/common';
+import {
+  type AuctionDetail,
+  type AuctionPreset,
+  type AuctionRules,
+  type AuctionSummary,
+  defaultAuctionRules,
+  type FranchiseSummary,
+  type ImportResult,
+  type PlayerPage,
+  type PlayerRole,
+  playerRoles,
+  type PlayerStatus,
+  playerStatuses,
+  type PlayerSummary,
+} from '@hammerxi/shared';
+import { and, asc, count, eq, gt, ilike, inArray, sql, type SQL } from 'drizzle-orm';
+import type { z } from 'zod';
+import type {
+  franchiseInputSchema,
+  playerInputSchema,
+  playerListQuerySchema,
+  updateFranchiseRequestSchema,
+  updatePlayerRequestSchema,
+} from '@hammerxi/shared';
+import { AuditService } from '../audit/audit.service.js';
+import { AppError, notFound } from '../common/app-error.js';
+import type { ClientInfo } from '../common/decorators.js';
+import type { MembershipContext } from '../common/request-context.js';
+import { DatabaseService, type Transaction } from '../database/database.service.js';
+import { auctions, franchises, memberships, players, users } from '../database/schema.js';
+import { AuctionCache } from './auction-cache.js';
+import { movePurse, purseBalances } from './ledger.js';
+import { type PlayerRow, parsePlayers } from './player-csv.js';
+import { PresetsService } from './presets.service.js';
+
+export interface Actor extends MembershipContext {
+  userId: string;
+}
+
+type AuctionRow = typeof auctions.$inferSelect;
+
+const UNIQUE_VIOLATION = '23505';
+const uniqueConstraint = (error: unknown): string | null => {
+  const cause = (error as { cause?: { code?: string; constraint?: string } }).cause ?? error;
+  const pg = cause as { code?: string; constraint?: string };
+  return pg.code === UNIQUE_VIOLATION ? (pg.constraint ?? 'unique') : null;
+};
+
+const rulesOf = (row: AuctionRow): AuctionRules => ({
+  purse: row.purse,
+  squadMin: row.squadMin,
+  squadMax: row.squadMax,
+  overseasMax: row.overseasMax,
+  homeCountry: row.homeCountry,
+  increments: row.increments,
+});
+
+const rulesColumns = (rules: AuctionRules) => ({
+  purse: rules.purse,
+  squadMin: rules.squadMin,
+  squadMax: rules.squadMax,
+  overseasMax: rules.overseasMax,
+  homeCountry: rules.homeCountry,
+  increments: rules.increments,
+});
+
+// Keyset cursor over the lot number: stable while players are added, unlike OFFSET
+const encodeCursor = (lot: number) => Buffer.from(`lot:${lot}`).toString('base64url');
+function decodeCursor(cursor: string | undefined): number {
+  if (!cursor) return 0;
+  const match = /^lot:(\d{1,9})$/.exec(Buffer.from(cursor, 'base64url').toString());
+  if (!match?.[1]) throw new AppError('validation_failed', 'Invalid cursor');
+  return Number(match[1]);
+}
+
+@Injectable()
+export class AuctionsService {
+  constructor(
+    private readonly database: DatabaseService,
+    private readonly audit: AuditService,
+    private readonly cache: AuctionCache,
+    private readonly presets: PresetsService,
+  ) {}
+
+  listPresets(): AuctionPreset[] {
+    return this.presets.list();
+  }
+
+  async list(actor: Actor): Promise<AuctionSummary[]> {
+    return this.tenant(actor, async (tx) => {
+      const rows = await tx
+        .select({
+          auction: auctions,
+          franchiseCount: sql<number>`(SELECT count(*)::int FROM franchises f WHERE f.auction_id = ${auctions.id})`,
+          playerCount: sql<number>`(SELECT count(*)::int FROM players p WHERE p.auction_id = ${auctions.id})`,
+        })
+        .from(auctions)
+        .where(eq(auctions.organizationId, actor.orgId))
+        .orderBy(sql`${auctions.createdAt} DESC`);
+      return rows.map(({ auction, franchiseCount, playerCount }) =>
+        this.toSummary(auction, franchiseCount, playerCount),
+      );
+    });
+  }
+
+  async create(
+    actor: Actor,
+    input: { name: string; presetId?: string | undefined },
+    client: ClientInfo,
+  ): Promise<AuctionDetail> {
+    const preset = input.presetId ? this.presets.get(input.presetId) : undefined;
+    if (input.presetId && !preset) throw notFound('Preset');
+    const rules = preset?.rules ?? defaultAuctionRules;
+
+    const auctionId = await this.tenant(actor, async (tx) => {
+      const [auction] = await tx
+        .insert(auctions)
+        .values({
+          organizationId: actor.orgId,
+          name: input.name,
+          presetId: preset?.id ?? null,
+          createdBy: actor.userId,
+          ...rulesColumns(rules),
+        })
+        .returning()
+        .catch((error: unknown) => {
+          if (uniqueConstraint(error)) {
+            throw new AppError('conflict', 'An auction with this name already exists', {
+              name: 'Choose another name',
+            });
+          }
+          throw error;
+        });
+      if (!auction) throw new Error('Insert returned no row');
+
+      if (preset) {
+        for (const franchise of preset.franchises) {
+          await this.insertFranchise(tx, auction, franchise);
+        }
+        await this.insertPlayers(tx, auction, preset.players, 1);
+      }
+      await this.audit.record(tx, {
+        action: 'auction.created',
+        actorUserId: actor.userId,
+        organizationId: actor.orgId,
+        targetType: 'auction',
+        targetId: auction.id,
+        metadata: { name: input.name, preset: preset?.id ?? null },
+        ip: client.ip,
+      });
+      return auction.id;
+    });
+    return this.get(actor, auctionId);
+  }
+
+  get(actor: Actor, auctionId: string): Promise<AuctionDetail> {
+    return this.cache.getOrLoad(actor.orgId, auctionId, () =>
+      this.tenant(actor, (tx) => this.loadDetail(tx, actor.orgId, auctionId)),
+    );
+  }
+
+  async update(
+    actor: Actor,
+    auctionId: string,
+    input: { expectedVersion: number; name?: string | undefined; rules?: AuctionRules | undefined },
+    client: ClientInfo,
+  ): Promise<AuctionDetail> {
+    await this.write(actor, auctionId, async (tx, auction) => {
+      this.requireVersion(auction, input.expectedVersion);
+      if (input.rules) this.requireStatus(auction, ['draft'], 'Rules can only change in draft');
+      if (input.rules) await this.checkPoolFits(tx, auction.id, input.rules);
+
+      await tx
+        .update(auctions)
+        .set({
+          ...(input.name ? { name: input.name } : {}),
+          ...(input.rules ? rulesColumns(input.rules) : {}),
+          version: auction.version + 1,
+          updatedAt: new Date(),
+        })
+        .where(eq(auctions.id, auction.id))
+        .catch((error: unknown) => {
+          if (uniqueConstraint(error)) {
+            throw new AppError('conflict', 'An auction with this name already exists', {
+              name: 'Choose another name',
+            });
+          }
+          throw error;
+        });
+
+      // A new purse is applied to every franchise as a balanced adjustment, never a rewrite
+      const difference = input.rules ? input.rules.purse - auction.purse : 0;
+      if (difference !== 0) {
+        const teams = await tx
+          .select({ id: franchises.id })
+          .from(franchises)
+          .where(eq(franchises.auctionId, auction.id));
+        for (const team of teams) {
+          await movePurse(tx, {
+            organizationId: actor.orgId,
+            auctionId: auction.id,
+            franchiseId: team.id,
+            kind: 'adjustment',
+            amount: difference,
+          });
+        }
+      }
+      await this.audit.record(tx, {
+        action: 'auction.updated',
+        actorUserId: actor.userId,
+        organizationId: actor.orgId,
+        targetType: 'auction',
+        targetId: auction.id,
+        metadata: { name: input.name ?? null, rulesChanged: Boolean(input.rules) },
+        ip: client.ip,
+      });
+    });
+    return this.get(actor, auctionId);
+  }
+
+  async setStatus(
+    actor: Actor,
+    auctionId: string,
+    input: { status: 'draft' | 'ready'; expectedVersion: number },
+    client: ClientInfo,
+  ): Promise<AuctionDetail> {
+    await this.write(actor, auctionId, async (tx, auction) => {
+      this.requireVersion(auction, input.expectedVersion);
+      if (input.status === 'ready') {
+        this.requireStatus(auction, ['draft'], 'Only a draft auction can be marked ready');
+        await this.checkReady(tx, auction);
+      } else {
+        this.requireStatus(auction, ['ready'], 'Only a ready auction can go back to draft');
+      }
+      await tx
+        .update(auctions)
+        .set({ status: input.status, version: auction.version + 1, updatedAt: new Date() })
+        .where(eq(auctions.id, auction.id));
+      await this.audit.record(tx, {
+        action: input.status === 'ready' ? 'auction.ready' : 'auction.reopened',
+        actorUserId: actor.userId,
+        organizationId: actor.orgId,
+        targetType: 'auction',
+        targetId: auction.id,
+        ip: client.ip,
+      });
+    });
+    return this.get(actor, auctionId);
+  }
+
+  async remove(actor: Actor, auctionId: string, client: ClientInfo): Promise<void> {
+    await this.write(actor, auctionId, async (tx, auction) => {
+      this.requireStatus(auction, ['draft', 'ready'], 'A started auction cannot be deleted');
+      await tx.delete(auctions).where(eq(auctions.id, auction.id));
+      await this.audit.record(tx, {
+        action: 'auction.deleted',
+        actorUserId: actor.userId,
+        organizationId: actor.orgId,
+        targetType: 'auction',
+        targetId: auction.id,
+        metadata: { name: auction.name },
+        ip: client.ip,
+      });
+    });
+  }
+
+  async addFranchise(
+    actor: Actor,
+    auctionId: string,
+    input: z.output<typeof franchiseInputSchema>,
+    client: ClientInfo,
+  ): Promise<AuctionDetail> {
+    await this.write(actor, auctionId, async (tx, auction) => {
+      this.requireStatus(auction, ['draft'], 'Teams can only be added in draft');
+      const id = await this.insertFranchise(tx, auction, {
+        ...input,
+        logoUrl: input.logoUrl ?? null,
+      });
+      await this.audit.record(tx, {
+        action: 'franchise.created',
+        actorUserId: actor.userId,
+        organizationId: actor.orgId,
+        targetType: 'franchise',
+        targetId: id,
+        metadata: { auctionId, name: input.name },
+        ip: client.ip,
+      });
+    });
+    return this.get(actor, auctionId);
+  }
+
+  async updateFranchise(
+    actor: Actor,
+    auctionId: string,
+    franchiseId: string,
+    input: z.output<typeof updateFranchiseRequestSchema>,
+    client: ClientInfo,
+  ): Promise<AuctionDetail> {
+    await this.write(actor, auctionId, async (tx, auction) => {
+      const { ownerUserId, ...details } = input;
+      const changesDetails = Object.values(details).some((value) => value !== undefined);
+      if (changesDetails) this.requireStatus(auction, ['draft'], 'Teams can only change in draft');
+      if (ownerUserId !== undefined) {
+        this.requireStatus(auction, ['draft', 'ready'], 'Owners are fixed once bidding starts');
+        if (ownerUserId) await this.requireTeamOwner(tx, actor.orgId, ownerUserId);
+      }
+
+      const [updated] = await tx
+        .update(franchises)
+        .set({ ...details, ...(ownerUserId !== undefined ? { ownerUserId } : {}) })
+        .where(and(eq(franchises.id, franchiseId), eq(franchises.auctionId, auction.id)))
+        .returning({ id: franchises.id })
+        .catch((error: unknown) => this.franchiseConflict(error));
+      if (!updated) throw notFound('Team');
+      await this.audit.record(tx, {
+        action: 'franchise.updated',
+        actorUserId: actor.userId,
+        organizationId: actor.orgId,
+        targetType: 'franchise',
+        targetId: franchiseId,
+        metadata: { auctionId, ownerUserId: ownerUserId ?? undefined },
+        ip: client.ip,
+      });
+    });
+    return this.get(actor, auctionId);
+  }
+
+  async removeFranchise(
+    actor: Actor,
+    auctionId: string,
+    franchiseId: string,
+    client: ClientInfo,
+  ): Promise<AuctionDetail> {
+    await this.write(actor, auctionId, async (tx, auction) => {
+      this.requireStatus(auction, ['draft'], 'Teams can only be removed in draft');
+      // The ledger legs go with the franchise; both legs of each transaction carry its id
+      const [removed] = await tx
+        .delete(franchises)
+        .where(and(eq(franchises.id, franchiseId), eq(franchises.auctionId, auction.id)))
+        .returning({ name: franchises.name });
+      if (!removed) throw notFound('Team');
+      await this.audit.record(tx, {
+        action: 'franchise.deleted',
+        actorUserId: actor.userId,
+        organizationId: actor.orgId,
+        targetType: 'franchise',
+        targetId: franchiseId,
+        metadata: { auctionId, name: removed.name },
+        ip: client.ip,
+      });
+    });
+    return this.get(actor, auctionId);
+  }
+
+  async listPlayers(
+    actor: Actor,
+    auctionId: string,
+    query: z.output<typeof playerListQuerySchema>,
+  ): Promise<PlayerPage> {
+    const after = decodeCursor(query.cursor);
+    return this.tenant(actor, async (tx) => {
+      await this.requireAuction(tx, auctionId);
+      const filters: SQL[] = [eq(players.auctionId, auctionId), gt(players.lot, after)];
+      if (query.role) filters.push(eq(players.role, query.role));
+      if (query.status) filters.push(eq(players.status, query.status));
+      if (query.q) filters.push(ilike(players.name, `%${query.q.replace(/[%_\\]/g, '\\$&')}%`));
+
+      const rows = await tx
+        .select()
+        .from(players)
+        .where(and(...filters))
+        .orderBy(asc(players.lot))
+        .limit(query.limit + 1);
+      const page = rows.slice(0, query.limit);
+      const last = page.at(-1);
+      return {
+        players: page.map((row) => this.toPlayer(row)),
+        nextCursor: rows.length > query.limit && last ? encodeCursor(last.lot) : null,
+      };
+    });
+  }
+
+  async addPlayer(
+    actor: Actor,
+    auctionId: string,
+    input: z.output<typeof playerInputSchema>,
+    client: ClientInfo,
+  ): Promise<PlayerSummary> {
+    const player = await this.write(actor, auctionId, async (tx, auction) => {
+      this.requireStatus(auction, ['draft'], 'Players can only be added in draft');
+      this.requireBaseWithinPurse(input.basePrice, auction.purse);
+      const lot = (await this.maxLot(tx, auction.id)) + 1;
+      const overseas =
+        input.overseas ?? input.country.toLowerCase() !== auction.homeCountry.toLowerCase();
+      const [row] = await tx
+        .insert(players)
+        .values({
+          auctionId: auction.id,
+          organizationId: auction.organizationId,
+          externalRef: `manual-${lot}-${Date.now().toString(36)}`,
+          lot,
+          name: input.name,
+          role: input.role,
+          country: input.country,
+          overseas,
+          capped: input.capped,
+          basePrice: input.basePrice,
+          setName: input.setName ?? null,
+        })
+        .returning();
+      if (!row) throw new Error('Insert returned no row');
+      await this.audit.record(tx, {
+        action: 'player.created',
+        actorUserId: actor.userId,
+        organizationId: actor.orgId,
+        targetType: 'player',
+        targetId: row.id,
+        metadata: { auctionId, name: input.name },
+        ip: client.ip,
+      });
+      return row;
+    });
+    return this.toPlayer(player);
+  }
+
+  async updatePlayer(
+    actor: Actor,
+    auctionId: string,
+    playerId: string,
+    input: z.output<typeof updatePlayerRequestSchema>,
+    client: ClientInfo,
+  ): Promise<PlayerSummary> {
+    const player = await this.write(actor, auctionId, async (tx, auction) => {
+      this.requireStatus(auction, ['draft'], 'Players can only change in draft');
+      if (input.basePrice) this.requireBaseWithinPurse(input.basePrice, auction.purse);
+      const [row] = await tx
+        .update(players)
+        .set({ ...input, updatedAt: new Date() })
+        .where(and(eq(players.id, playerId), eq(players.auctionId, auction.id)))
+        .returning();
+      if (!row) throw notFound('Player');
+      await this.audit.record(tx, {
+        action: 'player.updated',
+        actorUserId: actor.userId,
+        organizationId: actor.orgId,
+        targetType: 'player',
+        targetId: playerId,
+        metadata: { auctionId },
+        ip: client.ip,
+      });
+      return row;
+    });
+    return this.toPlayer(player);
+  }
+
+  async removePlayer(
+    actor: Actor,
+    auctionId: string,
+    playerId: string,
+    client: ClientInfo,
+  ): Promise<void> {
+    await this.write(actor, auctionId, async (tx, auction) => {
+      this.requireStatus(auction, ['draft'], 'Players can only be removed in draft');
+      const [removed] = await tx
+        .delete(players)
+        .where(and(eq(players.id, playerId), eq(players.auctionId, auction.id)))
+        .returning({ name: players.name });
+      if (!removed) throw notFound('Player');
+      await this.audit.record(tx, {
+        action: 'player.deleted',
+        actorUserId: actor.userId,
+        organizationId: actor.orgId,
+        targetType: 'player',
+        targetId: playerId,
+        metadata: { auctionId, name: removed.name },
+        ip: client.ip,
+      });
+    });
+  }
+
+  // Upserts by the file's player key: new players get the next lots, changed ones are updated,
+  // identical ones are left alone. Importing the same file twice reports everything unchanged.
+  async importPlayers(
+    actor: Actor,
+    auctionId: string,
+    csv: string,
+    client: ClientInfo,
+  ): Promise<ImportResult> {
+    return this.write(actor, auctionId, async (tx, auction) => {
+      this.requireStatus(auction, ['draft'], 'Players can only be imported in draft');
+      const parsed = parsePlayers(csv, auction.homeCountry);
+      const errors = [...parsed.errors];
+      const rows = parsed.rows.filter((row) => {
+        if (row.input.basePrice <= auction.purse) return true;
+        errors.push({ row: row.row, message: 'Base price is above the purse' });
+        return false;
+      });
+
+      const existing = rows.length
+        ? await tx
+            .select()
+            .from(players)
+            .where(
+              and(
+                eq(players.auctionId, auction.id),
+                inArray(
+                  players.externalRef,
+                  rows.map((row) => row.ref),
+                ),
+              ),
+            )
+        : [];
+      const byRef = new Map(existing.map((row) => [row.externalRef, row]));
+
+      const fresh = rows.filter((row) => !byRef.has(row.ref));
+      await this.insertPlayers(tx, auction, fresh, (await this.maxLot(tx, auction.id)) + 1);
+
+      let updated = 0;
+      let locked = 0;
+      for (const row of rows) {
+        const current = byRef.get(row.ref);
+        if (!current) continue;
+        if (current.status !== 'available') {
+          errors.push({ row: row.row, message: 'Already sold or unsold; left as it is' });
+          locked++;
+          continue;
+        }
+        const next = this.playerColumns(row);
+        const changed = (Object.keys(next) as (keyof typeof next)[]).some(
+          (key) => next[key] !== current[key],
+        );
+        if (!changed) continue;
+        await tx
+          .update(players)
+          .set({ ...next, updatedAt: new Date() })
+          .where(eq(players.id, current.id));
+        updated++;
+      }
+
+      const result: ImportResult = {
+        created: fresh.length,
+        updated,
+        unchanged: rows.length - fresh.length - updated - locked,
+        errors: errors.sort((a, b) => a.row - b.row),
+      };
+      await this.audit.record(tx, {
+        action: 'players.imported',
+        actorUserId: actor.userId,
+        organizationId: actor.orgId,
+        targetType: 'auction',
+        targetId: auction.id,
+        metadata: { created: result.created, updated, errors: result.errors.length },
+        ip: client.ip,
+      });
+      return result;
+    });
+  }
+
+  // --- internals -------------------------------------------------------------------------------
+
+  private tenant<T>(actor: Actor, fn: (tx: Transaction) => Promise<T>): Promise<T> {
+    return this.database.withTenant({ userId: actor.userId, orgId: actor.orgId }, fn);
+  }
+
+  // Every structural write locks the auction row first, so concurrent edits to the same auction
+  // (two imports, an import and a purse change) run one after another instead of interleaving.
+  private async write<T>(
+    actor: Actor,
+    auctionId: string,
+    fn: (tx: Transaction, auction: AuctionRow) => Promise<T>,
+  ): Promise<T> {
+    const result = await this.tenant(actor, async (tx) => {
+      const [auction] = await tx
+        .select()
+        .from(auctions)
+        .where(and(eq(auctions.id, auctionId), eq(auctions.organizationId, actor.orgId)))
+        .for('update');
+      if (!auction) throw notFound('Auction');
+      return fn(tx, auction);
+    });
+    await this.cache.invalidate(actor.orgId, auctionId);
+    return result;
+  }
+
+  private async requireAuction(tx: Transaction, auctionId: string): Promise<void> {
+    const [row] = await tx
+      .select({ id: auctions.id })
+      .from(auctions)
+      .where(eq(auctions.id, auctionId));
+    if (!row) throw notFound('Auction');
+  }
+
+  private requireVersion(auction: AuctionRow, expected: number): void {
+    if (auction.version !== expected) {
+      throw new AppError(
+        'conflict',
+        'Someone else changed this auction. Reload to see their changes, then try again.',
+      );
+    }
+  }
+
+  private requireStatus(auction: AuctionRow, allowed: AuctionRow['status'][], message: string) {
+    if (!allowed.includes(auction.status)) throw new AppError('conflict', message);
+  }
+
+  private requireBaseWithinPurse(basePrice: number, purse: number): void {
+    if (basePrice > purse) {
+      throw new AppError('validation_failed', 'Check the highlighted fields', {
+        basePrice: 'Base price is above the purse',
+      });
+    }
+  }
+
+  private async requireTeamOwner(tx: Transaction, orgId: string, userId: string): Promise<void> {
+    const [member] = await tx
+      .select({ role: memberships.role })
+      .from(memberships)
+      .where(and(eq(memberships.organizationId, orgId), eq(memberships.userId, userId)));
+    if (member?.role !== 'team_owner') {
+      throw new AppError('validation_failed', 'Check the highlighted fields', {
+        ownerUserId: 'Choose a member with the team owner role',
+      });
+    }
+  }
+
+  // Rules cannot be tightened below what the existing pool already holds
+  private async checkPoolFits(tx: Transaction, auctionId: string, rules: AuctionRules) {
+    const [row] = await tx
+      .select({ highest: sql<string | null>`max(${players.basePrice})` })
+      .from(players)
+      .where(eq(players.auctionId, auctionId));
+    if (row?.highest && Number(row.highest) > rules.purse) {
+      throw new AppError('validation_failed', 'Check the highlighted fields', {
+        'rules.purse': 'A player in the pool has a higher base price',
+      });
+    }
+  }
+
+  private async checkReady(tx: Transaction, auction: AuctionRow): Promise<void> {
+    const [teams] = await tx
+      .select({ total: count() })
+      .from(franchises)
+      .where(eq(franchises.auctionId, auction.id));
+    const [pool] = await tx
+      .select({ total: count() })
+      .from(players)
+      .where(eq(players.auctionId, auction.id));
+    const teamCount = teams?.total ?? 0;
+    const needed = teamCount * auction.squadMin;
+    if (teamCount < 2) throw new AppError('conflict', 'Add at least two teams first');
+    if ((pool?.total ?? 0) < needed) {
+      throw new AppError(
+        'conflict',
+        `The pool needs at least ${needed} players so every team can reach its minimum squad`,
+      );
+    }
+  }
+
+  private franchiseConflict(error: unknown): never {
+    const constraint = uniqueConstraint(error);
+    if (constraint?.includes('owner')) {
+      throw new AppError('conflict', 'That person already runs a team in this auction', {
+        ownerUserId: 'Already runs another team',
+      });
+    }
+    if (constraint?.includes('code')) {
+      throw new AppError('conflict', 'Another team uses this code', { code: 'Already taken' });
+    }
+    if (constraint) {
+      throw new AppError('conflict', 'Another team has this name', { name: 'Already taken' });
+    }
+    throw error;
+  }
+
+  private async insertFranchise(
+    tx: Transaction,
+    auction: AuctionRow,
+    input: z.output<typeof franchiseInputSchema> & { logoUrl: string | null },
+  ): Promise<string> {
+    const [row] = await tx
+      .insert(franchises)
+      .values({
+        auctionId: auction.id,
+        organizationId: auction.organizationId,
+        name: input.name,
+        code: input.code,
+        primaryColor: input.primaryColor,
+        secondaryColor: input.secondaryColor,
+        logoUrl: input.logoUrl,
+      })
+      .returning({ id: franchises.id })
+      .catch((error: unknown) => this.franchiseConflict(error));
+    if (!row) throw new Error('Insert returned no row');
+    await movePurse(tx, {
+      organizationId: auction.organizationId,
+      auctionId: auction.id,
+      franchiseId: row.id,
+      kind: 'allocation',
+      amount: auction.purse,
+    });
+    return row.id;
+  }
+
+  private playerColumns(row: PlayerRow) {
+    return {
+      name: row.input.name,
+      role: row.input.role,
+      country: row.input.country,
+      overseas: row.input.overseas,
+      capped: row.input.capped,
+      basePrice: row.input.basePrice,
+      setName: row.input.setName ?? null,
+    };
+  }
+
+  private async insertPlayers(
+    tx: Transaction,
+    auction: AuctionRow,
+    rows: PlayerRow[],
+    firstLot: number,
+  ): Promise<void> {
+    // Batches keep each statement well under PostgreSQL's parameter limit
+    for (let start = 0; start < rows.length; start += 500) {
+      await tx.insert(players).values(
+        rows.slice(start, start + 500).map((row, index) => ({
+          auctionId: auction.id,
+          organizationId: auction.organizationId,
+          externalRef: row.ref,
+          lot: firstLot + start + index,
+          ...this.playerColumns(row),
+        })),
+      );
+    }
+  }
+
+  private async maxLot(tx: Transaction, auctionId: string): Promise<number> {
+    const [row] = await tx
+      .select({ lot: sql<number | null>`max(${players.lot})` })
+      .from(players)
+      .where(eq(players.auctionId, auctionId));
+    return Number(row?.lot ?? 0);
+  }
+
+  private async loadDetail(
+    tx: Transaction,
+    orgId: string,
+    auctionId: string,
+  ): Promise<AuctionDetail> {
+    const [auction] = await tx
+      .select()
+      .from(auctions)
+      .where(and(eq(auctions.id, auctionId), eq(auctions.organizationId, orgId)));
+    if (!auction) throw notFound('Auction');
+
+    const teams = await tx
+      .select({ franchise: franchises, ownerName: users.displayName })
+      .from(franchises)
+      .leftJoin(users, eq(users.id, franchises.ownerUserId))
+      .where(eq(franchises.auctionId, auction.id))
+      .orderBy(asc(franchises.name));
+    const balances = await purseBalances(
+      tx,
+      teams.map((team) => team.franchise.id),
+    );
+    const squads = await tx
+      .select({
+        franchiseId: players.franchiseId,
+        size: count(),
+        overseas: sql<number>`count(*) FILTER (WHERE ${players.overseas})::int`,
+      })
+      .from(players)
+      .where(and(eq(players.auctionId, auction.id), eq(players.status, 'sold')))
+      .groupBy(players.franchiseId);
+    const squadBy = new Map(squads.map((squad) => [squad.franchiseId, squad]));
+
+    const breakdown = await tx
+      .select({
+        role: players.role,
+        status: players.status,
+        total: count(),
+        overseas: sql<number>`count(*) FILTER (WHERE ${players.overseas})::int`,
+        capped: sql<number>`count(*) FILTER (WHERE ${players.capped})::int`,
+      })
+      .from(players)
+      .where(eq(players.auctionId, auction.id))
+      .groupBy(players.role, players.status);
+
+    const byRole = Object.fromEntries(playerRoles.map((role) => [role, 0])) as Record<
+      PlayerRole,
+      number
+    >;
+    const byStatus = Object.fromEntries(playerStatuses.map((status) => [status, 0])) as Record<
+      PlayerStatus,
+      number
+    >;
+    let total = 0;
+    let overseas = 0;
+    let capped = 0;
+    for (const row of breakdown) {
+      byRole[row.role] += row.total;
+      byStatus[row.status] += row.total;
+      total += row.total;
+      overseas += row.overseas;
+      capped += row.capped;
+    }
+
+    const franchiseSummaries: FranchiseSummary[] = teams.map(({ franchise, ownerName }) => ({
+      id: franchise.id,
+      name: franchise.name,
+      code: franchise.code,
+      primaryColor: franchise.primaryColor,
+      secondaryColor: franchise.secondaryColor,
+      logoUrl: franchise.logoUrl,
+      owner:
+        franchise.ownerUserId && ownerName
+          ? { userId: franchise.ownerUserId, displayName: ownerName }
+          : null,
+      purseRemaining: balances.get(franchise.id) ?? 0,
+      squadSize: squadBy.get(franchise.id)?.size ?? 0,
+      overseasCount: squadBy.get(franchise.id)?.overseas ?? 0,
+    }));
+
+    return {
+      ...this.toSummary(auction, teams.length, total),
+      rules: rulesOf(auction),
+      version: auction.version,
+      franchises: franchiseSummaries,
+      pool: { total, overseas, capped, byRole, byStatus },
+    };
+  }
+
+  private toSummary(row: AuctionRow, franchiseCount: number, playerCount: number): AuctionSummary {
+    return {
+      id: row.id,
+      name: row.name,
+      status: row.status,
+      purse: row.purse,
+      franchiseCount,
+      playerCount,
+      presetId: row.presetId,
+      createdAt: row.createdAt.toISOString(),
+    };
+  }
+
+  private toPlayer(row: typeof players.$inferSelect): PlayerSummary {
+    return {
+      id: row.id,
+      lot: row.lot,
+      name: row.name,
+      role: row.role,
+      country: row.country,
+      overseas: row.overseas,
+      capped: row.capped,
+      basePrice: row.basePrice,
+      setName: row.setName,
+      status: row.status,
+    };
+  }
+}

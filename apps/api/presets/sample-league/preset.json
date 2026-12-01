@@ -1,0 +1,67 @@
+{
+  "name": "Sample league",
+  "description": "Eight city franchises and a 168-player pool with made-up names, for trying out an auction end to end.",
+  "rules": {
+    "purse": 1000000000,
+    "squadMin": 16,
+    "squadMax": 20,
+    "overseasMax": 6,
+    "homeCountry": "India",
+    "increments": [
+      { "upTo": 10000000, "step": 500000 },
+      { "upTo": 20000000, "step": 1000000 },
+      { "upTo": 50000000, "step": 2000000 },
+      { "upTo": null, "step": 2500000 }
+    ]
+  },
+  "franchises": [
+    {
+      "name": "Bengaluru Blazers",
+      "code": "BLZ",
+      "primaryColor": "#e63946",
+      "secondaryColor": "#1d1d1f"
+    },
+    {
+      "name": "Chennai Chargers",
+      "code": "CHG",
+      "primaryColor": "#ffc300",
+      "secondaryColor": "#003566"
+    },
+    {
+      "name": "Delhi Dynamos",
+      "code": "DYN",
+      "primaryColor": "#3a86ff",
+      "secondaryColor": "#ff006e"
+    },
+    {
+      "name": "Hyderabad Hawks",
+      "code": "HWK",
+      "primaryColor": "#fb8500",
+      "secondaryColor": "#023047"
+    },
+    {
+      "name": "Jaipur Jaguars",
+      "code": "JAG",
+      "primaryColor": "#ff4d9d",
+      "secondaryColor": "#22223b"
+    },
+    {
+      "name": "Kolkata Comets",
+      "code": "KCM",
+      "primaryColor": "#7b2cbf",
+      "secondaryColor": "#e0aaff"
+    },
+    {
+      "name": "Mumbai Monsoons",
+      "code": "MSN",
+      "primaryColor": "#0077b6",
+      "secondaryColor": "#caf0f8"
+    },
+    {
+      "name": "Pune Panthers",
+      "code": "PNT",
+      "primaryColor": "#2b9348",
+      "secondaryColor": "#1b1b1b"
+    }
+  ]
+}

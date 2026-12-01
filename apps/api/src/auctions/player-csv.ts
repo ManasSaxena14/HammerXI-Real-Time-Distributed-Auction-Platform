@@ -1,0 +1,194 @@
+import { CRORE, LAKH, playerInputSchema, type PlayerRole } from '@hammerxi/shared';
+import type { z } from 'zod';
+
+export const MAX_IMPORT_ROWS = 2_000;
+
+// RFC 4180: quoted fields may hold commas, line breaks and doubled quotes
+export function parseCsv(text: string): string[][] {
+  const rows: string[][] = [];
+  let row: string[] = [];
+  let field = '';
+  let quoted = false;
+
+  for (let i = 0; i < text.length; i++) {
+    const char = text[i];
+    if (quoted) {
+      if (char === '"' && text[i + 1] === '"') {
+        field += '"';
+        i++;
+      } else if (char === '"') {
+        quoted = false;
+      } else {
+        field += char;
+      }
+    } else if (char === '"' && field === '') {
+      quoted = true;
+    } else if (char === ',') {
+      row.push(field);
+      field = '';
+    } else if (char === '\n' || char === '\r') {
+      if (char === '\r' && text[i + 1] === '\n') i++;
+      row.push(field);
+      rows.push(row);
+      row = [];
+      field = '';
+    } else {
+      field += char;
+    }
+  }
+  if (field !== '' || row.length > 0) {
+    row.push(field);
+    rows.push(row);
+  }
+  return rows.filter((cells) => cells.some((cell) => cell.trim() !== ''));
+}
+
+const roleAliases: Record<string, PlayerRole> = {
+  batter: 'batter',
+  batsman: 'batter',
+  bat: 'batter',
+  'wicket-keeper': 'wicket_keeper',
+  wicketkeeper: 'wicket_keeper',
+  wicket_keeper: 'wicket_keeper',
+  keeper: 'wicket_keeper',
+  wk: 'wicket_keeper',
+  'all-rounder': 'all_rounder',
+  allrounder: 'all_rounder',
+  all_rounder: 'all_rounder',
+  ar: 'all_rounder',
+  bowler: 'bowler',
+  bowl: 'bowler',
+};
+
+const truthy = new Set(['yes', 'y', 'true', '1', 'capped', 'overseas']);
+const falsy = new Set(['no', 'n', 'false', '0', 'uncapped']);
+
+function parseFlag(value: string | undefined): boolean | undefined {
+  if (value === undefined) return undefined;
+  const normalised = value.trim().toLowerCase();
+  if (truthy.has(normalised)) return true;
+  if (falsy.has(normalised)) return false;
+  return undefined;
+}
+
+// Accepts 20000000, "2 Cr", "2cr", "75 L", "75 lakh"
+export function parsePrice(value: string): number | undefined {
+  const match = /^\s*₹?\s*([\d,]+(?:\.\d+)?)\s*(cr|crore|crores|l|lakh|lakhs|lac)?\s*$/i.exec(
+    value,
+  );
+  if (!match?.[1]) return undefined;
+  const amount = Number(match[1].replace(/,/g, ''));
+  const unit = match[2]?.toLowerCase();
+  const multiplier = unit?.startsWith('c') ? CRORE : unit ? LAKH : 1;
+  const rupees = Math.round(amount * multiplier);
+  return Number.isFinite(rupees) && rupees > 0 ? rupees : undefined;
+}
+
+const slug = (value: string) =>
+  value
+    .normalize('NFKD')
+    .replace(/[̀-ͯ]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-|-$/g, '');
+
+export interface PlayerRow {
+  row: number;
+  ref: string;
+  input: z.output<typeof playerInputSchema> & { overseas: boolean };
+}
+
+export interface ParsedPlayers {
+  rows: PlayerRow[];
+  errors: { row: number; message: string }[];
+}
+
+const columnAliases: Record<string, string> = {
+  name: 'name',
+  player: 'name',
+  role: 'role',
+  country: 'country',
+  nationality: 'country',
+  capped: 'capped',
+  base_price: 'basePrice',
+  baseprice: 'basePrice',
+  base: 'basePrice',
+  price: 'basePrice',
+  set: 'setName',
+  set_name: 'setName',
+  overseas: 'overseas',
+  ref: 'ref',
+  id: 'ref',
+};
+
+// Turns a players file into validated rows. Problems are reported per row instead of failing the
+// whole file, so an organiser can fix the few bad lines and import again.
+export function parsePlayers(csv: string, homeCountry: string): ParsedPlayers {
+  const [header, ...lines] = parseCsv(csv.replace(/^\uFEFF/, ''));
+  if (!header) return { rows: [], errors: [{ row: 1, message: 'The file has no header row' }] };
+
+  const columns = header.map((cell) => columnAliases[slug(cell).replace(/-/g, '_')] ?? null);
+  for (const required of ['name', 'role', 'country', 'basePrice']) {
+    if (!columns.includes(required)) {
+      return { rows: [], errors: [{ row: 1, message: `Missing a "${required}" column` }] };
+    }
+  }
+  if (lines.length > MAX_IMPORT_ROWS) {
+    return {
+      rows: [],
+      errors: [{ row: 1, message: `Import at most ${MAX_IMPORT_ROWS} players at a time` }],
+    };
+  }
+
+  const rows: PlayerRow[] = [];
+  const errors: ParsedPlayers['errors'] = [];
+  const seen = new Map<string, number>();
+
+  lines.forEach((cells, index) => {
+    const rowNumber = index + 2;
+    const record: Record<string, string> = {};
+    columns.forEach((column, i) => {
+      if (column) record[column] = (cells[i] ?? '').trim();
+    });
+
+    const role = roleAliases[(record.role ?? '').toLowerCase().replace(/\s+/g, '')];
+    const basePrice = parsePrice(record.basePrice ?? '');
+    const capped = parseFlag(record.capped);
+    const country = record.country ?? '';
+    const overseas =
+      parseFlag(record.overseas) ?? country.toLowerCase() !== homeCountry.toLowerCase();
+
+    const result = playerInputSchema.safeParse({
+      name: record.name,
+      role,
+      country,
+      capped: capped ?? false,
+      basePrice,
+      setName: record.setName || null,
+      overseas,
+    });
+    if (!result.success) {
+      const issue = result.error.issues[0];
+      const field = String(issue?.path[0] ?? 'row');
+      const message =
+        field === 'role'
+          ? `Unknown role "${record.role ?? ''}"`
+          : field === 'basePrice'
+            ? `Unreadable base price "${record.basePrice ?? ''}"`
+            : `${field}: ${issue?.message ?? 'invalid'}`;
+      errors.push({ row: rowNumber, message });
+      return;
+    }
+
+    const ref = slug(record.ref || `${result.data.name}-${result.data.country}`).slice(0, 80);
+    const duplicate = seen.get(ref);
+    if (duplicate) {
+      errors.push({ row: rowNumber, message: `Same player as row ${duplicate}` });
+      return;
+    }
+    seen.set(ref, rowNumber);
+    rows.push({ row: rowNumber, ref, input: { ...result.data, overseas } });
+  });
+
+  return { rows, errors };
+}
