@@ -2,7 +2,8 @@ import type { Role } from '@hammerxi/shared';
 
 export interface AuthContext {
   userId: string;
-  sessionId: string;
+  email: string;
+  emailVerified: boolean;
 }
 
 export interface MembershipContext {

@@ -4,7 +4,7 @@ import { InvalidEnvError, loadEnv } from './env.js';
 const valid = {
   DATABASE_URL: 'postgresql://localhost:5432/hammerxi',
   REDIS_URL: 'redis://localhost:6379',
-  JWT_SECRET: 'x'.repeat(32),
+  NEON_AUTH_URL: 'https://ep-test.neonauth.example.com/neondb/auth',
 };
 
 describe('loadEnv', () => {
@@ -22,7 +22,6 @@ describe('loadEnv', () => {
       EMAIL_TRANSPORT: 'log',
       EMAIL_FROM: 'HammerXI <no-reply@hammerxi.local>',
       EMAIL_POLL_INTERVAL_MS: 2000,
-      GOOGLE_ISSUER: 'https://accounts.google.com',
     });
   });
 
@@ -41,7 +40,7 @@ describe('loadEnv', () => {
   it('names every missing variable', () => {
     expect(() => loadEnv({})).toThrow(InvalidEnvError);
     expect(() => loadEnv({})).toThrow(
-      /DATABASE_URL: is required[\s\S]*REDIS_URL: is required[\s\S]*JWT_SECRET: is required/,
+      /DATABASE_URL: is required[\s\S]*REDIS_URL: is required[\s\S]*NEON_AUTH_URL: is required/,
     );
   });
 
@@ -51,7 +50,7 @@ describe('loadEnv', () => {
     ['PORT', '70000'],
     ['LOG_LEVEL', 'verbose'],
     ['NODE_ENV', 'staging'],
-    ['JWT_SECRET', 'too-short'],
+    ['NEON_AUTH_URL', 'not a url'],
     ['APP_ORIGIN', 'ftp://example.com'],
     ['TRUST_PROXY', 'yes'],
   ])('rejects an invalid %s', (name, value) => {
@@ -75,13 +74,9 @@ describe('loadEnv', () => {
     expect(() => loadEnv({ ...valid, EMAIL_TRANSPORT: 'smtp' })).toThrow(/SMTP_URL/);
   });
 
-  it('requires both Google credentials or neither', () => {
-    expect(() => loadEnv({ ...valid, GOOGLE_CLIENT_ID: 'id' })).toThrow(/GOOGLE_CLIENT_SECRET/);
-  });
-
   it('refuses unsafe production settings', () => {
-    expect(() => loadEnv({ ...valid, NODE_ENV: 'production' })).toThrow(
-      /EMAIL_TRANSPORT[\s\S]*APP_ORIGIN/,
-    );
+    expect(() =>
+      loadEnv({ ...valid, NODE_ENV: 'production', NEON_AUTH_URL: 'http://localhost:9999' }),
+    ).toThrow(/EMAIL_TRANSPORT[\s\S]*APP_ORIGIN[\s\S]*NEON_AUTH_URL/);
   });
 });

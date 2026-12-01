@@ -25,7 +25,8 @@ jobs:
       # Throwaway credentials for the database created inside this job
       DATABASE_URL: postgresql://hammerxi:hammerxi@localhost:5432/hammerxi
       REDIS_URL: redis://localhost:6379
-      JWT_SECRET: ci-only-secret-that-signs-nothing-real
+      # Unreachable on purpose: the smoke test only checks readiness, which needs no sign-in
+      NEON_AUTH_URL: https://auth.invalid/neondb/auth
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7

@@ -7,7 +7,7 @@ import { HealthService, type HealthIndicators } from './health.service.js';
 const env = loadEnv({
   DATABASE_URL: 'postgresql://localhost:5432/hammerxi',
   REDIS_URL: 'redis://localhost:6379',
-  JWT_SECRET: 'x'.repeat(32),
+  NEON_AUTH_URL: 'https://ep-test.neonauth.example.com/neondb/auth',
   DEPENDENCY_TIMEOUT_MS: '100',
 });
 

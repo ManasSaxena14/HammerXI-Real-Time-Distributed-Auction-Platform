@@ -45,45 +45,6 @@ ${paragraph(greeting)}${lines.map(paragraph).join('')}${button}
 }
 
 export const templates = {
-  verifyEmail: (name: string, url: string) =>
-    compose({
-      subject: 'Confirm your email for HammerXI',
-      greeting: `Hi ${name},`,
-      lines: ['Confirm this address to finish creating your HammerXI account.'],
-      action: { label: 'Confirm email', url },
-      footer:
-        'The link works once and expires in 24 hours. If you did not sign up, ignore this email.',
-    }),
-
-  accountExists: (name: string, signInUrl: string, resetUrl: string) =>
-    compose({
-      subject: 'You already have a HammerXI account',
-      greeting: `Hi ${name},`,
-      lines: [
-        'Someone tried to create a HammerXI account with this address, which already has one.',
-        `If it was you, sign in at ${signInUrl}, or reset your password at ${resetUrl}.`,
-      ],
-      footer: 'If it was not you, no action is needed. Your account is unchanged.',
-    }),
-
-  resetPassword: (name: string, url: string) =>
-    compose({
-      subject: 'Reset your HammerXI password',
-      greeting: `Hi ${name},`,
-      lines: ['Use the button below to choose a new password.'],
-      action: { label: 'Reset password', url },
-      footer:
-        'The link works once and expires in 30 minutes. If you did not ask for this, ignore this email.',
-    }),
-
-  passwordChanged: (name: string) =>
-    compose({
-      subject: 'Your HammerXI password was changed',
-      greeting: `Hi ${name},`,
-      lines: ['Your password was just changed, and every other device was signed out.'],
-      footer: 'If this was not you, reset your password right away.',
-    }),
-
   invitation: (organization: string, inviter: string, role: string, url: string) =>
     compose({
       subject: `${inviter} invited you to ${organization} on HammerXI`,

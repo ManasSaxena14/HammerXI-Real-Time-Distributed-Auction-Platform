@@ -212,6 +212,13 @@ export class InvitationsController {
   @RateLimit('token:ip')
   async accept(@Auth() auth: AuthContext, @Body() body: unknown, @Client() client: ClientInfo) {
     const { token } = parseInput(tokenRequestSchema, body);
-    return { organization: await this.organizations.acceptInvitation(auth.userId, token, client) };
+    return {
+      organization: await this.organizations.acceptInvitation(
+        auth.userId,
+        auth.emailVerified,
+        token,
+        client,
+      ),
+    };
   }
 }

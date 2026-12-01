@@ -361,7 +361,19 @@ export class OrganizationsService {
     });
   }
 
-  async acceptInvitation(userId: string, token: string, client: ClientInfo) {
+  async acceptInvitation(
+    userId: string,
+    emailVerified: boolean,
+    token: string,
+    client: ClientInfo,
+  ) {
+    // The invitation was sent to an address; only someone who has proved they own it may use it
+    if (!emailVerified) {
+      throw new AppError(
+        'email_not_verified',
+        'Verify your email address before accepting an invitation',
+      );
+    }
     const tokenHash = hashToken(token);
     return this.database.withTenant({ userId, invitationTokenHash: tokenHash }, async (tx) => {
       const invitation = await this.openInvitation(tx, token);

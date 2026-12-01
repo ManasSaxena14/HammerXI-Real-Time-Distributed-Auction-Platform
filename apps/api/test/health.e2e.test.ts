@@ -6,7 +6,7 @@ import { loadEnv } from '../src/config/env.js';
 
 // Requires running PostgreSQL and Redis servers (see README)
 const baseEnv = {
-  JWT_SECRET: 'test-secret-that-is-at-least-32-characters',
+  NEON_AUTH_URL: 'http://127.0.0.1:9/neondb/auth',
   ...process.env,
   NODE_ENV: 'test',
   LOG_LEVEL: 'silent',

@@ -31,16 +31,13 @@ const envSchema = databaseEnvSchema
     APP_ORIGIN: connectionUrl(['http', 'https'])
       .transform((value) => new URL(value).origin)
       .default('http://localhost:5173'),
-    JWT_SECRET: z.string().min(32, 'must be at least 32 characters'),
+    // Auth Base URL from the Neon console, e.g. https://ep-x.neonauth.region.aws.neon.tech/neondb/auth
+    NEON_AUTH_URL: connectionUrl(['http', 'https']),
 
     EMAIL_TRANSPORT: z.enum(['log', 'smtp', 'memory']).default('log'),
     SMTP_URL: connectionUrl(['smtp', 'smtps']).optional(),
     EMAIL_FROM: z.string().min(3).default('HammerXI <no-reply@hammerxi.local>'),
     EMAIL_POLL_INTERVAL_MS: z.coerce.number().int().min(20).max(60_000).default(2000),
-
-    GOOGLE_CLIENT_ID: z.string().min(1).optional(),
-    GOOGLE_CLIENT_SECRET: z.string().min(1).optional(),
-    GOOGLE_ISSUER: connectionUrl(['http', 'https']).default('https://accounts.google.com'),
   })
   .superRefine((env, ctx) => {
     const fail = (path: string, message: string) =>
@@ -48,13 +45,12 @@ const envSchema = databaseEnvSchema
     if (env.EMAIL_TRANSPORT === 'smtp' && !env.SMTP_URL) {
       fail('SMTP_URL', 'is required when EMAIL_TRANSPORT is smtp');
     }
-    if (Boolean(env.GOOGLE_CLIENT_ID) !== Boolean(env.GOOGLE_CLIENT_SECRET)) {
-      fail('GOOGLE_CLIENT_SECRET', 'must be set together with GOOGLE_CLIENT_ID');
-    }
     if (env.NODE_ENV === 'production') {
       if (env.EMAIL_TRANSPORT !== 'smtp') fail('EMAIL_TRANSPORT', 'must be smtp in production');
       if (!env.APP_ORIGIN.startsWith('https://'))
         fail('APP_ORIGIN', 'must use https in production');
+      if (!env.NEON_AUTH_URL.startsWith('https://'))
+        fail('NEON_AUTH_URL', 'must use https in production');
     }
   });
 

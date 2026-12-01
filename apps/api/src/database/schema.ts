@@ -1,5 +1,6 @@
 import {
   bigint,
+  boolean,
   customType,
   inet,
   integer,
@@ -15,65 +16,14 @@ import type { Role } from '@hammerxi/shared';
 const citext = customType<{ data: string }>({ dataType: () => 'citext' });
 const timestamptz = (name: string) => timestamp(name, { withTimezone: true, mode: 'date' });
 
+// Local copy of Neon Auth users; the id is Neon's user id
 export const users = pgTable('users', {
-  id: uuid('id').primaryKey().defaultRandom(),
+  id: uuid('id').primaryKey(),
   email: citext('email').notNull().unique(),
   displayName: text('display_name').notNull(),
-  passwordHash: text('password_hash'),
-  emailVerifiedAt: timestamptz('email_verified_at'),
+  emailVerified: boolean('email_verified').notNull().default(false),
   createdAt: timestamptz('created_at').notNull().defaultNow(),
   updatedAt: timestamptz('updated_at').notNull().defaultNow(),
-});
-
-export const oauthAccounts = pgTable(
-  'oauth_accounts',
-  {
-    provider: text('provider').notNull(),
-    providerSubject: text('provider_subject').notNull(),
-    userId: uuid('user_id')
-      .notNull()
-      .references(() => users.id, { onDelete: 'cascade' }),
-    createdAt: timestamptz('created_at').notNull().defaultNow(),
-  },
-  (table) => [primaryKey({ columns: [table.provider, table.providerSubject] })],
-);
-
-export const sessions = pgTable('sessions', {
-  id: uuid('id').primaryKey().defaultRandom(),
-  userId: uuid('user_id')
-    .notNull()
-    .references(() => users.id, { onDelete: 'cascade' }),
-  userAgent: text('user_agent'),
-  ipAddress: inet('ip_address'),
-  createdAt: timestamptz('created_at').notNull().defaultNow(),
-  lastUsedAt: timestamptz('last_used_at').notNull().defaultNow(),
-  idleExpiresAt: timestamptz('idle_expires_at').notNull(),
-  absoluteExpiresAt: timestamptz('absolute_expires_at').notNull(),
-  revokedAt: timestamptz('revoked_at'),
-  revokedReason: text('revoked_reason'),
-});
-
-export const refreshTokens = pgTable('refresh_tokens', {
-  id: uuid('id').primaryKey().defaultRandom(),
-  sessionId: uuid('session_id')
-    .notNull()
-    .references(() => sessions.id, { onDelete: 'cascade' }),
-  tokenHash: text('token_hash').notNull().unique(),
-  createdAt: timestamptz('created_at').notNull().defaultNow(),
-  usedAt: timestamptz('used_at'),
-});
-
-export const userTokens = pgTable('user_tokens', {
-  id: uuid('id').primaryKey().defaultRandom(),
-  userId: uuid('user_id')
-    .notNull()
-    .references(() => users.id, { onDelete: 'cascade' }),
-  purpose: text('purpose', { enum: ['verify_email', 'reset_password'] }).notNull(),
-  tokenHash: text('token_hash').notNull().unique(),
-  pendingPasswordHash: text('pending_password_hash'),
-  expiresAt: timestamptz('expires_at').notNull(),
-  consumedAt: timestamptz('consumed_at'),
-  createdAt: timestamptz('created_at').notNull().defaultNow(),
 });
 
 export const emailOutbox = pgTable('email_outbox', {

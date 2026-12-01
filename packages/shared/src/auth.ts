@@ -21,58 +21,35 @@ export const displayNameSchema = z
   .min(1, 'Enter your name')
   .max(60, 'Use at most 60 characters');
 
-// Tokens are 32 random bytes, base64url encoded
+export const otpSchema = z
+  .string()
+  .trim()
+  .regex(/^\d{6}$/, 'Enter the 6-digit code');
+
+// Invitation tokens are 32 random bytes, base64url encoded
 export const tokenSchema = z.string().regex(/^[A-Za-z0-9_-]{43}$/, 'This link is invalid');
 
-export const registerRequestSchema = z.object({
+export const signUpSchema = z.object({
   email: emailSchema,
   displayName: displayNameSchema,
   password: passwordSchema,
 });
 
-export const loginRequestSchema = z.object({
+export const signInSchema = z.object({
   email: emailSchema,
   password: z.string().min(1, 'Enter your password').max(PASSWORD_MAX_LENGTH),
 });
 
-export const emailOnlyRequestSchema = z.object({ email: emailSchema });
-
+export const emailOnlySchema = z.object({ email: emailSchema });
+export const otpRequestSchema = z.object({ otp: otpSchema });
+export const resetPasswordSchema = z.object({ otp: otpSchema, password: passwordSchema });
 export const tokenRequestSchema = z.object({ token: tokenSchema });
-
-export const resetPasswordRequestSchema = z.object({
-  token: tokenSchema,
-  password: passwordSchema,
-});
-
 export const updateProfileRequestSchema = z.object({ displayName: displayNameSchema });
-
-export const changePasswordRequestSchema = z.object({
-  currentPassword: z.string().min(1, 'Enter your current password').max(PASSWORD_MAX_LENGTH),
-  newPassword: passwordSchema,
-});
-
-export type RegisterRequest = z.infer<typeof registerRequestSchema>;
-export type LoginRequest = z.infer<typeof loginRequestSchema>;
-export type ResetPasswordRequest = z.infer<typeof resetPasswordRequestSchema>;
-export type ChangePasswordRequest = z.infer<typeof changePasswordRequestSchema>;
 
 export interface CurrentUser {
   id: string;
   email: string;
   displayName: string;
-  hasPassword: boolean;
+  emailVerified: boolean;
   createdAt: string;
-}
-
-export interface SessionSummary {
-  id: string;
-  userAgent: string | null;
-  ipAddress: string | null;
-  createdAt: string;
-  lastUsedAt: string;
-  current: boolean;
-}
-
-export interface AuthProviders {
-  google: boolean;
 }

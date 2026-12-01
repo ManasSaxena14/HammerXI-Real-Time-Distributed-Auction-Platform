@@ -15,6 +15,13 @@
       "when": 1796119397913,
       "tag": "0001_identity_and_tenancy",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796125445496,
+      "tag": "0002_neon_auth",
+      "breakpoints": true
     }
   ]
 }

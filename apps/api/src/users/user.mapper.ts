@@ -5,6 +5,6 @@ export const toCurrentUser = (user: typeof users.$inferSelect): CurrentUser => (
   id: user.id,
   email: user.email,
   displayName: user.displayName,
-  hasPassword: user.passwordHash !== null,
+  emailVerified: user.emailVerified,
   createdAt: user.createdAt.toISOString(),
 });
