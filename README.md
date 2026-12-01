@@ -4,7 +4,7 @@ Real-time cricket player auction platform built with TypeScript, React, NestJS, 
 
 [![CI](https://github.com/ManasSaxena14/HammerXI-Real-Time-Distributed-Cricket-Auction-Platform/actions/workflows/ci.yml/badge.svg)](https://github.com/ManasSaxena14/HammerXI-Real-Time-Distributed-Cricket-Auction-Platform/actions/workflows/ci.yml)
 
-> In active development. Accounts, organisations and roles are in place; live auctions come next.
+> In active development. Accounts, organisations and auction setup are in place; live bidding comes next.
 
 ## Features
 
@@ -23,6 +23,18 @@ Real-time cricket player auction platform built with TypeScript, React, NestJS, 
 - Email invitations, role changes, removal, leaving and ownership transfer
 - Tenant isolation enforced in the API and again by PostgreSQL row-level security
 - Audit log of membership and role changes
+
+**Auction setup**
+
+- Auctions with configurable purse, squad limits, overseas cap and bid increment bands
+- Franchises with colours, logos and an assigned team owner; players with roles, sets and base prices
+- Presets that create a full auction (teams, purses and player pool) in one transaction
+- Idempotent CSV import: re-importing a file changes nothing, edited rows are updated in place,
+  bad rows are reported by line number
+- Double-entry purse ledger; PostgreSQL rejects any transaction whose legs do not sum to zero, and
+  ledger rows can only be appended
+- Optimistic concurrency on auction edits, row locks that serialise structural writes, keyset
+  pagination over the pool, and a Redis cache-aside overview with generation-based invalidation
 
 **Platform**
 
@@ -133,15 +145,23 @@ The API refuses to start if the configuration is invalid or unsafe for productio
 
 ## API
 
-| Area          | Endpoints                                                                                        |
-| ------------- | ------------------------------------------------------------------------------------------------ |
-| Health        | `GET /api/health/live`, `GET /api/health/ready`                                                  |
-| Account       | `GET`/`PATCH /api/me`                                                                            |
-| Organisations | `GET`/`POST /api/orgs`, `GET`/`PATCH`/`DELETE /api/orgs/:id`, members, invitations, audit events |
-| Invitations   | `POST /api/invitations/preview`, `POST /api/invitations/accept`                                  |
+| Area          | Endpoints                                                                                                                                                                 |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Health        | `GET /api/health/live`, `GET /api/health/ready`                                                                                                                           |
+| Account       | `GET`/`PATCH /api/me`                                                                                                                                                     |
+| Organisations | `GET`/`POST /api/orgs`, `GET`/`PATCH`/`DELETE /api/orgs/:id`, members, invitations, audit events                                                                          |
+| Auctions      | `GET`/`POST /api/orgs/:id/auctions`, `GET`/`PATCH`/`DELETE …/auctions/:auctionId`, `POST …/status`, franchises, players, `POST …/players/import`, `GET …/auction-presets` |
+| Invitations   | `POST /api/invitations/preview`, `POST /api/invitations/accept`                                                                                                           |
 
 Every endpoint except health needs `Authorization: Bearer <Neon Auth JWT>`. Errors share one shape:
 `{ "error": { "code", "message", "fields"?, "requestId" } }`.
+
+## Auction presets
+
+Presets live in `apps/api/presets/<id>/` as a `preset.json` (rules and franchises) and a
+`players.csv`. The repository ships `sample-league`, with made-up teams and players. Private presets
+go in `apps/api/presets/local/`, and their logos in `apps/web/public/presets/<id>/`; both folders are
+git-ignored.
 
 ## Scripts
 
