@@ -1,18 +1,20 @@
-import { fileURLToPath } from 'node:url';
+import { existsSync, readFileSync } from 'node:fs';
+import { parseEnv } from 'node:util';
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
-import { loadEnv } from 'vite';
 import { defineConfig } from 'vitest/config';
 
-const repositoryRoot = fileURLToPath(new URL('../..', import.meta.url));
+// The API's port comes from the project's .env file, never from this process's environment:
+// tools that start the web server often set PORT to the web server's own port
+function apiPort(): string {
+  const envFile = new URL('../../.env', import.meta.url);
+  if (!existsSync(envFile)) return '4000';
+  return parseEnv(readFileSync(envFile, 'utf8')).PORT ?? '4000';
+}
 
-export default defineConfig(({ mode }) => {
-  const { PORT = '4000' } = loadEnv(mode, repositoryRoot, 'PORT');
-
-  return {
-    plugins: [react(), tailwindcss()],
-    // Same origin in development, so no cross-origin configuration is needed
-    server: { proxy: { '/api': `http://127.0.0.1:${PORT}` } },
-    test: { environment: 'jsdom' },
-  };
+export default defineConfig({
+  plugins: [react(), tailwindcss()],
+  // Same origin in development, so no cross-origin configuration is needed
+  server: { proxy: { '/api': `http://127.0.0.1:${apiPort()}` } },
+  test: { environment: 'jsdom' },
 });
