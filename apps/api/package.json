@@ -14,14 +14,19 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@fastify/cookie": "^11.1.5",
+    "@fastify/helmet": "^13.2.0",
     "@hammerxi/shared": "0.1.0",
     "@nestjs/common": "^12.6.3",
     "@nestjs/core": "^12.6.3",
     "@nestjs/platform-fastify": "^12.6.3",
+    "@node-rs/argon2": "^2.2.2",
     "drizzle-orm": "^0.45.4",
     "fastify": "^5.12.8",
     "ioredis": "^6.1.0",
+    "jose": "^6.2.19",
     "nestjs-pino": "^5.3.2",
+    "nodemailer": "^10.6.2",
     "pg": "^8.23.1",
     "pino": "^10.4.0",
     "pino-http": "^11.0.0",
@@ -32,6 +37,7 @@
   "devDependencies": {
     "@swc/core": "^1.16.22",
     "@types/node": "^22.19.0",
+    "@types/nodemailer": "^8.0.2",
     "@types/pg": "^8.23.1",
     "unplugin-swc": "^2.0.0"
   }
