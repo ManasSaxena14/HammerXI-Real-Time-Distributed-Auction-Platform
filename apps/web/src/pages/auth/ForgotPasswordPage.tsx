@@ -1,47 +1,93 @@
-import { emailOnlyRequestSchema } from '@hammerxi/shared';
+import { emailOnlySchema, PASSWORD_MIN_LENGTH, resetPasswordSchema } from '@hammerxi/shared';
 import { type FormEvent, useState } from 'react';
-import { Link } from 'react-router';
+import { Link, useNavigate } from 'react-router';
 import { AuthLayout } from '../../components/layout/AuthLayout';
 import { Button } from '../../components/ui/Button';
 import { TextField } from '../../components/ui/Field';
 import { Notice } from '../../components/ui/Notice';
 import { useFieldErrors } from '../../components/ui/useForm';
-import { api } from '../../lib/api';
+import { auth, authErrorMessage } from '../../lib/neon';
 import { useTitle } from '../../lib/useTitle';
+import { CodeInput } from './CodeInput';
 
+// Two steps on one page: ask for a code, then use it to set a new password
 export function ForgotPasswordPage() {
   useTitle('Reset password');
-  const { fields, formError, validate, fromError } = useFieldErrors();
+  const navigate = useNavigate();
+  const { fields, formError, validate, setFormError } = useFieldErrors();
+  const [email, setEmail] = useState<string | null>(null);
+  const [code, setCode] = useState('');
   const [pending, setPending] = useState(false);
-  const [sentTo, setSentTo] = useState<string | null>(null);
 
-  async function submit(event: FormEvent<HTMLFormElement>) {
+  async function requestCode(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const input = validate(emailOnlyRequestSchema, {
+    const input = validate(emailOnlySchema, {
       email: new FormData(event.currentTarget).get('email'),
     });
     if (!input) return;
     setPending(true);
-    try {
-      await api('POST', '/api/auth/forgot-password', input);
-      setSentTo(input.email);
-    } catch (error) {
-      fromError(error);
-    } finally {
-      setPending(false);
-    }
+    const { error } = await auth.emailOtp.sendVerificationOtp({
+      email: input.email,
+      type: 'forget-password',
+    });
+    setPending(false);
+    if (error) return setFormError(authErrorMessage(error));
+    setEmail(input.email);
+  }
+
+  async function reset(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const input = validate(resetPasswordSchema, {
+      otp: code,
+      password: new FormData(event.currentTarget).get('password'),
+    });
+    if (!input || !email) return;
+    setPending(true);
+    const { error } = await auth.emailOtp.resetPassword({
+      email,
+      otp: input.otp,
+      password: input.password,
+    });
+    setPending(false);
+    if (error) return setFormError(authErrorMessage(error));
+    void navigate('/sign-in?reset=1', { replace: true });
   }
 
   return (
-    <AuthLayout title="Reset your password" intro="We will email you a link to choose a new one.">
-      {sentTo ? (
-        <Notice tone="success">
-          If <span className="font-medium">{sentTo}</span> has a HammerXI account, a reset link is
-          on its way. It expires in 30 minutes.
+    <AuthLayout
+      title={email ? 'New password' : 'Reset password'}
+      intro={
+        email
+          ? `Enter the code we sent to ${email} and choose a new password.`
+          : 'We will email you a 6-digit code.'
+      }
+    >
+      {formError && (
+        <Notice tone="danger" className="mb-5">
+          {formError}
         </Notice>
+      )}
+      {email ? (
+        <form noValidate onSubmit={(event) => void reset(event)} className="flex flex-col gap-6">
+          <CodeInput value={code} onChange={setCode} error={fields.otp} />
+          <TextField
+            label="New password"
+            name="password"
+            type="password"
+            autoComplete="new-password"
+            hint={`${PASSWORD_MIN_LENGTH}+ characters.`}
+            error={fields.password}
+          />
+          <Button type="submit" size="lg" loading={pending} className="w-full">
+            Update password
+          </Button>
+        </form>
       ) : (
-        <form noValidate onSubmit={(event) => void submit(event)} className="flex flex-col gap-5">
-          {formError && <Notice tone="danger">{formError}</Notice>}
+        <form
+          noValidate
+          onSubmit={(event) => void requestCode(event)}
+          className="flex flex-col gap-5"
+        >
           <TextField
             label="Email"
             name="email"
@@ -50,14 +96,14 @@ export function ForgotPasswordPage() {
             error={fields.email}
             autoFocus
           />
-          <Button type="submit" loading={pending} className="w-full">
-            Send reset link
+          <Button type="submit" size="lg" loading={pending} className="w-full">
+            Send code
           </Button>
         </form>
       )}
       <Link
         to="/sign-in"
-        className="mt-8 block text-small text-seam underline-offset-4 hover:text-chalk hover:underline"
+        className="mt-8 block text-small font-medium text-mist underline-offset-4 hover:text-chalk hover:underline"
       >
         Back to sign in
       </Link>

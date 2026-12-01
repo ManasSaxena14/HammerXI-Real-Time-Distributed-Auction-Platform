@@ -1,21 +1,30 @@
 import { type Role, roleLabels } from '@hammerxi/shared/roles';
 import { cn } from '../../lib/cn';
 
-// Roles read like the numbered paddles bidders raise in the room
+// Each role is a sticker: owners shout in lime, organisers in pink, the rest stay quieter
 const tone: Record<Role, string> = {
-  owner: 'text-brass shadow-[inset_0_0_0_1px_rgb(217_164_65/0.45)]',
-  organiser: 'text-chalk shadow-[inset_0_0_0_1px_var(--color-rule-strong)]',
-  auctioneer: 'text-chalk shadow-[inset_0_0_0_1px_var(--color-rule-strong)]',
-  team_owner: 'text-seam shadow-[inset_0_0_0_1px_var(--color-rule)]',
-  viewer: 'text-dusk shadow-[inset_0_0_0_1px_var(--color-rule)]',
+  owner: 'bg-lime text-lime-ink',
+  organiser: 'bg-pink text-pink-ink',
+  auctioneer: 'bg-chalk text-void',
+  team_owner: 'bg-tier text-chalk shadow-[inset_0_0_0_1px_var(--color-rail-strong)]',
+  viewer: 'text-mist shadow-[inset_0_0_0_1px_var(--color-rail-strong)]',
 };
 
-export function Paddle({ role, className }: { role: Role; className?: string }) {
+// `inverse` is for stickers that sit on a lime or pink surface, where the role colours would vanish
+export function Paddle({
+  role,
+  inverse = false,
+  className,
+}: {
+  role: Role;
+  inverse?: boolean;
+  className?: string;
+}) {
   return (
     <span
       className={cn(
-        'inline-flex h-6 items-center rounded-control px-2 font-mono text-caption tracking-[0.06em] uppercase',
-        tone[role],
+        'tag inline-flex h-7 items-center rounded-full px-3 font-bold whitespace-nowrap',
+        inverse ? 'bg-void text-chalk' : tone[role],
         className,
       )}
     >

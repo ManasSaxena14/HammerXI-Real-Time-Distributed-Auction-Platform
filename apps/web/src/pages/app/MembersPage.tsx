@@ -78,10 +78,10 @@ function InviteForm({ orgId, actorRole }: { orgId: string; actorRole: Role }) {
     <form
       noValidate
       onSubmit={submit}
-      className="rounded-panel bg-turf p-4 shadow-[inset_0_0_0_1px_var(--color-rule)] sm:p-5"
+      className="spotlight relative rounded-card bg-deck p-4 shadow-[inset_0_0_0_1px_var(--color-rail)] sm:p-5"
     >
       <h2 className="text-h3 font-semibold">Invite someone</h2>
-      <p className="mt-1 text-small text-dusk">
+      <p className="mt-1 text-small text-haze">
         They get an email with a link that works for 7 days.
       </p>
       {formError && (
@@ -137,18 +137,18 @@ function PendingInvitations({ orgId }: { orgId: string }) {
   if (!invitations.data?.length) return null;
   return (
     <section aria-labelledby="pending-heading">
-      <h2 id="pending-heading" className="eyebrow">
+      <h2 id="pending-heading" className="tag text-haze">
         Pending invitations · {invitations.data.length}
       </h2>
-      <ul className="mt-3 border-t border-rule">
+      <ul className="stagger mt-3 border-t border-rail">
         {invitations.data.map((invitation) => (
           <li
             key={invitation.id}
-            className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 border-b border-rule py-3 sm:grid-cols-[minmax(0,1fr)_7rem_9rem_5rem]"
+            className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 border-b border-rail py-3 sm:grid-cols-[minmax(0,1fr)_7rem_9rem_5rem]"
           >
             <span className="min-w-0 truncate text-body text-chalk">{invitation.email}</span>
             <Paddle role={invitation.role} className="justify-self-end sm:justify-self-auto" />
-            <span className="text-small text-dusk tabular">
+            <span className="text-small text-haze tabular">
               Expires {timeAgo(invitation.expiresAt)}
             </span>
             <Button
@@ -212,11 +212,11 @@ export function MembersPage() {
       {can(org.role, 'invitations:manage') && <InviteForm orgId={org.id} actorRole={org.role} />}
 
       <section aria-labelledby="members-heading">
-        <h2 id="members-heading" className="eyebrow">
+        <h2 id="members-heading" className="tag text-haze">
           Members · {members.data?.length ?? org.memberCount}
         </h2>
         {members.isPending ? (
-          <p className="mt-4 flex items-center gap-3 text-seam">
+          <p className="mt-4 flex items-center gap-3 text-mist">
             <Spinner /> Loading members…
           </p>
         ) : members.isError ? (
@@ -224,7 +224,7 @@ export function MembersPage() {
             Could not load members.
           </Notice>
         ) : (
-          <ol className="mt-3 border-t border-rule">
+          <ol className="stagger mt-3 border-t border-rail">
             {members.data.map((member, index) => {
               const isSelf = member.userId === user?.id;
               const assignable = roles.filter(
@@ -235,18 +235,20 @@ export function MembersPage() {
               return (
                 <li
                   key={member.userId}
-                  className="grid grid-cols-[2.5rem_minmax(0,1fr)_auto] items-center gap-x-4 border-b border-rule py-3 sm:grid-cols-[3rem_minmax(0,1fr)_9rem_8.5rem]"
+                  className="grid grid-cols-[2.5rem_minmax(0,1fr)_auto] items-center gap-x-4 border-b border-rail py-3 sm:grid-cols-[3rem_minmax(0,1fr)_9rem_8.5rem]"
                 >
-                  <span className="font-mono text-small text-fog tabular">{lotNumber(index)}</span>
+                  <span className="font-mono text-small text-smoke tabular">
+                    {lotNumber(index)}
+                  </span>
                   <span className="min-w-0">
                     <span className="block truncate font-semibold text-chalk">
                       {member.displayName}
-                      {isSelf && <span className="ml-2 font-normal text-dusk">(you)</span>}
+                      {isSelf && <span className="ml-2 font-normal text-haze">(you)</span>}
                     </span>
-                    <span className="block truncate text-small text-dusk">{member.email}</span>
+                    <span className="block truncate text-small text-haze">{member.email}</span>
                   </span>
                   <span
-                    className="hidden text-small text-dusk tabular sm:block"
+                    className="hidden text-small text-haze tabular sm:block"
                     title={formatDate(member.joinedAt)}
                   >
                     Joined {timeAgo(member.joinedAt)}
@@ -304,7 +306,7 @@ function MemberActions({
     <Menu>
       <MenuTrigger
         aria-label={`Actions for ${member.displayName}`}
-        className="flex size-9 items-center justify-center rounded-control text-dusk hover:bg-pitch hover:text-chalk data-[state=open]:bg-pitch data-[state=open]:text-chalk"
+        className="flex size-9 items-center justify-center rounded-control text-haze hover:bg-stand hover:text-chalk data-[state=open]:bg-stand data-[state=open]:text-chalk"
       >
         <MoreHorizontal aria-hidden className="size-4" />
       </MenuTrigger>

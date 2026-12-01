@@ -1,22 +1,16 @@
-import {
-  changePasswordRequestSchema,
-  type CurrentUser,
-  PASSWORD_MIN_LENGTH,
-  type SessionSummary,
-  updateProfileRequestSchema,
-} from '@hammerxi/shared';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { type FormEvent, type ReactNode } from 'react';
-import { Link } from 'react-router';
+import { type CurrentUser, updateProfileRequestSchema } from '@hammerxi/shared';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { BadgeCheck, MailWarning } from 'lucide-react';
+import { type FormEvent, type ReactNode, useState } from 'react';
+import { Link, useNavigate } from 'react-router';
 import { Button } from '../../components/ui/Button';
 import { TextField } from '../../components/ui/Field';
 import { Notice } from '../../components/ui/Notice';
-import { Spinner } from '../../components/ui/Spinner';
 import { useToast } from '../../components/ui/toast-context';
 import { useFieldErrors } from '../../components/ui/useForm';
 import { api } from '../../lib/api';
 import { useCurrentUser } from '../../lib/auth';
-import { describeDevice, formatDate, timeAgo } from '../../lib/format';
+import { auth, authErrorMessage } from '../../lib/neon';
 import { keys } from '../../lib/query';
 import { useTitle } from '../../lib/useTitle';
 
@@ -30,10 +24,10 @@ function Section({
   children: ReactNode;
 }) {
   return (
-    <section className="grid gap-4 border-b border-rule py-8 md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] md:gap-10">
+    <section className="glass spotlight relative grid gap-6 rounded-card p-6 sm:p-8 md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] md:gap-10">
       <div>
-        <h2 className="text-h3 font-semibold">{title}</h2>
-        <p className="mt-1 text-small text-dusk">{description}</p>
+        <h2 className="shout text-h3">{title}</h2>
+        <p className="mt-2 text-small text-mist">{description}</p>
       </div>
       <div>{children}</div>
     </section>
@@ -63,21 +57,14 @@ function Profile({ user }: { user: CurrentUser }) {
   }
 
   return (
-    <form noValidate onSubmit={submit} className="flex flex-col gap-4">
+    <form noValidate onSubmit={submit} className="flex flex-col gap-5">
       {formError && <Notice tone="danger">{formError}</Notice>}
       <TextField
-        label="Name"
+        label="Display name"
         name="displayName"
         defaultValue={user.displayName}
         autoComplete="name"
         error={fields.displayName}
-      />
-      <TextField
-        label="Email"
-        value={user.email}
-        disabled
-        readOnly
-        hint="Your sign-in address cannot be changed yet."
       />
       <Button type="submit" variant="secondary" loading={save.isPending} className="w-fit">
         Save name
@@ -86,178 +73,78 @@ function Profile({ user }: { user: CurrentUser }) {
   );
 }
 
-function Password({ user }: { user: CurrentUser }) {
-  const queryClient = useQueryClient();
-  const { notify } = useToast();
-  const { fields, formError, validate, fromError } = useFieldErrors();
-  const change = useMutation({
-    mutationFn: (input: { currentPassword: string; newPassword: string }) =>
-      api('POST', '/api/me/password', input),
-    onSuccess: () => {
-      notify('Password changed. Other devices were signed out.');
-      void queryClient.invalidateQueries({ queryKey: keys.sessions });
-    },
-    onError: fromError,
-  });
-
-  if (!user.hasPassword) {
-    return (
-      <p className="text-body text-seam">
-        You sign in with Google. To add a password,{' '}
-        <Link to="/forgot-password" className="text-brass underline-offset-4 hover:underline">
-          request a reset link
-        </Link>{' '}
-        after signing out.
-      </p>
-    );
-  }
-
-  function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const form = event.currentTarget;
-    const data = new FormData(form);
-    const input = validate(changePasswordRequestSchema, {
-      currentPassword: data.get('currentPassword'),
-      newPassword: data.get('newPassword'),
-    });
-    if (input) change.mutate(input, { onSuccess: () => form.reset() });
-  }
-
-  return (
-    <form noValidate onSubmit={submit} className="flex flex-col gap-4">
-      {formError && <Notice tone="danger">{formError}</Notice>}
-      <TextField
-        label="Current password"
-        name="currentPassword"
-        type="password"
-        autoComplete="current-password"
-        error={fields.currentPassword}
-      />
-      <TextField
-        label="New password"
-        name="newPassword"
-        type="password"
-        autoComplete="new-password"
-        hint={`At least ${PASSWORD_MIN_LENGTH} characters.`}
-        error={fields.newPassword}
-      />
-      <Button type="submit" variant="secondary" loading={change.isPending} className="w-fit">
-        Change password
-      </Button>
-    </form>
-  );
-}
-
-function Devices() {
-  const queryClient = useQueryClient();
-  const { notify } = useToast();
-  const sessions = useQuery({
-    queryKey: keys.sessions,
-    queryFn: async () =>
-      (await api<{ sessions: SessionSummary[] }>('GET', '/api/me/sessions')).sessions,
-  });
-  const refresh = () => void queryClient.invalidateQueries({ queryKey: keys.sessions });
-  const revoke = useMutation({
-    mutationFn: (id: string) => api('DELETE', `/api/me/sessions/${id}`),
-    onSuccess: () => {
-      notify('Device signed out');
-      refresh();
-    },
-  });
-  const revokeOthers = useMutation({
-    mutationFn: () => api<{ revoked: number }>('DELETE', '/api/me/sessions'),
-    onSuccess: ({ revoked }) => {
-      notify(revoked === 1 ? 'Signed out 1 other device' : `Signed out ${revoked} other devices`);
-      refresh();
-    },
-  });
-
-  if (sessions.isPending) {
-    return (
-      <p className="flex items-center gap-3 text-seam">
-        <Spinner /> Loading devices…
-      </p>
-    );
-  }
-  if (sessions.isError) return <Notice tone="danger">Could not load your devices.</Notice>;
-
-  const others = sessions.data.filter((session) => !session.current).length;
-  return (
-    <div>
-      <ul className="border-t border-rule">
-        {sessions.data.map((session) => (
-          <li
-            key={session.id}
-            className="flex items-center justify-between gap-4 border-b border-rule py-3"
-          >
-            <div className="min-w-0">
-              <p className="flex items-center gap-2 font-semibold text-chalk">
-                {describeDevice(session.userAgent)}
-                {session.current && (
-                  <span className="inline-flex items-center gap-1.5 font-mono text-caption font-normal tracking-[0.06em] text-live uppercase">
-                    <span aria-hidden className="size-1.5 rounded-full bg-live" /> This device
-                  </span>
-                )}
-              </p>
-              <p
-                className="truncate text-small text-dusk tabular"
-                title={`Signed in ${formatDate(session.createdAt)}`}
-              >
-                {session.ipAddress ?? 'Unknown address'} · active {timeAgo(session.lastUsedAt)}
-              </p>
-            </div>
-            {!session.current && (
-              <Button
-                variant="ghost"
-                size="sm"
-                loading={revoke.isPending && revoke.variables === session.id}
-                onClick={() => revoke.mutate(session.id)}
-              >
-                Sign out
-              </Button>
-            )}
-          </li>
-        ))}
-      </ul>
-      {others > 0 && (
-        <Button
-          variant="secondary"
-          size="sm"
-          className="mt-4"
-          loading={revokeOthers.isPending}
-          onClick={() => revokeOthers.mutate()}
-        >
-          Sign out all other devices
-        </Button>
-      )}
-    </div>
-  );
-}
-
 export function AccountPage() {
   useTitle('Account');
   const { data: user } = useCurrentUser();
+  const navigate = useNavigate();
+  const queryClient = useQueryClient();
+  const { notify } = useToast();
+  const [error, setError] = useState<string | null>(null);
+  const [pending, setPending] = useState(false);
+
   if (!user) return null;
+
+  async function signOutEverywhere() {
+    setPending(true);
+    setError(null);
+    const { error: failure } = await auth.revokeSessions();
+    setPending(false);
+    if (failure) return setError(authErrorMessage(failure));
+    notify('Signed out everywhere');
+    queryClient.clear();
+    void navigate('/sign-in', { replace: true });
+  }
+
   return (
-    <div className="max-w-4xl">
-      <p className="eyebrow">Account</p>
-      <h1 className="mt-2 font-display text-h1 font-semibold tracking-[-0.015em]">
-        {user.displayName}
-      </h1>
-      <div className="mt-6">
-        <Section title="Profile" description="How you appear to other members.">
-          <Profile user={user} />
-        </Section>
-        <Section title="Password" description="Changing it signs out every other device.">
-          <Password user={user} />
-        </Section>
-        <Section
-          title="Devices"
-          description="Where your account is signed in. Sign out anything you do not recognise."
-        >
-          <Devices />
-        </Section>
-      </div>
+    <div className="flex max-w-4xl flex-col gap-6">
+      <header className="mb-4">
+        <p className="tag text-pink">Account</p>
+        <h1 className="shout mt-3 text-[clamp(2.25rem,6vw,4rem)] leading-[0.95]">
+          {user.displayName}
+        </h1>
+      </header>
+
+      <Section title="Profile" description="How you show up to other members.">
+        <Profile user={user} />
+      </Section>
+
+      <Section title="Email" description="Your sign-in address, managed by Neon Auth.">
+        <div className="flex flex-col gap-4">
+          <p className="flex items-center gap-2.5 text-lead font-semibold break-all">
+            {user.email}
+          </p>
+          {user.emailVerified ? (
+            <p className="tag inline-flex w-fit items-center gap-1.5 rounded-full bg-lime px-3 py-1.5 font-bold text-lime-ink">
+              <BadgeCheck aria-hidden className="size-3.5" /> Verified
+            </p>
+          ) : (
+            <div className="flex flex-col items-start gap-3">
+              <p className="tag inline-flex items-center gap-1.5 rounded-full bg-pink px-3 py-1.5 font-bold text-pink-ink">
+                <MailWarning aria-hidden className="size-3.5" /> Not verified
+              </p>
+              <p className="text-small text-mist">Verify to accept invitations to leagues.</p>
+              <Link
+                to={`/verify-email?email=${encodeURIComponent(user.email)}&next=%2Faccount&optional=1`}
+                className="font-semibold text-lime underline-offset-4 hover:underline"
+              >
+                Verify with a code
+              </Link>
+            </div>
+          )}
+        </div>
+      </Section>
+
+      <Section
+        title="Sessions"
+        description="Lost a phone or used a shared computer? End every session at once."
+      >
+        <div className="flex flex-col items-start gap-3">
+          {error && <Notice tone="danger">{error}</Notice>}
+          <Button variant="danger" loading={pending} onClick={() => void signOutEverywhere()}>
+            Sign out everywhere
+          </Button>
+        </div>
+      </Section>
     </div>
   );
 }

@@ -54,8 +54,9 @@ export function InvitationPage() {
       } catch {
         // Storage may be unavailable; nothing to clean up then
       }
-      void queryClient.invalidateQueries({ queryKey: keys.organizations });
-      void navigate(`/orgs/${organization.id}`, { replace: true });
+      void Promise.resolve(navigate(`/orgs/${organization.id}`, { replace: true })).then(() =>
+        queryClient.invalidateQueries({ queryKey: keys.organizations }),
+      );
     },
   });
 
@@ -67,10 +68,7 @@ export function InvitationPage() {
             ? preview.error.message
             : 'This invitation link is incomplete. Open the newest email you received.'}
         </Notice>
-        <Link
-          to="/"
-          className="mt-6 block text-small text-brass underline-offset-4 hover:underline"
-        >
+        <Link to="/" className="mt-6 block text-small text-lime underline-offset-4 hover:underline">
           Go to HammerXI
         </Link>
       </AuthLayout>
@@ -80,7 +78,7 @@ export function InvitationPage() {
   if (preview.isPending) {
     return (
       <AuthLayout title="Opening invitation">
-        <p className="flex items-center gap-3 text-seam">
+        <p className="flex items-center gap-3 text-mist">
           <Spinner /> One moment…
         </p>
       </AuthLayout>
@@ -99,13 +97,13 @@ export function InvitationPage() {
         </>
       }
     >
-      <dl className="mb-8 grid grid-cols-[auto_1fr] items-center gap-x-6 gap-y-3 border-y border-rule py-4 text-body">
-        <dt className="eyebrow">Role</dt>
+      <dl className="mb-8 grid grid-cols-[auto_1fr] items-center gap-x-6 gap-y-3 border-y border-rail py-4 text-body">
+        <dt className="tag text-haze">Role</dt>
         <dd>
           <Paddle role={invitation.role} />
         </dd>
-        <dt className="eyebrow">Expires</dt>
-        <dd className="text-seam tabular">{formatDate(invitation.expiresAt)}</dd>
+        <dt className="tag text-haze">Expires</dt>
+        <dd className="text-mist tabular">{formatDate(invitation.expiresAt)}</dd>
       </dl>
 
       {accept.error && (
@@ -121,23 +119,23 @@ export function InvitationPage() {
           <Button loading={accept.isPending} onClick={() => accept.mutate()} className="w-full">
             Accept invitation
           </Button>
-          <p className="text-small text-dusk">Signed in as {user.email}</p>
+          <p className="text-small text-haze">Signed in as {user.email}</p>
         </div>
       ) : (
         <div className="flex flex-col gap-3">
           <Link
             to="/sign-in?next=%2Finvitations"
-            className="flex h-10 items-center justify-center rounded-control bg-brass font-medium text-brass-ink hover:bg-brass-bright"
+            className="flex h-10 items-center justify-center rounded-control bg-lime font-medium text-lime-ink hover:bg-lime-bright"
           >
             Sign in to accept
           </Link>
           <Link
             to="/sign-up?next=%2Finvitations"
-            className="flex h-10 items-center justify-center rounded-control bg-pitch font-medium text-chalk shadow-[inset_0_0_0_1px_var(--color-rule-strong)] hover:bg-crease"
+            className="flex h-10 items-center justify-center rounded-control bg-stand font-medium text-chalk shadow-[inset_0_0_0_1px_var(--color-rail-strong)] hover:bg-tier"
           >
             Create an account
           </Link>
-          <p className="text-small text-dusk">Use {invitation.email} so the invitation matches.</p>
+          <p className="text-small text-haze">Use {invitation.email} so the invitation matches.</p>
         </div>
       )}
     </AuthLayout>

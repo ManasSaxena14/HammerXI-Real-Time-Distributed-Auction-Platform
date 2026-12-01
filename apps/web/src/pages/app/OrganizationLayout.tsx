@@ -1,21 +1,22 @@
 import { can } from '@hammerxi/shared';
-import { Link, NavLink, Outlet, useParams } from 'react-router';
+import { Link, Outlet, useLocation, useParams } from 'react-router';
 import { Notice } from '../../components/ui/Notice';
 import { Paddle } from '../../components/ui/Paddle';
+import { PillTabs } from '../../components/ui/PillTabs';
 import { Spinner } from '../../components/ui/Spinner';
 import { ApiError } from '../../lib/api';
-import { cn } from '../../lib/cn';
 import { useTitle } from '../../lib/useTitle';
 import { useOrganization } from './organization';
 
 export function OrganizationLayout() {
   const { orgId = '' } = useParams();
+  const { pathname } = useLocation();
   const organization = useOrganization(orgId);
   useTitle(organization.data?.name ?? 'Organisation');
 
   if (organization.isPending) {
     return (
-      <p className="flex items-center gap-3 text-seam">
+      <p className="flex items-center gap-3 text-mist">
         <Spinner /> Loading…
       </p>
     );
@@ -29,7 +30,7 @@ export function OrganizationLayout() {
             ? 'This organisation does not exist, or you are not a member of it.'
             : 'Could not load this organisation.'}
         </Notice>
-        <Link to="/" className="text-small text-brass underline-offset-4 hover:underline">
+        <Link to="/" className="text-small text-lime underline-offset-4 hover:underline">
           Back to your organisations
         </Link>
       </div>
@@ -45,48 +46,30 @@ export function OrganizationLayout() {
 
   return (
     <div>
-      <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+      <header className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
         <div className="min-w-0">
-          <p className="eyebrow truncate">Organisation · {org.slug}</p>
-          <h1 className="mt-2 font-display text-h1 font-semibold tracking-[-0.015em] sm:text-[2.25rem] sm:leading-[2.625rem]">
+          <p className="tag truncate text-pink">League · {org.slug}</p>
+          <h1
+            lang="en"
+            className="shout mt-3 text-[clamp(1.75rem,7vw,4.25rem)] leading-[0.92] break-words hyphens-auto"
+          >
             {org.name}
           </h1>
         </div>
-        <div className="flex items-center gap-3 text-small text-dusk">
-          <span className="tabular">
-            {org.memberCount} {org.memberCount === 1 ? 'member' : 'members'}
+        <div className="flex shrink-0 items-center gap-3">
+          <span className="glass flex h-11 items-center gap-2 rounded-full px-4 text-small font-semibold">
+            <span className="shout text-lime tabular">{org.memberCount}</span>
+            {org.memberCount === 1 ? 'member' : 'members'}
           </span>
-          <span aria-hidden className="h-4 w-px bg-rule-strong" />
-          <span className="flex items-center gap-2">
-            You are <Paddle role={org.role} />
-          </span>
+          <Paddle role={org.role} className="h-11 px-4" />
         </div>
       </header>
 
-      <nav
-        aria-label="Organisation"
-        className="mt-8 flex gap-1 overflow-x-auto overflow-y-hidden border-b border-rule [scrollbar-width:none]"
-      >
-        {tabs.map((tab) => (
-          <NavLink
-            key={tab.label}
-            to={tab.to}
-            end={tab.end}
-            className={({ isActive }) =>
-              cn(
-                '-mb-px border-b-2 px-3 pt-1 pb-3 text-body font-medium whitespace-nowrap transition-colors duration-150',
-                isActive
-                  ? 'border-brass text-chalk'
-                  : 'border-transparent text-dusk hover:text-chalk',
-              )
-            }
-          >
-            {tab.label}
-          </NavLink>
-        ))}
-      </nav>
-
       <div className="mt-10">
+        <PillTabs label="League" tabs={tabs} />
+      </div>
+
+      <div key={pathname} className="mt-10 animate-[rise_320ms_var(--ease-snap)]">
         <Outlet context={org} />
       </div>
     </div>

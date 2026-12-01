@@ -14,8 +14,6 @@ export const queryClient = new QueryClient({
 
 export const keys = {
   me: ['me'] as const,
-  providers: ['providers'] as const,
-  sessions: ['me', 'sessions'] as const,
   organizations: ['orgs'] as const,
   organization: (id: string) => ['orgs', id] as const,
   members: (id: string) => ['orgs', id, 'members'] as const,

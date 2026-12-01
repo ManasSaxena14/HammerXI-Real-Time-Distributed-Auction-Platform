@@ -16,15 +16,15 @@ export function SystemStatus() {
 
   return (
     <section aria-labelledby="system-status" className="max-w-xl">
-      <h2 id="system-status" className="eyebrow">
+      <h2 id="system-status" className="tag text-haze">
         System status
       </h2>
-      <p role="status" className="mt-3 flex items-center gap-3 font-display text-h2 font-semibold">
+      <p role="status" className="mt-3 flex items-center gap-3 shout text-h2">
         <span
           aria-hidden
           className={cn(
             'size-2.5 rounded-full',
-            state.kind === 'loading' ? 'bg-fog' : healthy ? 'bg-live' : 'bg-leather',
+            state.kind === 'loading' ? 'bg-fog' : healthy ? 'bg-lime' : 'bg-leather',
           )}
         />
         {summarize(state)}
@@ -32,19 +32,19 @@ export function SystemStatus() {
 
       {state.kind === 'loaded' && (
         <>
-          <ul className="mt-6 border-t border-rule">
+          <ul className="mt-6 border-t border-rail">
             {dependencyNames.map((name) => {
               const { status, latencyMs } = state.report.dependencies[name];
               return (
                 <li
                   key={name}
-                  className="flex items-center justify-between border-b border-rule py-3"
+                  className="flex items-center justify-between border-b border-rail py-3"
                 >
                   <span className="text-chalk">{labels[name]}</span>
                   <span
                     className={cn(
                       'font-mono text-small tabular',
-                      status === 'up' ? 'text-live' : 'text-leather',
+                      status === 'up' ? 'text-lime' : 'text-flare',
                     )}
                   >
                     {status === 'up' ? `Up · ${latencyMs} ms` : 'Down'}
@@ -53,7 +53,7 @@ export function SystemStatus() {
               );
             })}
           </ul>
-          <p className="mt-3 font-mono text-caption text-dusk tabular">
+          <p className="mt-3 font-mono text-caption text-haze tabular">
             Last checked at {new Date(state.report.checkedAt).toLocaleTimeString()}
           </p>
         </>

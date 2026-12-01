@@ -1,10 +1,9 @@
 import type { CurrentUser } from '@hammerxi/shared';
 import { useQueryClient } from '@tanstack/react-query';
-import { Activity, ChevronsUpDown, LogOut, Plus, UserRound } from 'lucide-react';
-import { Link, Outlet, useNavigate, useParams } from 'react-router';
-import { api } from '../../lib/api';
+import { Activity, ChevronsUpDown, LogOut, MailWarning, Plus, UserRound } from 'lucide-react';
+import { Link, Outlet, useLocation, useNavigate, useParams } from 'react-router';
+import { auth } from '../../lib/neon';
 import { useOrganizations } from '../../lib/organizations';
-import { Crease } from '../ui/Crease';
 import { Menu, MenuContent, MenuItem, MenuLabel, MenuSeparator, MenuTrigger } from '../ui/Menu';
 import { Paddle } from '../ui/Paddle';
 import { Wordmark } from '../ui/Wordmark';
@@ -19,12 +18,13 @@ const initials = (name: string) =>
 export function AppShell({ user }: { user: CurrentUser }) {
   const { orgId } = useParams();
   const navigate = useNavigate();
+  const section = useLocation().pathname.split('/').slice(0, 3).join('/');
   const queryClient = useQueryClient();
   const organizations = useOrganizations();
   const current = organizations.data?.find((organization) => organization.id === orgId);
 
   const signOut = async () => {
-    await api('POST', '/api/auth/logout').catch(() => undefined);
+    await auth.signOut().catch(() => undefined);
     queryClient.clear();
     void navigate('/sign-in', { replace: true });
   };
@@ -33,59 +33,67 @@ export function AppShell({ user }: { user: CurrentUser }) {
     <div className="min-h-dvh">
       <a
         href="#main"
-        className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-control focus:bg-brass focus:px-3 focus:py-2 focus:text-brass-ink"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-full focus:bg-lime focus:px-4 focus:py-2 focus:font-bold focus:text-lime-ink"
       >
         Skip to content
       </a>
-      <header className="bg-night">
-        <div className="mx-auto flex h-14 max-w-5xl items-center gap-3 px-4 sm:px-6">
-          <Link to="/" className="text-h3" aria-label="HammerXI home">
+
+      <header className="sticky top-0 z-30 px-3 pt-3 sm:px-5">
+        <div className="glass mx-auto flex h-16 max-w-6xl items-center gap-2 rounded-full pr-2 pl-5 sm:gap-3">
+          <Link to="/" className="text-small sm:text-body" aria-label="HammerXI home">
             <Wordmark />
           </Link>
-          <span aria-hidden className="h-5 w-px bg-rule-strong" />
 
           <Menu>
-            <MenuTrigger className="flex h-9 min-w-0 items-center gap-2 rounded-control px-2 text-body text-seam hover:bg-pitch hover:text-chalk data-[state=open]:bg-pitch">
-              <span className="truncate">{current?.name ?? 'Organisations'}</span>
-              <ChevronsUpDown aria-hidden className="size-3.5 shrink-0 text-dusk" />
+            <MenuTrigger className="ml-1 flex h-10 min-w-0 items-center gap-2 rounded-full px-3 text-small font-semibold text-mist hover:bg-stand hover:text-chalk data-[state=open]:bg-stand data-[state=open]:text-chalk sm:ml-3 sm:text-body">
+              <span className="truncate">{current?.name ?? 'Leagues'}</span>
+              <ChevronsUpDown aria-hidden className="size-4 shrink-0 text-haze" />
             </MenuTrigger>
             <MenuContent align="start">
-              <MenuLabel>Your organisations</MenuLabel>
+              <MenuLabel>Your leagues</MenuLabel>
               {organizations.data?.map((organization) => (
                 <MenuItem
                   key={organization.id}
                   onSelect={() => void navigate(`/orgs/${organization.id}`)}
                 >
                   <span className="min-w-0 flex-1 truncate">{organization.name}</span>
-                  <Paddle role={organization.role} className="h-5" />
+                  <Paddle role={organization.role} className="h-6 px-2" />
                 </MenuItem>
               ))}
               {organizations.data?.length === 0 && (
-                <p className="px-2.5 py-2 text-small text-dusk">None yet</p>
+                <p className="px-3 py-2 text-small text-haze">None yet</p>
               )}
               <MenuSeparator />
               <MenuItem onSelect={() => void navigate('/?create=1')}>
-                <Plus aria-hidden className="size-4" /> New organisation
+                <Plus aria-hidden className="size-4" /> New league
               </MenuItem>
             </MenuContent>
           </Menu>
 
-          <div className="ml-auto">
+          <div className="ml-auto flex items-center gap-2">
+            {!user.emailVerified && (
+              <Link
+                to={`/verify-email?email=${encodeURIComponent(user.email)}&optional=1`}
+                className="tag hidden h-9 items-center gap-1.5 rounded-full bg-pink px-3 font-bold text-pink-ink sm:inline-flex"
+              >
+                <MailWarning aria-hidden className="size-3.5" /> Verify email
+              </Link>
+            )}
             <Menu>
               <MenuTrigger
                 aria-label={`Account menu for ${user.displayName}`}
-                className="flex size-9 items-center justify-center rounded-full bg-pitch font-mono text-caption text-chalk shadow-[inset_0_0_0_1px_var(--color-rule-strong)] hover:bg-crease"
+                className="shout flex size-11 items-center justify-center rounded-full bg-lime text-small text-lime-ink transition-transform duration-150 ease-spring hover:scale-105 data-[state=open]:scale-95"
               >
                 {initials(user.displayName)}
               </MenuTrigger>
               <MenuContent>
-                <div className="px-2.5 py-2">
-                  <p className="truncate text-body font-semibold text-chalk">{user.displayName}</p>
-                  <p className="truncate text-small text-dusk">{user.email}</p>
+                <div className="px-3 py-2.5">
+                  <p className="truncate font-bold text-chalk">{user.displayName}</p>
+                  <p className="truncate text-small text-haze">{user.email}</p>
                 </div>
                 <MenuSeparator />
                 <MenuItem onSelect={() => void navigate('/account')}>
-                  <UserRound aria-hidden className="size-4" /> Account and devices
+                  <UserRound aria-hidden className="size-4" /> Account
                 </MenuItem>
                 <MenuItem onSelect={() => void navigate('/status')}>
                   <Activity aria-hidden className="size-4" /> System status
@@ -98,11 +106,13 @@ export function AppShell({ user }: { user: CurrentUser }) {
             </Menu>
           </div>
         </div>
-        <Crease />
       </header>
 
-      <main id="main" className="mx-auto max-w-5xl px-4 pt-10 pb-24 sm:px-6">
-        <Outlet />
+      <main id="main" className="mx-auto max-w-6xl px-5 pt-12 pb-24 sm:px-8">
+        {/* Keyed by section, so moving between leagues animates but switching a league's tabs does not */}
+        <div key={section} className="animate-[rise_380ms_var(--ease-snap)]">
+          <Outlet />
+        </div>
       </main>
     </div>
   );

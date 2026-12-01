@@ -1,11 +1,13 @@
-import type { AuthProviders, CurrentUser } from '@hammerxi/shared';
+import type { CurrentUser } from '@hammerxi/shared';
 import { useQuery } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import { api, ApiError } from './api';
+import { authConfigured, getApiToken } from './neon';
 import { keys } from './query';
 
 // Signed out is a normal state, not an error
 async function fetchCurrentUser(): Promise<CurrentUser | null> {
+  if (!authConfigured || !(await getApiToken())) return null;
   try {
     return (await api<{ user: CurrentUser }>('GET', '/api/me')).user;
   } catch (error) {
@@ -17,18 +19,11 @@ async function fetchCurrentUser(): Promise<CurrentUser | null> {
 export const useCurrentUser = () =>
   useQuery({ queryKey: keys.me, queryFn: fetchCurrentUser, staleTime: 5 * 60_000 });
 
-export const useProviders = () =>
-  useQuery({
-    queryKey: keys.providers,
-    queryFn: () => api<AuthProviders>('GET', '/api/auth/providers'),
-    staleTime: Infinity,
-  });
-
 export const readFragmentToken = (): string | null =>
   /token=([A-Za-z0-9_-]{43})/.exec(window.location.hash)?.[1] ?? null;
 
-// Tokens arrive in the URL fragment. Reading is pure; the fragment is then removed from the
-// address bar and history so the token is not left behind
+// Invitation tokens arrive in the URL fragment. Reading is pure; the fragment is then removed
+// from the address bar and history so the token is not left behind
 export function useFragmentToken(read: () => string | null = readFragmentToken): string | null {
   const [token] = useState(read);
   useEffect(() => {

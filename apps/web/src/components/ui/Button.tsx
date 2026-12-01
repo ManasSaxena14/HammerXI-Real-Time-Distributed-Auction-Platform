@@ -2,22 +2,26 @@ import type { ButtonHTMLAttributes, ReactNode } from 'react';
 import { cn } from '../../lib/cn';
 import { Spinner } from './Spinner';
 
-type Variant = 'primary' | 'secondary' | 'ghost' | 'danger';
-type Size = 'md' | 'sm';
+type Variant = 'primary' | 'pink' | 'secondary' | 'ghost' | 'danger';
+type Size = 'lg' | 'md' | 'sm';
 
+// Primary buttons sit on a hard ledge and sink into it when pressed
 const variants: Record<Variant, string> = {
   primary:
-    'bg-brass text-brass-ink hover:bg-brass-bright disabled:bg-brass/40 disabled:text-brass-ink/70',
+    'bg-lime text-lime-ink shadow-[0_6px_0_var(--color-lime-deep)] enabled:hover:bg-lime-bright enabled:active:translate-y-[5px] enabled:active:shadow-[0_1px_0_var(--color-lime-deep)] disabled:opacity-50',
+  pink: 'bg-pink text-pink-ink shadow-[0_6px_0_var(--color-pink-deep)] enabled:hover:brightness-110 enabled:active:translate-y-[5px] enabled:active:shadow-[0_1px_0_var(--color-pink-deep)] disabled:opacity-50',
   secondary:
-    'bg-pitch text-chalk shadow-[inset_0_0_0_1px_var(--color-rule-strong)] hover:bg-crease disabled:text-fog',
-  ghost: 'text-seam hover:bg-pitch hover:text-chalk disabled:text-fog',
+    'bg-stand text-chalk shadow-[inset_0_0_0_1px_var(--color-rail-strong)] enabled:hover:bg-tier enabled:active:scale-[0.97] disabled:text-smoke',
+  ghost:
+    'text-mist enabled:hover:bg-stand enabled:hover:text-chalk enabled:active:scale-[0.97] disabled:text-smoke',
   danger:
-    'bg-leather-deep text-leather shadow-[inset_0_0_0_1px_rgb(224_97_79/0.35)] hover:bg-leather hover:text-night disabled:opacity-50',
+    'bg-flare-deep text-flare shadow-[inset_0_0_0_1px_rgb(255_90_78/0.4)] enabled:hover:bg-flare enabled:hover:text-void enabled:active:scale-[0.97] disabled:opacity-50',
 };
 
 const sizes: Record<Size, string> = {
-  md: 'h-10 px-4 text-body gap-2',
-  sm: 'h-8 px-3 text-small gap-1.5',
+  lg: 'h-14 px-6 text-body font-bold gap-2.5',
+  md: 'h-11 px-5 text-body font-semibold gap-2',
+  sm: 'h-9 px-3.5 text-small font-semibold gap-1.5',
 };
 
 interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
@@ -44,9 +48,10 @@ export function Button({
       disabled={disabled || loading}
       aria-busy={loading || undefined}
       className={cn(
-        'inline-flex shrink-0 items-center justify-center rounded-control font-medium whitespace-nowrap',
-        'transition-[background-color,color,transform] duration-150 ease-out-quick',
-        'enabled:active:scale-[0.97] disabled:cursor-not-allowed',
+        'inline-flex shrink-0 items-center justify-center rounded-control whitespace-nowrap select-none',
+        (variant === 'primary' || variant === 'pink') && 'sheen',
+        'transition-[background-color,color,transform,box-shadow,filter] duration-150 ease-snap',
+        'disabled:cursor-not-allowed',
         variants[variant],
         sizes[size],
         className,

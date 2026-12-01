@@ -51,7 +51,7 @@ export function ActivityPage() {
 
   if (activity.isPending) {
     return (
-      <p className="flex items-center gap-3 text-seam">
+      <p className="flex items-center gap-3 text-mist">
         <Spinner /> Loading activity…
       </p>
     );
@@ -61,22 +61,22 @@ export function ActivityPage() {
   const events = activity.data.pages.flatMap((page) => page.events);
   return (
     <section aria-labelledby="activity-heading" className="max-w-3xl">
-      <h2 id="activity-heading" className="eyebrow">
+      <h2 id="activity-heading" className="tag text-haze">
         Activity log
       </h2>
-      <p className="mt-2 text-small text-dusk">
+      <p className="mt-2 text-small text-haze">
         Every change to members, roles and invitations, newest first.
       </p>
-      <ol className="mt-5 border-t border-rule">
+      <ol className="stagger mt-5 border-t border-rail">
         {events.map((event) => (
           <li
             key={event.id}
-            className="grid gap-1 border-b border-rule py-3 sm:grid-cols-[11rem_minmax(0,1fr)] sm:gap-4"
+            className="grid gap-1 border-b border-rail py-3 sm:grid-cols-[11rem_minmax(0,1fr)] sm:gap-4"
           >
-            <time dateTime={event.createdAt} className="font-mono text-small text-dusk tabular">
+            <time dateTime={event.createdAt} className="font-mono text-small text-haze tabular">
               {formatDate(event.createdAt)}
             </time>
-            <p className="text-body text-seam">
+            <p className="text-body text-mist">
               <span className="font-semibold text-chalk">{event.actor ?? 'A former member'}</span>{' '}
               {describe(event)}
             </p>

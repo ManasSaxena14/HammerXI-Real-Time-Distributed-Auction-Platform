@@ -1,4 +1,5 @@
 import { existsSync, readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { parseEnv } from 'node:util';
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
@@ -14,6 +15,8 @@ function apiPort(): string {
 
 export default defineConfig({
   plugins: [react(), tailwindcss()],
+  // One .env at the project root configures both the API and the web app
+  envDir: fileURLToPath(new URL('../..', import.meta.url)),
   // Same origin in development, so no cross-origin configuration is needed
   server: { proxy: { '/api': `http://127.0.0.1:${apiPort()}` } },
   test: { environment: 'jsdom' },

@@ -3,14 +3,16 @@ import { useEffect } from 'react';
 import { Navigate, Outlet, useLocation, useNavigate } from 'react-router';
 import { onSessionEnded } from '../../lib/api';
 import { useCurrentUser } from '../../lib/auth';
+import { authConfigured } from '../../lib/neon';
 import { keys } from '../../lib/query';
 import { safeNext } from '../../lib/redirect';
 import { Spinner } from '../ui/Spinner';
 import { AppShell } from './AppShell';
+import { NeonSetup } from './NeonSetup';
 
 function FullPageLoader() {
   return (
-    <div className="flex min-h-dvh items-center justify-center text-dusk">
+    <div className="flex min-h-dvh items-center justify-center text-lime">
       <Spinner label="Loading" />
     </div>
   );
@@ -22,7 +24,7 @@ export function RequireUser() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
 
-  // A session revoked elsewhere (another device, a password reset) lands here
+  // A session ended elsewhere (signed out on another device, expired) lands here
   useEffect(
     () =>
       onSessionEnded(() => {
@@ -32,6 +34,7 @@ export function RequireUser() {
     [navigate, queryClient],
   );
 
+  if (!authConfigured) return <NeonSetup />;
   if (isPending) return <FullPageLoader />;
   if (!user) {
     const next = encodeURIComponent(location.pathname + location.search);
@@ -43,6 +46,7 @@ export function RequireUser() {
 export function GuestOnly() {
   const { data: user, isPending } = useCurrentUser();
   const location = useLocation();
+  if (!authConfigured) return <NeonSetup />;
   if (isPending) return <FullPageLoader />;
   if (user)
     return <Navigate to={safeNext(new URLSearchParams(location.search).get('next'))} replace />;

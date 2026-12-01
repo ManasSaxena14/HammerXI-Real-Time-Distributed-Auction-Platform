@@ -17,7 +17,7 @@ export function MenuContent({
       <DropdownMenu.Content
         align={align}
         sideOffset={6}
-        className="z-40 min-w-56 origin-[var(--radix-dropdown-menu-content-transform-origin)] animate-[pop-in_150ms_var(--ease-out-quick)] rounded-panel bg-crease p-1 shadow-[inset_0_0_0_1px_var(--color-rule-strong)]"
+        className="z-40 min-w-56 origin-[var(--radix-dropdown-menu-content-transform-origin)] animate-[pop_160ms_var(--ease-snap)] rounded-card bg-tier p-1.5 shadow-[inset_0_0_0_1px_var(--color-rail-strong),0_24px_60px_rgb(0_0_0/0.6)]"
       >
         {children}
       </DropdownMenu.Content>
@@ -38,9 +38,9 @@ export function MenuItem({
     <DropdownMenu.Item
       onSelect={onSelect}
       className={cn(
-        'flex h-9 cursor-default items-center gap-2.5 rounded-control px-2.5 text-body outline-none select-none',
-        'data-[highlighted]:bg-pitch',
-        tone === 'danger' ? 'text-leather' : 'text-seam data-[highlighted]:text-chalk',
+        'flex h-10 cursor-default items-center gap-2.5 rounded-[12px] px-3 text-body font-medium outline-none select-none',
+        'data-[highlighted]:bg-stand',
+        tone === 'danger' ? 'text-flare' : 'text-mist data-[highlighted]:text-chalk',
       )}
     >
       {children}
@@ -49,9 +49,11 @@ export function MenuItem({
 }
 
 export function MenuLabel({ children }: { children: ReactNode }) {
-  return <DropdownMenu.Label className="eyebrow px-2.5 pt-2 pb-1.5">{children}</DropdownMenu.Label>;
+  return (
+    <DropdownMenu.Label className="tag px-3 pt-2.5 pb-1.5 text-haze">{children}</DropdownMenu.Label>
+  );
 }
 
 export function MenuSeparator() {
-  return <DropdownMenu.Separator className="my-1 h-px bg-rule" />;
+  return <DropdownMenu.Separator className="my-1.5 h-px bg-rail" />;
 }

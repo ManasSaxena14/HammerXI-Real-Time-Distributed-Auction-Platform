@@ -23,10 +23,10 @@ function Row({
   children: ReactNode;
 }) {
   return (
-    <section className="grid gap-4 border-b border-rule py-8 first:pt-0 md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] md:gap-10">
+    <section className="grid gap-4 border-b border-rail py-8 first:pt-0 md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] md:gap-10">
       <div>
-        <h2 className="text-h3 font-semibold">{title}</h2>
-        <p className="mt-1 text-small text-dusk">{description}</p>
+        <h2 className="shout text-h3">{title}</h2>
+        <p className="mt-1 text-small text-haze">{description}</p>
       </div>
       <div>{children}</div>
     </section>
@@ -70,9 +70,10 @@ export function SettingsPage() {
         : api('DELETE', `/api/orgs/${org.id}`, { confirmSlug }),
     onSuccess: (_data, action) => {
       notify(action === 'leave' ? `You left ${org.name}` : `${org.name} was deleted`);
-      queryClient.removeQueries({ queryKey: keys.organization(org.id) });
-      refreshAll();
-      void navigate('/', { replace: true });
+      void Promise.resolve(navigate('/', { replace: true })).then(() => {
+        queryClient.removeQueries({ queryKey: keys.organization(org.id) });
+        refreshAll();
+      });
     },
   });
 
@@ -98,7 +99,7 @@ export function SettingsPage() {
   const successorName = candidates.find((member) => member.userId === successor)?.displayName;
 
   return (
-    <div className="max-w-4xl">
+    <div className="stagger max-w-4xl">
       {can(org.role, 'org:update') && (
         <Row title="Name" description="Shown to members and on invitations.">
           <form
@@ -135,7 +136,7 @@ export function SettingsPage() {
         title="Organisation ID"
         description="A permanent identifier, used to confirm destructive actions."
       >
-        <code className="inline-block rounded-control bg-well px-3 py-2 font-mono text-small text-seam shadow-[inset_0_0_0_1px_var(--color-rule)]">
+        <code className="inline-block rounded-control bg-pit px-3 py-2 font-mono text-small text-mist shadow-[inset_0_0_0_1px_var(--color-rail)]">
           {org.slug}
         </code>
       </Row>
@@ -146,7 +147,7 @@ export function SettingsPage() {
           description="Hand the organisation to another member. You become an organiser."
         >
           {candidates.length === 0 ? (
-            <p className="text-small text-dusk">Invite another member first.</p>
+            <p className="text-small text-haze">Invite another member first.</p>
           ) : (
             <div className="flex flex-col gap-3 sm:flex-row sm:items-start">
               <div className="flex-1">

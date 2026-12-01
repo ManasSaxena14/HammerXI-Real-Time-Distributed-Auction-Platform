@@ -1,16 +1,13 @@
 import { cn } from '../../lib/cn';
 
-// The XI sits on a brass plate, like the lot number on an auction board
+// XI rides on a tilted lime sticker
 export function Wordmark({ className }: { className?: string }) {
   return (
-    <span
-      className={cn(
-        'inline-flex items-baseline font-display font-semibold tracking-tight',
-        className,
-      )}
-    >
+    <span className={cn('shout inline-flex items-center gap-1 leading-none', className)}>
       Hammer
-      <span className="ml-0.5 rounded-[3px] bg-brass px-1 text-brass-ink">XI</span>
+      <span className="inline-block -rotate-6 rounded-[0.3em] bg-lime px-[0.3em] py-[0.12em] text-lime-ink">
+        XI
+      </span>
     </span>
   );
 }

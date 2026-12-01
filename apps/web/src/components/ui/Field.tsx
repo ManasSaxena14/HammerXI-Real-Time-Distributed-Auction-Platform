@@ -16,17 +16,17 @@ function FieldShell({ label, hint, error, children }: FieldShellProps) {
   const describedBy = [error && errorId, hint && hintId].filter(Boolean).join(' ') || undefined;
 
   return (
-    <div className="flex flex-col gap-1.5">
-      <label htmlFor={inputId} className="text-small font-medium text-seam">
+    <div className="flex flex-col gap-2">
+      <label htmlFor={inputId} className="tag text-mist">
         {label}
       </label>
       {children({ inputId, describedBy })}
       {error ? (
-        <p id={errorId} className="text-small text-leather">
+        <p id={errorId} className="text-small font-medium text-flare">
           {error}
         </p>
       ) : hint ? (
-        <p id={hintId} className="text-small text-dusk">
+        <p id={hintId} className="text-small text-haze">
           {hint}
         </p>
       ) : null}
@@ -36,12 +36,12 @@ function FieldShell({ label, hint, error, children }: FieldShellProps) {
 
 const control = (error?: string) =>
   cn(
-    'h-10 w-full rounded-control bg-well px-3 text-body text-chalk placeholder:text-fog',
-    'shadow-[inset_0_0_0_1px_var(--color-rule-strong)] transition-shadow duration-150',
-    'hover:shadow-[inset_0_0_0_1px_rgb(238_240_230/0.24)]',
-    'focus-visible:shadow-[inset_0_0_0_1px_var(--color-brass)] focus-visible:outline-none',
-    'disabled:cursor-not-allowed disabled:text-dusk',
-    error && 'shadow-[inset_0_0_0_1px_var(--color-leather)]',
+    'h-13 w-full rounded-control bg-pit px-4 text-lead text-chalk placeholder:text-smoke',
+    'shadow-[inset_0_0_0_1.5px_var(--color-rail-strong)] transition-shadow duration-150',
+    'hover:shadow-[inset_0_0_0_1.5px_rgb(255_255_255/0.28)]',
+    'focus-visible:shadow-[inset_0_0_0_2px_var(--color-lime),0_0_0_4px_rgb(212_255_58/0.14)] focus-visible:outline-none',
+    'disabled:cursor-not-allowed disabled:text-haze',
+    error && 'shadow-[inset_0_0_0_2px_var(--color-flare)]',
   );
 
 interface TextFieldProps extends ComponentProps<'input'> {
@@ -88,14 +88,14 @@ export function SelectField({
             id={inputId}
             aria-invalid={error ? true : undefined}
             aria-describedby={describedBy}
-            className={cn(control(error), 'appearance-none pr-9', className)}
+            className={cn(control(error), 'appearance-none pr-11 text-body', className)}
             {...props}
           >
             {children}
           </select>
           <ChevronDown
             aria-hidden
-            className="pointer-events-none absolute top-1/2 right-3 size-4 -translate-y-1/2 text-dusk"
+            className="pointer-events-none absolute top-1/2 right-4 size-4 -translate-y-1/2 text-mist"
           />
         </div>
       )}

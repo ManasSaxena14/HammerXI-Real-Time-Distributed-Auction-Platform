@@ -23,10 +23,6 @@ const router = createBrowserRouter([
       { path: '/sign-in', ...page(() => import('./pages/auth/SignInPage'), 'SignInPage') },
       { path: '/sign-up', ...page(() => import('./pages/auth/SignUpPage'), 'SignUpPage') },
       {
-        path: '/check-email',
-        ...page(() => import('./pages/auth/CheckEmailPage'), 'CheckEmailPage'),
-      },
-      {
         path: '/forgot-password',
         ...page(() => import('./pages/auth/ForgotPasswordPage'), 'ForgotPasswordPage'),
       },
@@ -35,10 +31,6 @@ const router = createBrowserRouter([
   {
     path: '/verify-email',
     ...page(() => import('./pages/auth/VerifyEmailPage'), 'VerifyEmailPage'),
-  },
-  {
-    path: '/reset-password',
-    ...page(() => import('./pages/auth/ResetPasswordPage'), 'ResetPasswordPage'),
   },
   { path: '/invitations', ...page(() => import('./pages/auth/InvitationPage'), 'InvitationPage') },
   {
