@@ -1,0 +1,16 @@
+@import 'tailwindcss';
+
+@theme {
+  --color-pitch-950: #0b1512;
+  --color-pitch-900: #11201b;
+  --color-pitch-700: #24382f;
+  --color-chalk: #eef4f0;
+  --color-muted: #9db3a8;
+  --color-gold: #e8b84a;
+  --color-up: #4ad295;
+  --color-down: #ff7a6b;
+}
+
+body {
+  @apply bg-pitch-950 text-chalk antialiased;
+}
