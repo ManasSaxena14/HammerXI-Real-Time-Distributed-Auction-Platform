@@ -1,0 +1,18 @@
+import type { Role } from '@hammerxi/shared';
+
+export interface AuthContext {
+  userId: string;
+  sessionId: string;
+}
+
+export interface MembershipContext {
+  orgId: string;
+  role: Role;
+}
+
+declare module 'fastify' {
+  interface FastifyRequest {
+    auth?: AuthContext;
+    membership?: MembershipContext;
+  }
+}

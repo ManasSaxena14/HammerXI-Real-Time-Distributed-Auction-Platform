@@ -13,6 +13,7 @@ export class RedisService implements OnApplicationShutdown {
 
   constructor(@Inject(ENV) env: Env) {
     this.client = new Redis(env.REDIS_URL, {
+      keyPrefix: env.REDIS_KEY_PREFIX,
       connectTimeout: env.DEPENDENCY_TIMEOUT_MS,
       commandTimeout: env.DEPENDENCY_TIMEOUT_MS,
       maxRetriesPerRequest: 1,
