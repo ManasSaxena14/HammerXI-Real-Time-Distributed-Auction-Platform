@@ -31,8 +31,10 @@ Real-time cricket player auction platform built with TypeScript, React, NestJS, 
 - Presets that create a full auction (teams, purses and player pool) in one transaction
 - Idempotent CSV import: re-importing a file changes nothing, edited rows are updated in place,
   bad rows are reported by line number
-- Double-entry purse ledger; PostgreSQL rejects any transaction whose legs do not sum to zero, and
-  ledger rows can only be appended
+- Double-entry purse ledger with holds, releases and settlements; PostgreSQL rejects any transaction
+  whose legs do not sum to zero or that would overdraw a purse, and ledger rows can only be appended
+- Property tests (fast-check) throw random operation and bid sequences at the ledger and the live
+  rules to prove the books always balance and no purse, squad or overseas limit can be exceeded
 - Optimistic concurrency on auction edits, row locks that serialise structural writes, keyset
   pagination over the pool, and a Redis cache-aside overview with generation-based invalidation
 
