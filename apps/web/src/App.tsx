@@ -1,15 +1,66 @@
-import { SystemStatus } from './features/system-status/SystemStatus';
+import { createBrowserRouter, RouterProvider } from 'react-router';
+import { GuestOnly, RequireUser } from './components/layout/guards';
+import { Spinner } from './components/ui/Spinner';
+
+// Each screen is its own chunk, loaded when first visited
+const page = <T extends Record<string, unknown>>(load: () => Promise<T>, name: keyof T) => ({
+  lazy: async () => ({ Component: (await load())[name] as React.ComponentType }),
+});
+
+function RouteFallback() {
+  return (
+    <div className="flex min-h-[40vh] items-center justify-center text-dusk">
+      <Spinner label="Loading" />
+    </div>
+  );
+}
+
+const router = createBrowserRouter([
+  {
+    element: <GuestOnly />,
+    HydrateFallback: RouteFallback,
+    children: [
+      { path: '/sign-in', ...page(() => import('./pages/auth/SignInPage'), 'SignInPage') },
+      { path: '/sign-up', ...page(() => import('./pages/auth/SignUpPage'), 'SignUpPage') },
+      {
+        path: '/check-email',
+        ...page(() => import('./pages/auth/CheckEmailPage'), 'CheckEmailPage'),
+      },
+      {
+        path: '/forgot-password',
+        ...page(() => import('./pages/auth/ForgotPasswordPage'), 'ForgotPasswordPage'),
+      },
+    ],
+  },
+  {
+    path: '/verify-email',
+    ...page(() => import('./pages/auth/VerifyEmailPage'), 'VerifyEmailPage'),
+  },
+  {
+    path: '/reset-password',
+    ...page(() => import('./pages/auth/ResetPasswordPage'), 'ResetPasswordPage'),
+  },
+  { path: '/invitations', ...page(() => import('./pages/auth/InvitationPage'), 'InvitationPage') },
+  {
+    element: <RequireUser />,
+    children: [
+      { path: '/', ...page(() => import('./pages/app/HomePage'), 'HomePage') },
+      { path: '/account', ...page(() => import('./pages/app/AccountPage'), 'AccountPage') },
+      { path: '/status', ...page(() => import('./pages/app/StatusPage'), 'StatusPage') },
+      {
+        path: '/orgs/:orgId',
+        ...page(() => import('./pages/app/OrganizationLayout'), 'OrganizationLayout'),
+        children: [
+          { index: true, ...page(() => import('./pages/app/MembersPage'), 'MembersPage') },
+          { path: 'activity', ...page(() => import('./pages/app/ActivityPage'), 'ActivityPage') },
+          { path: 'settings', ...page(() => import('./pages/app/SettingsPage'), 'SettingsPage') },
+        ],
+      },
+    ],
+  },
+  { path: '*', ...page(() => import('./pages/NotFoundPage'), 'NotFoundPage') },
+]);
 
 export function App() {
-  return (
-    <main className="mx-auto flex min-h-screen max-w-xl flex-col justify-center gap-8 px-4 py-12">
-      <header>
-        <h1 className="text-4xl font-bold tracking-tight">
-          Hammer<span className="text-gold">XI</span>
-        </h1>
-        <p className="mt-2 text-muted">Real-time cricket player auctions.</p>
-      </header>
-      <SystemStatus />
-    </main>
-  );
+  return <RouterProvider router={router} />;
 }
