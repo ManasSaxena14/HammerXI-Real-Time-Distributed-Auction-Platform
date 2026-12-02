@@ -137,7 +137,7 @@ const logoUrl = z
 export const playerImageSchema = z
   .string()
   .trim()
-  .max(300)
+  .max(600)
   .regex(
     /^(\/presets\/[a-z0-9-]+\/(players\/)?[A-Za-z0-9._-]+|https:\/\/\S+)$/,
     'Use an https image URL',
