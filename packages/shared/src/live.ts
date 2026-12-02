@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import type { PlayerRole } from './auctions.js';
+import type { BowlingStyle, PlayerRole, PlayerStats } from './auctions.js';
 
 // A lot opens with this long on the clock; any bid leaves at least EXTEND_MS to answer it
 export const liveTiming = { openMs: 15_000, extendMs: 10_000 } as const;
@@ -18,6 +18,9 @@ export interface LiveLot {
   capped: boolean;
   setName: string | null;
   imageUrl: string | null;
+  rating: number | null;
+  style: BowlingStyle | null;
+  stats: PlayerStats | null;
   basePrice: number;
   price: number;
   leaderId: string | null;

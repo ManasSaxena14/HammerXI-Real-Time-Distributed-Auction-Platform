@@ -4,6 +4,7 @@ import {
   playerImageSchema,
   playerInputSchema,
   type PlayerRole,
+  type PlayerStats,
 } from '@hammerxi/shared';
 import type { z } from 'zod';
 
@@ -101,7 +102,7 @@ const slug = (value: string) =>
 export interface PlayerRow {
   row: number;
   ref: string;
-  input: z.output<typeof playerInputSchema> & { overseas: boolean };
+  input: z.output<typeof playerInputSchema> & { overseas: boolean; stats?: PlayerStats | null };
 }
 
 export interface ParsedPlayers {

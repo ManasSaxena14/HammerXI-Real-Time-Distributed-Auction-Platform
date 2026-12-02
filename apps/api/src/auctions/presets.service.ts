@@ -9,6 +9,8 @@ import {
   type UpcomingAuction,
   franchiseInputSchema,
   type AuctionRules,
+  bowlingStyles,
+  type PlayerStats,
 } from '@hammerxi/shared';
 import { z } from 'zod';
 import { type PlayerRow, parsePlayers } from './player-csv.js';
@@ -161,6 +163,15 @@ export class PresetsService {
     if (errors.length > 0) {
       throw new Error(`players.csv row ${errors[0]?.row}: ${errors[0]?.message}`);
     }
+    // Ratings and career figures sit beside the player list, keyed by each player's reference
+    const extras = readExtras(dir, this.logger);
+    for (const row of rows) {
+      const extra = extras.get(row.ref);
+      if (!extra) continue;
+      row.input.rating = extra.rating;
+      row.input.style = extra.style;
+      row.input.stats = extra.stats;
+    }
     const photos = photosFor(id);
     for (const row of rows) {
       if (row.input.imageUrl) continue;
@@ -189,6 +200,41 @@ export class PresetsService {
       })),
       players: rows,
     };
+  }
+}
+
+const extrasSchema = z.record(
+  z.string(),
+  z.object({
+    rating: z.number().int().min(1).max(100),
+    style: z.enum(bowlingStyles).nullable(),
+    stats: z
+      .object({
+        matches: z.number().int().min(0),
+        seasons: z.tuple([z.string(), z.string()]),
+        catches: z.number().int().min(0),
+        stumpings: z.number().int().min(0),
+        bat: z.object({}).passthrough().optional(),
+        bowl: z.object({}).passthrough().optional(),
+      })
+      .passthrough(),
+  }),
+);
+
+function readExtras(dir: string, logger: Logger) {
+  try {
+    const parsed = extrasSchema.parse(JSON.parse(readFileSync(`${dir}stats.json`, 'utf8')));
+    return new Map(
+      Object.entries(parsed) as [
+        string,
+        { rating: number; style: 'pace' | 'spin' | null; stats: PlayerStats },
+      ][],
+    );
+  } catch (error) {
+    if ((error as { code?: string }).code !== 'ENOENT') {
+      logger.warn(`Ignoring ${dir}stats.json: ${(error as Error).message}`);
+    }
+    return new Map<string, { rating: number; style: 'pace' | 'spin' | null; stats: PlayerStats }>();
   }
 }
 

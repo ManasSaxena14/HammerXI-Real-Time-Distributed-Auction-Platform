@@ -7,6 +7,45 @@ export const CRORE = 10_000_000;
 export const auctionStatuses = ['draft', 'ready', 'live', 'paused', 'completed'] as const;
 export type AuctionStatus = (typeof auctionStatuses)[number];
 
+export const bowlingStyles = ['pace', 'spin'] as const;
+export type BowlingStyle = (typeof bowlingStyles)[number];
+
+export interface BattingStats {
+  inns: number;
+  runs: number;
+  balls: number;
+  avg: number;
+  sr: number;
+  hs: number;
+  hsNotOut: boolean;
+  fifties: number;
+  hundreds: number;
+  fours: number;
+  sixes: number;
+}
+
+export interface BowlingStats {
+  overs: string;
+  balls: number;
+  wkts: number;
+  econ: number;
+  avg: number | null;
+  sr: number | null;
+  best: string;
+  w4: number;
+  dotPct: number;
+}
+
+// Career figures in the league, counted from the ball-by-ball record (super overs excluded)
+export interface PlayerStats {
+  matches: number;
+  seasons: [string, string];
+  catches: number;
+  stumpings: number;
+  bat?: BattingStats;
+  bowl?: BowlingStats;
+}
+
 export const playerRoles = ['batter', 'wicket_keeper', 'all_rounder', 'bowler'] as const;
 export type PlayerRole = (typeof playerRoles)[number];
 
@@ -167,6 +206,8 @@ export const playerInputSchema = z.object({
   setName: z.string().trim().max(40).nullable().optional(),
   overseas: z.boolean().optional(),
   imageUrl: playerImageSchema.nullable().optional(),
+  rating: z.number().int().min(1).max(100).nullable().optional(),
+  style: z.enum(bowlingStyles).nullable().optional(),
 });
 export const updatePlayerRequestSchema = playerInputSchema.partial();
 
@@ -232,6 +273,10 @@ export interface PlayerSummary {
   basePrice: number;
   setName: string | null;
   imageUrl: string | null;
+  // Out of 100 within the player's own profile; null when there is no record to rate
+  rating: number | null;
+  style: BowlingStyle | null;
+  stats: PlayerStats | null;
   status: PlayerStatus;
 }
 

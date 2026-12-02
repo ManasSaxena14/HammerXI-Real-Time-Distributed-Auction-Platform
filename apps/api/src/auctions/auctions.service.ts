@@ -10,6 +10,7 @@ import {
   type PlayerPage,
   type PlayerRole,
   playerRoles,
+  type PlayerStats,
   type PlayerStatus,
   playerStatuses,
   type PlayerSummary,
@@ -408,6 +409,8 @@ export class AuctionsService {
           basePrice: input.basePrice,
           setName: input.setName ?? null,
           imageUrl: input.imageUrl ?? null,
+          rating: input.rating ?? null,
+          style: input.style ?? null,
         })
         .returning();
       if (!row) throw new Error('Insert returned no row');
@@ -713,6 +716,10 @@ export class AuctionsService {
       basePrice: row.input.basePrice,
       setName: row.input.setName ?? null,
       imageUrl: row.input.imageUrl ?? null,
+      // Only sent when the preset has them, so re-importing a plain CSV never wipes a rating
+      ...(row.input.rating != null ? { rating: row.input.rating } : {}),
+      ...(row.input.style ? { style: row.input.style } : {}),
+      ...(row.input.stats ? { stats: row.input.stats as unknown as Record<string, unknown> } : {}),
     };
   }
 
@@ -857,6 +864,9 @@ export class AuctionsService {
       basePrice: row.basePrice,
       setName: row.setName,
       imageUrl: row.imageUrl,
+      rating: row.rating,
+      style: row.style,
+      stats: row.stats as PlayerStats | null,
       status: row.status,
     };
   }

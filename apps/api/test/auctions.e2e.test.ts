@@ -251,6 +251,33 @@ describe('auction setup', () => {
     ]);
   });
 
+  it('keeps a rating and bowling style on a player, and refuses impossible ones', async () => {
+    const { browser, orgId } = await league();
+    const auction = await createAuction(browser, orgId, { name: 'Ratings' });
+    const url = `/api/orgs/${orgId}/auctions/${auction.id}/players`;
+    const player = {
+      name: 'Asha Rao',
+      role: 'bowler',
+      country: 'India',
+      capped: true,
+      basePrice: 50 * LAKH,
+    };
+
+    const added = await browser.post(url, { ...player, rating: 88, style: 'spin' });
+    expect(added.statusCode, added.body).toBe(201);
+    const page = (await browser.get(url)).json<PlayerPage>();
+    expect(page.players[0]).toMatchObject({ rating: 88, style: 'spin', stats: null });
+
+    expect((await browser.post(url, { ...player, name: 'Too High', rating: 101 })).statusCode).toBe(
+      400,
+    );
+    expect(
+      (await browser.post(url, { ...player, name: 'Odd Style', style: 'googly' })).statusCode,
+    ).toBe(400);
+    const plain = await browser.post(url, { ...player, name: 'Plain Player' });
+    expect(plain.json<{ player: { rating: number | null } }>().player.rating).toBeNull();
+  });
+
   it('keeps lots unique when imports race', async () => {
     const { browser, orgId } = await league();
     const auction = await createAuction(browser, orgId, { name: 'Race' });

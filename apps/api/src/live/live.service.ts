@@ -7,6 +7,7 @@ import {
   type LiveResult,
   type LiveSnapshot,
   type LiveTeam,
+  type PlayerStats,
   type ReconcileReport,
 } from '@hammerxi/shared';
 import { and, asc, count, eq, gt, ne, sql } from 'drizzle-orm';
@@ -430,6 +431,9 @@ function lotDetails(player: typeof players.$inferSelect) {
     capped: player.capped,
     setName: player.setName,
     imageUrl: player.imageUrl,
+    rating: player.rating,
+    style: player.style,
+    stats: player.stats as PlayerStats | null,
     basePrice: player.basePrice,
   };
 }

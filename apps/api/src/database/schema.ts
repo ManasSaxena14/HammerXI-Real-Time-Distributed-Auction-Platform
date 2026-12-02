@@ -152,6 +152,9 @@ export const players = pgTable('players', {
   basePrice: bigint('base_price', { mode: 'number' }).notNull(),
   setName: text('set_name'),
   imageUrl: text('image_url'),
+  rating: integer('rating'),
+  style: text('style', { enum: ['pace', 'spin'] }),
+  stats: jsonb('stats').$type<Record<string, unknown>>(),
   status: text('status', { enum: ['available', 'sold', 'unsold'] })
     .notNull()
     .default('available'),
