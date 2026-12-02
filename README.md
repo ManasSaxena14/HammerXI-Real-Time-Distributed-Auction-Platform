@@ -4,7 +4,7 @@ Real-time cricket player auction platform built with TypeScript, React, NestJS, 
 
 [![CI](https://github.com/ManasSaxena14/HammerXI-Real-Time-Distributed-Cricket-Auction-Platform/actions/workflows/ci.yml/badge.svg)](https://github.com/ManasSaxena14/HammerXI-Real-Time-Distributed-Cricket-Auction-Platform/actions/workflows/ci.yml)
 
-> In active development. Accounts, organisations, auction setup and live bidding are in place.
+> In active development. Accounts, organisations, auction setup, live bidding and crash recovery are in place.
 
 ## Features
 
@@ -51,6 +51,20 @@ Real-time cricket player auction platform built with TypeScript, React, NestJS, 
   PostgreSQL if Redis loses its state
 - Auctioneer controls for next lot, sold, unsold, pause, resume and end; team owners bid from phones
   with a pinned bid bar, keyboard bidding on desktop, and a 3D sale moment with sound
+
+**Durability and recovery**
+
+- Every event (lot opened, bid, sale, unsold, pause, resume, end, undo) is appended to a Redis stream
+  and copied into an append-only PostgreSQL event log by a worker. Consumer groups give each entry to
+  one node, unacknowledged entries are claimed again after a pause, and an entry that keeps failing
+  moves to a dead-letter stream instead of blocking the rest
+- Persistence is idempotent: the log is unique on (auction, sequence number), and a sale or an undo
+  only takes effect while the player is in the right state, so replays never charge a purse twice
+- A pure replay function rebuilds an auction's state from its events, starting from the latest saved
+  snapshot. After Redis loses everything, the room is rebuilt from PostgreSQL, comes back paused with
+  its price and leader intact, and waits for the auctioneer to confirm
+- The auctioneer can undo the latest sale or unsold call while nothing has happened since
+- A reconcile check compares the live room, the replayed log and the ledger, and reports any drift
 
 **Platform**
 
@@ -141,35 +155,37 @@ emails are printed to the API log, so invitation links can be followed from ther
 
 ## Configuration
 
-| Variable                          | Required  | Default                 | Description                            |
-| --------------------------------- | --------- | ----------------------- | -------------------------------------- |
-| `DATABASE_URL`                    | Yes       |                         | PostgreSQL connection string           |
-| `REDIS_URL`                       | Yes       |                         | `redis://` or `rediss://` URL          |
-| `NEON_AUTH_URL`                   | Yes       |                         | Neon Auth URL; issues the API's tokens |
-| `VITE_NEON_AUTH_URL`              | Web       |                         | The same URL, read by the web app      |
-| `APP_ORIGIN`                      | No        | `http://localhost:5173` | Origin of the web app                  |
-| `EMAIL_TRANSPORT`                 | No        | `log`                   | `log` or `smtp` (`smtp` in production) |
-| `SMTP_URL`                        | With smtp |                         | `smtp://` or `smtps://` URL            |
-| `EMAIL_FROM`                      | No        | `HammerXI <no-reply@…>` | Sender address                         |
-| `REDIS_KEY_PREFIX`                | No        | `hx:`                   | Namespace for keys on a shared Redis   |
-| `TRUST_PROXY`                     | No        | `false`                 | Read client IPs from `X-Forwarded-For` |
-| `HOST` / `PORT`                   | No        | `127.0.0.1` / `4000`    | API address                            |
-| `LOG_LEVEL`                       | No        | `info`                  | Pino log level                         |
-| `DEPENDENCY_TIMEOUT_MS`           | No        | `2000`                  | Limit for database and Redis calls     |
-| `LIVE_OPEN_MS` / `LIVE_EXTEND_MS` | No        | `15000` / `10000`       | Lot clock, and time left after a bid   |
+| Variable                                         | Required  | Default                 | Description                                                             |
+| ------------------------------------------------ | --------- | ----------------------- | ----------------------------------------------------------------------- |
+| `DATABASE_URL`                                   | Yes       |                         | PostgreSQL connection string                                            |
+| `REDIS_URL`                                      | Yes       |                         | `redis://` or `rediss://` URL                                           |
+| `NEON_AUTH_URL`                                  | Yes       |                         | Neon Auth URL; issues the API's tokens                                  |
+| `VITE_NEON_AUTH_URL`                             | Web       |                         | The same URL, read by the web app                                       |
+| `APP_ORIGIN`                                     | No        | `http://localhost:5173` | Origin of the web app                                                   |
+| `EMAIL_TRANSPORT`                                | No        | `log`                   | `log` or `smtp` (`smtp` in production)                                  |
+| `SMTP_URL`                                       | With smtp |                         | `smtp://` or `smtps://` URL                                             |
+| `EMAIL_FROM`                                     | No        | `HammerXI <no-reply@…>` | Sender address                                                          |
+| `REDIS_KEY_PREFIX`                               | No        | `hx:`                   | Namespace for keys on a shared Redis                                    |
+| `TRUST_PROXY`                                    | No        | `false`                 | Read client IPs from `X-Forwarded-For`                                  |
+| `HOST` / `PORT`                                  | No        | `127.0.0.1` / `4000`    | API address                                                             |
+| `LOG_LEVEL`                                      | No        | `info`                  | Pino log level                                                          |
+| `DEPENDENCY_TIMEOUT_MS`                          | No        | `2000`                  | Limit for database and Redis calls                                      |
+| `LIVE_OPEN_MS` / `LIVE_EXTEND_MS`                | No        | `15000` / `10000`       | Lot clock, and time left after a bid                                    |
+| `LIVE_WORKER_INTERVAL_MS` / `LIVE_RETRY_IDLE_MS` | No        | `100` / `3000`          | How often the event writer polls, and the wait before retrying an event |
+| `LIVE_MAX_DELIVERIES` / `LIVE_SNAPSHOT_EVERY`    | No        | `5` / `50`              | Attempts before an event is set aside, and events between snapshots     |
 
 The API refuses to start if the configuration is invalid or unsafe for production.
 
 ## API
 
-| Area          | Endpoints                                                                                                                                                                 |
-| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Health        | `GET /api/health/live`, `GET /api/health/ready`                                                                                                                           |
-| Account       | `GET`/`PATCH /api/me`                                                                                                                                                     |
-| Organisations | `GET`/`POST /api/orgs`, `GET`/`PATCH`/`DELETE /api/orgs/:id`, members, invitations, audit events                                                                          |
-| Auctions      | `GET`/`POST /api/orgs/:id/auctions`, `GET`/`PATCH`/`DELETE …/auctions/:auctionId`, `POST …/status`, franchises, players, `POST …/players/import`, `GET …/auction-presets` |
-| Live          | `GET …/auctions/:auctionId/live`, `POST …/live/start`, `next`, `sold`, `unsold`, `pause`, `resume`, `end`; Socket.IO at `/api/live` (`join`, `bid`, `time`)               |
-| Invitations   | `POST /api/invitations/preview`, `POST /api/invitations/accept`                                                                                                           |
+| Area          | Endpoints                                                                                                                                                                                                        |
+| ------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Health        | `GET /api/health/live`, `GET /api/health/ready`                                                                                                                                                                  |
+| Account       | `GET`/`PATCH /api/me`                                                                                                                                                                                            |
+| Organisations | `GET`/`POST /api/orgs`, `GET`/`PATCH`/`DELETE /api/orgs/:id`, members, invitations, audit events                                                                                                                 |
+| Auctions      | `GET`/`POST /api/orgs/:id/auctions`, `GET`/`PATCH`/`DELETE …/auctions/:auctionId`, `POST …/status`, franchises, players, `POST …/players/import`, `GET …/auction-presets`                                        |
+| Live          | `GET …/auctions/:auctionId/live`, `POST …/live/start`, `next`, `sold`, `unsold`, `undo`, `pause`, `resume`, `end`; `GET …/live/events`, `GET …/live/reconcile`; Socket.IO at `/api/live` (`join`, `bid`, `time`) |
+| Invitations   | `POST /api/invitations/preview`, `POST /api/invitations/accept`                                                                                                                                                  |
 
 Every endpoint except health needs `Authorization: Bearer <Neon Auth JWT>`. Errors share one shape:
 `{ "error": { "code", "message", "fields"?, "requestId" } }`.
