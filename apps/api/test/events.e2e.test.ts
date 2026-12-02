@@ -184,11 +184,15 @@ describe('event log', () => {
 
   it('picks up an event a crashed node had read but not written', async () => {
     const ctx = await running();
+    // Hold the background worker off, so the only reader is the node that is about to die
+    const hold = 'test-hold';
+    expect(await store.acquireDrain(ctx.auction.id, hold, 10_000)).toBe(true);
     await live.nextLot(ctx.actor, ctx.auction.id);
     // A node reads the entry and dies before acknowledging it
     const taken = await store.readNew(ctx.auction.id, 'node-that-died', 10);
     expect(taken).toHaveLength(1);
     expect(await store.pendingCount(ctx.auction.id)).toBe(1);
+    await store.releaseDrain(ctx.auction.id, hold);
 
     await persisted(ctx.auction.id);
     const rows = await sql<{ type: string }>(
