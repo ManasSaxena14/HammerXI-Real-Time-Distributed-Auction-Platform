@@ -119,6 +119,8 @@ export function useLiveRoom(
     );
 
     socket.on('live:state', accept);
+    // The room was rebuilt on the server, so its sequence numbers start over: fetch it afresh
+    socket.on('live:resync', () => void join().catch(() => undefined));
     socket.on(
       'live:result',
       ({ result, snapshot }: { result: LiveResult; snapshot: LiveSnapshot }) => {

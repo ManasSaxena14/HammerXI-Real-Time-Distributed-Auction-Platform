@@ -15,6 +15,7 @@ import {
   Play,
   SkipForward,
   Trophy,
+  Undo2,
   Volume2,
   VolumeX,
   X,
@@ -295,6 +296,25 @@ export function RoomPage() {
         </Notice>
       )}
 
+      {snapshot?.recovered && (
+        <Notice tone="danger">
+          <span className="flex flex-wrap items-center justify-between gap-3">
+            The room was rebuilt from the record after an interruption. Check the price and the
+            leader, then resume.
+            {canRun && (
+              <Button
+                size="sm"
+                loading={busy === 'resume'}
+                onClick={() => void command('resume')}
+                icon={<Play className="size-4" aria-hidden />}
+              >
+                Confirm and resume
+              </Button>
+            )}
+          </span>
+        </Notice>
+      )}
+
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
         <section aria-label="Auction floor" className="flex min-w-0 flex-col gap-6">
           {!snapshot ? (
@@ -499,6 +519,16 @@ export function RoomPage() {
                 icon={<X className="size-4" aria-hidden />}
               >
                 Unsold
+              </Button>
+              <Button
+                size="sm"
+                variant="secondary"
+                disabled={phase !== 'idle' || !snapshot.lastResult}
+                loading={busy === 'undo'}
+                onClick={() => void command('undo')}
+                icon={<Undo2 className="size-4" aria-hidden />}
+              >
+                Undo last
               </Button>
               <Button
                 size="sm"
