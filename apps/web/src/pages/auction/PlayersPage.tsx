@@ -13,6 +13,7 @@ import { type ChangeEvent, type FormEvent, useDeferredValue, useState } from 're
 import { Button } from '../../components/ui/Button';
 import { SelectField, TextField } from '../../components/ui/Field';
 import { Notice } from '../../components/ui/Notice';
+import { PlayerPhoto } from '../../components/ui/PlayerPhoto';
 import { Sheet } from '../../components/ui/Sheet';
 import { Spinner } from '../../components/ui/Spinner';
 import { useToast } from '../../components/ui/toast-context';
@@ -370,11 +371,14 @@ export function PlayersPage() {
                 <span className="font-mono text-small text-smoke tabular">
                   {String(player.lot).padStart(3, '0')}
                 </span>
-                <span className="min-w-0">
-                  <span className="block truncate font-semibold text-chalk">{player.name}</span>
-                  <span className="flex items-center gap-2 text-small text-haze">
-                    {player.setName ?? 'No set'}
-                    {!player.capped && <span className="tag text-pink">Uncapped</span>}
+                <span className="flex min-w-0 items-center gap-3">
+                  <PlayerPhoto name={player.name} imageUrl={player.imageUrl} className="size-10" />
+                  <span className="min-w-0">
+                    <span className="block truncate font-semibold text-chalk">{player.name}</span>
+                    <span className="flex items-center gap-2 text-small text-haze">
+                      {player.setName ?? 'No set'}
+                      {!player.capped && <span className="tag text-pink">Uncapped</span>}
+                    </span>
                   </span>
                 </span>
                 <span className="justify-self-end md:justify-self-start">

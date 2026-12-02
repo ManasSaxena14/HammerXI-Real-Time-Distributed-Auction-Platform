@@ -179,7 +179,10 @@ Every endpoint except health needs `Authorization: Bearer <Neon Auth JWT>`. Erro
 Presets live in `apps/api/presets/<id>/` as a `preset.json` (rules and franchises) and a
 `players.csv`. The repository ships `sample-league`, with made-up teams and players. Private presets
 go in `apps/api/presets/local/`, and their logos in `apps/web/public/presets/<id>/`; both folders are
-git-ignored. A `sold.mp3` in that folder plays when a player is sold; without one, the room
+git-ignored. A player photo is an `Image` column in `players.csv` (an https URL, or a file name
+in `apps/web/public/presets/<id>/players/`), or simply a file in that folder named after the player,
+such as `virat-kohli.jpg`, or after the player's `Ref`. Players without a photo get an initials
+badge. A `sold.mp3` in the preset folder plays when a player is sold; without one, the room
 synthesises its own fanfare.
 
 ## Scripts

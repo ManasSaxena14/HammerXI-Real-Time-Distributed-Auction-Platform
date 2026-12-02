@@ -2,6 +2,7 @@ import { type FranchiseSummary, formatRupees, type LiveResult } from '@hammerxi/
 import gsap from 'gsap';
 import { useEffect, useLayoutEffect, useRef } from 'react';
 import { Crest } from '../ui/Crest';
+import { PlayerPhoto } from '../ui/PlayerPhoto';
 import { prefersReducedMotion } from '../motion/motion';
 
 const HOLD_MS = 2600;
@@ -197,6 +198,13 @@ export function SoldOverlay({
         </span>
 
         <div className="mt-8 [perspective:600px]">
+          <div data-line className="mb-4 flex justify-center">
+            <PlayerPhoto
+              name={result.name}
+              imageUrl={result.imageUrl}
+              className="size-24 sm:size-28"
+            />
+          </div>
           <p data-line className="shout text-[clamp(1.75rem,5vw,3.25rem)] leading-tight">
             {result.name}
           </p>

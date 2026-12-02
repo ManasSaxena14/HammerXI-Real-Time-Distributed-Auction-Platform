@@ -2,6 +2,7 @@ import { formatRupees, type LiveLot, playerRoleLabels } from '@hammerxi/shared';
 import gsap from 'gsap';
 import { useLayoutEffect, useRef } from 'react';
 import { cn } from '../../lib/cn';
+import { PlayerPhoto } from '../ui/PlayerPhoto';
 import { prefersReducedMotion } from '../motion/motion';
 
 // The player under the hammer, as a card that swings in on its own axis when a new lot opens
@@ -36,13 +37,19 @@ export function PlayerStage({ lot, accent }: { lot: LiveLot; accent: string | nu
         >
           {String(lot.lot).padStart(3, '0')}
         </span>
+        <PlayerPhoto
+          name={lot.name}
+          imageUrl={lot.imageUrl}
+          accent={accent}
+          className="absolute top-5 right-5 size-24 shadow-[0_20px_50px_-20px_rgb(0_0_0/0.9)] sm:top-7 sm:right-7 sm:size-36"
+        />
         <div className="relative flex flex-wrap items-center gap-2">
           <span className="tag rounded-full bg-pink px-3 py-1 font-bold text-pink-ink">
             Lot {lot.lot}
           </span>
           {lot.setName && <span className="tag text-haze">{lot.setName}</span>}
         </div>
-        <h2 className="shout relative mt-5 text-[clamp(2rem,5vw,3.75rem)] leading-[0.92] text-balance">
+        <h2 className="shout relative mt-5 max-w-[calc(100%-7rem)] text-[clamp(2rem,5vw,3.75rem)] leading-[0.92] text-balance sm:max-w-[calc(100%-10rem)]">
           {lot.name}
         </h2>
         <div className="relative mt-5 flex flex-wrap gap-2">
