@@ -24,6 +24,10 @@ describe('loadEnv', () => {
       EMAIL_POLL_INTERVAL_MS: 2000,
       LIVE_OPEN_MS: 15_000,
       LIVE_EXTEND_MS: 10_000,
+      LIVE_WORKER_INTERVAL_MS: 100,
+      LIVE_RETRY_IDLE_MS: 3000,
+      LIVE_MAX_DELIVERIES: 5,
+      LIVE_SNAPSHOT_EVERY: 50,
     });
   });
 

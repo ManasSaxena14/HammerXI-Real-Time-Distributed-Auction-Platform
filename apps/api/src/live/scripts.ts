@@ -63,7 +63,7 @@ local seq = tonumber(s[6]) + 1
 local deadline = math.max(tonumber(s[5]), now + tonumber(ARGV[4]))
 redis.call('HSET', KEYS[1], 'price', amount, 'leader', team, 'seq', seq, 'deadline', deadline)
 redis.call('ZADD', KEYS[5], deadline, ARGV[3])
-redis.call('XADD', KEYS[4], 'MAXLEN', '~', 10000, '*', 'type', 'bid', 'seq', seq,
+redis.call('XADD', KEYS[4], '*', 'type', 'bid', 'seq', seq,
   'player', s[2], 'team', team, 'amount', amount, 'by', ARGV[5], 'at', now)
 return reply({ ok = true, seq = seq, price = amount, leader = team, deadline = deadline,
   now = now, playerId = s[2] })
@@ -78,10 +78,10 @@ local seq = tonumber(s[2]) + 1
 local deadline = now + tonumber(ARGV[6])
 redis.call('HSET', KEYS[1], 'phase', 'bidding', 'seq', seq, 'lot', ARGV[2], 'playerId', ARGV[3],
   'base', ARGV[4], 'price', ARGV[4], 'leader', '', 'overseas', ARGV[5], 'deadline', deadline,
-  'remaining', '')
+  'remaining', '', 'recovered', '')
 redis.call('ZADD', KEYS[3], deadline, ARGV[1])
-redis.call('XADD', KEYS[2], 'MAXLEN', '~', 10000, '*', 'type', 'open', 'seq', seq,
-  'player', ARGV[3], 'at', now)
+redis.call('XADD', KEYS[2], '*', 'type', 'open', 'seq', seq, 'player', ARGV[3],
+  'lot', cjson.decode(ARGV[2]).lot, 'base', ARGV[4], 'overseas', ARGV[5], 'at', now)
 return cjson.encode({ ok = true, seq = seq })
 `;
 
@@ -106,18 +106,19 @@ if s[4] ~= '' and ARGV[3] ~= 'unsold' then
   redis.call('HINCRBY', KEYS[2], 's:' .. team, 1)
   if s[7] == '1' then redis.call('HINCRBY', KEYS[2], 'o:' .. team, 1) end
   result = { type = 'sold', playerId = s[2], name = lot.name, imageUrl = lot.imageUrl,
-    franchiseId = team, price = price, seq = seq }
+    franchiseId = team, price = price, seq = seq, overseas = (s[7] == '1'), lot = lot.lot }
 else
   result = { type = 'unsold', playerId = s[2], name = lot.name, imageUrl = lot.imageUrl,
-    franchiseId = cjson.null, price = cjson.null, seq = seq }
+    franchiseId = cjson.null, price = cjson.null, seq = seq, overseas = (s[7] == '1'),
+    lot = lot.lot }
 end
 
 local encoded = cjson.encode(result)
 redis.call('HSET', KEYS[1], 'phase', 'idle', 'seq', seq, 'lot', '', 'playerId', '', 'leader', '',
-  'deadline', '', 'remaining', '', 'lastResult', encoded)
+  'deadline', '', 'remaining', '', 'recovered', '', 'lastResult', encoded)
 redis.call('ZREM', KEYS[4], ARGV[1])
-redis.call('XADD', KEYS[3], 'MAXLEN', '~', 10000, '*', 'type', result.type, 'seq', seq,
-  'player', s[2], 'team', s[4], 'amount', s[3], 'at', now)
+redis.call('XADD', KEYS[3], '*', 'type', result.type, 'seq', seq, 'player', s[2], 'team', s[4],
+  'amount', s[3], 'overseas', s[7], 'at', now)
 return encoded
 `;
 
@@ -136,11 +137,11 @@ if ARGV[2] == 'pause' then
 else
   if s[1] ~= 'paused' then return false end
   local deadline = now + math.max(5000, tonumber(s[3]))
-  redis.call('HSET', KEYS[1], 'phase', 'bidding', 'deadline', deadline, 'remaining', '', 'seq', seq)
+  redis.call('HSET', KEYS[1], 'phase', 'bidding', 'deadline', deadline, 'remaining', '', 'recovered', '',
+    'seq', seq)
   redis.call('ZADD', KEYS[3], deadline, ARGV[1])
 end
-redis.call('XADD', KEYS[2], 'MAXLEN', '~', 10000, '*', 'type', ARGV[2], 'seq', seq,
-  'player', s[5], 'at', now)
+redis.call('XADD', KEYS[2], '*', 'type', ARGV[2], 'seq', seq, 'player', s[5], 'at', now)
 return seq
 `;
 
@@ -151,6 +152,31 @@ if s[1] ~= 'idle' then return false end
 local seq = tonumber(s[2]) + 1
 redis.call('HSET', KEYS[1], 'phase', 'ended', 'seq', seq)
 redis.call('ZREM', KEYS[3], ARGV[1])
-redis.call('XADD', KEYS[2], 'MAXLEN', '~', 10000, '*', 'type', 'end', 'seq', seq, 'at', now)
+redis.call('XADD', KEYS[2], '*', 'type', 'end', 'seq', seq, 'at', now)
 return seq
+`;
+
+// Takes back the most recent sale or unsold call, but only while nothing has happened since: the
+// result must carry the current sequence number. Purse, squad and overseas counts go back, and the
+// lot becomes available to open again.
+// KEYS: live, teams, events
+export const UNDO = `${clock}
+local s = redis.call('HMGET', KEYS[1], 'phase', 'seq', 'lastResult')
+if s[1] ~= 'idle' or s[3] == '' then return false end
+local r = cjson.decode(s[3])
+if tonumber(r.seq) ~= tonumber(s[2]) then return false end
+local team = ''
+local amount = 0
+if r.type == 'sold' then
+  team = r.franchiseId
+  amount = r.price
+  redis.call('HINCRBY', KEYS[2], 'p:' .. team, amount)
+  redis.call('HINCRBY', KEYS[2], 's:' .. team, -1)
+  if r.overseas then redis.call('HINCRBY', KEYS[2], 'o:' .. team, -1) end
+end
+local seq = tonumber(s[2]) + 1
+redis.call('HSET', KEYS[1], 'seq', seq, 'lastResult', '', 'lastLot', math.max(0, tonumber(r.lot) - 1))
+redis.call('XADD', KEYS[3], '*', 'type', 'undo', 'seq', seq, 'player', r.playerId, 'team', team,
+  'amount', amount, 'overseas', r.overseas and '1' or '0', 'at', now)
+return s[3]
 `;

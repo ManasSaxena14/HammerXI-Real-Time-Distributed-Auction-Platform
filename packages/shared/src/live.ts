@@ -40,6 +40,8 @@ export interface LiveResult {
   franchiseId: string | null;
   price: number | null;
   seq: number;
+  overseas?: boolean;
+  lot?: number;
 }
 
 export interface LiveSnapshot {
@@ -51,6 +53,35 @@ export interface LiveSnapshot {
   teams: Record<string, LiveTeam>;
   lastResult: LiveResult | null;
   remainingLots: number;
+  // True after the room was rebuilt from the event log; the auctioneer confirms before play resumes
+  recovered: boolean;
+}
+
+export const liveEventTypes = [
+  'open',
+  'bid',
+  'sold',
+  'unsold',
+  'pause',
+  'resume',
+  'end',
+  'undo',
+] as const;
+export type LiveEventType = (typeof liveEventTypes)[number];
+
+export interface LiveEventRecord {
+  seq: number;
+  type: LiveEventType;
+  payload: Record<string, unknown>;
+  at: string;
+}
+
+export interface ReconcileReport {
+  ok: boolean;
+  redisSeq: number;
+  loggedSeq: number;
+  deadLetters: number;
+  differences: string[];
 }
 
 // Sent to everyone in the room after an accepted bid; the only delta, since bids are the hot path

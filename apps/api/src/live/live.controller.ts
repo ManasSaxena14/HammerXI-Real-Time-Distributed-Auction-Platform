@@ -1,6 +1,7 @@
-import { Controller, Get, HttpCode, Param, Post, UseGuards } from '@nestjs/common';
+import { Controller, Get, HttpCode, Param, Post, Query, UseGuards } from '@nestjs/common';
+import { z } from 'zod';
 import { Auth, Membership } from '../common/decorators.js';
-import { parseId } from '../common/parse.js';
+import { parseId, parseInput } from '../common/parse.js';
 import type { AuthContext, MembershipContext } from '../common/request-context.js';
 import { OrganizationGuard, RequirePermission } from '../organizations/organization.guard.js';
 import { LiveService } from './live.service.js';
@@ -106,4 +107,41 @@ export class LiveController {
   ) {
     return { snapshot: await this.live.end(actorOf(auth, membership), parseId(id, 'Auction')) };
   }
+
+  @Post('undo')
+  @HttpCode(200)
+  @RequirePermission('auctions:run')
+  async undo(
+    @Auth() auth: AuthContext,
+    @Membership() membership: MembershipContext,
+    @Param('auctionId') id: string,
+  ) {
+    return { snapshot: await this.live.undo(actorOf(auth, membership), parseId(id, 'Auction')) };
+  }
+
+  // Compares the room with the permanent record
+  @Get('reconcile')
+  @RequirePermission('auctions:run')
+  async reconcile(@Membership() membership: MembershipContext, @Param('auctionId') id: string) {
+    return this.live.reconcile(membership.orgId, parseId(id, 'Auction'));
+  }
+
+  // The event log, oldest first, for audit and replay
+  @Get('events')
+  @RequirePermission('auctions:read')
+  async events(
+    @Membership() membership: MembershipContext,
+    @Param('auctionId') id: string,
+    @Query() query: unknown,
+  ) {
+    const { after, limit } = parseInput(eventsQuerySchema, query);
+    return {
+      events: await this.live.events(membership.orgId, parseId(id, 'Auction'), after, limit),
+    };
+  }
 }
+
+const eventsQuerySchema = z.object({
+  after: z.coerce.number().int().min(0).default(0),
+  limit: z.coerce.number().int().min(1).max(500).default(100),
+});

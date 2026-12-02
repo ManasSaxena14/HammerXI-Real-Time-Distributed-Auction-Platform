@@ -3,20 +3,25 @@ import {
   type BidAck,
   bidRejectionMessages,
   type BidRejection,
+  type LiveEventRecord,
   type LiveResult,
   type LiveSnapshot,
   type LiveTeam,
+  type ReconcileReport,
 } from '@hammerxi/shared';
 import { and, asc, count, eq, gt, ne, sql } from 'drizzle-orm';
 import { AuctionCache } from '../auctions/auction-cache.js';
 import type { Actor } from '../auctions/auctions.service.js';
-import { movePurse, purseBalances } from '../auctions/ledger.js';
+import { purseBalances } from '../auctions/ledger.js';
 import { AuditService } from '../audit/audit.service.js';
 import { AppError, notFound } from '../common/app-error.js';
 import { ENV } from '../config/config.module.js';
 import type { Env } from '../config/env.js';
 import { DatabaseService, type Transaction } from '../database/database.service.js';
-import { auctions, bids, franchises, players } from '../database/schema.js';
+import { auctions, franchises, players } from '../database/schema.js';
+import { EventLogService } from './event-log.service.js';
+import { applyResult, revertResult } from './live-effects.js';
+import { PersistenceWorker } from './persistence.worker.js';
 import { LiveHub } from './live-hub.js';
 import { LiveStore } from './live-store.js';
 
@@ -32,6 +37,8 @@ export class LiveService {
     private readonly hub: LiveHub,
     private readonly cache: AuctionCache,
     private readonly audit: AuditService,
+    private readonly eventLog: EventLogService,
+    private readonly worker: PersistenceWorker,
     @Inject(ENV) private readonly env: Env,
   ) {}
 
@@ -86,22 +93,7 @@ export class LiveService {
     });
     if (!player) throw new AppError('conflict', 'Every player has been through the hammer');
 
-    const seq = await this.store.open(
-      auctionId,
-      {
-        playerId: player.id,
-        lot: player.lot,
-        name: player.name,
-        role: player.role,
-        country: player.country,
-        overseas: player.overseas,
-        capped: player.capped,
-        setName: player.setName,
-        imageUrl: player.imageUrl,
-        basePrice: player.basePrice,
-      },
-      this.env.LIVE_OPEN_MS,
-    );
+    const seq = await this.store.open(auctionId, lotDetails(player), this.env.LIVE_OPEN_MS);
     if (seq === null) throw new AppError('conflict', 'Close the current lot first');
     return this.broadcastSnapshot(actor.orgId, auctionId);
   }
@@ -165,7 +157,7 @@ export class LiveService {
       const code = outcome.code as BidRejection;
       return { ok: false, code, message: bidRejectionMessages[code] };
     }
-    // Everyone sees the bid first; the permanent record follows off the hot path
+    // Everyone sees the bid first; the worker copies it from the stream into PostgreSQL
     this.hub.emit(input.auctionId, 'live:bid', {
       seq: outcome.seq,
       playerId: outcome.playerId!,
@@ -174,9 +166,6 @@ export class LiveService {
       deadline: outcome.deadline!,
       now: outcome.now!,
     });
-    void this.recordBid(userId, input, outcome).catch((error: unknown) =>
-      this.logger.error(`Could not record bid ${outcome.seq}: ${(error as Error).message}`),
-    );
     return { ok: true, seq: outcome.seq, price: outcome.price };
   }
 
@@ -194,31 +183,7 @@ export class LiveService {
   // same result twice changes nothing and never charges a purse twice.
   private async settle(orgId: string, auctionId: string, result: LiveResult): Promise<void> {
     try {
-      await this.database.withTenant({ orgId }, async (tx) => {
-        const [player] = await tx
-          .update(players)
-          .set(
-            result.type === 'sold'
-              ? {
-                  status: 'sold',
-                  franchiseId: result.franchiseId,
-                  soldPrice: result.price,
-                  updatedAt: new Date(),
-                }
-              : { status: 'unsold', updatedAt: new Date() },
-          )
-          .where(and(eq(players.id, result.playerId), eq(players.status, 'available')))
-          .returning({ id: players.id });
-        if (player && result.type === 'sold' && result.franchiseId && result.price) {
-          await movePurse(tx, {
-            organizationId: orgId,
-            auctionId,
-            franchiseId: result.franchiseId,
-            kind: 'settlement',
-            amount: -result.price,
-          });
-        }
-      });
+      await this.database.withTenant({ orgId }, (tx) => applyResult(tx, orgId, auctionId, result));
       await this.cache.invalidate(orgId, auctionId);
     } catch (error) {
       this.logger.error(`Could not record lot result ${result.seq}: ${(error as Error).message}`);
@@ -228,30 +193,6 @@ export class LiveService {
       await this.remainingLots(orgId, auctionId),
     );
     this.hub.emit(auctionId, 'live:result', { result, snapshot });
-  }
-
-  private async recordBid(
-    userId: string,
-    input: { auctionId: string; franchiseId: string },
-    outcome: { seq: number; price: number; playerId?: string; now?: number },
-  ) {
-    const orgId = await this.store.orgOf(input.auctionId);
-    if (!orgId || !outcome.playerId) return;
-    await this.database.withTenant({ orgId }, (tx) =>
-      tx
-        .insert(bids)
-        .values({
-          organizationId: orgId,
-          auctionId: input.auctionId,
-          playerId: outcome.playerId!,
-          franchiseId: input.franchiseId,
-          amount: outcome.price,
-          seq: outcome.seq,
-          placedBy: userId,
-          placedAt: new Date(outcome.now ?? Date.now()),
-        })
-        .onConflictDoNothing(),
-    );
   }
 
   private async broadcastSnapshot(orgId: string, auctionId: string): Promise<LiveSnapshot> {
@@ -273,24 +214,32 @@ export class LiveService {
     }
   }
 
-  // After a restart or a Redis flush, a running auction is rebuilt from PostgreSQL with no lot
-  // open: purses come from the ledger and squads from sold players
+  // After a restart or a Redis flush, a running auction is rebuilt from PostgreSQL: purses from the
+  // ledger, squads from sold players, and the sequence, the last result and any open lot from the
+  // event log. An open lot returns paused and the auctioneer confirms before play resumes.
   private async ensureLoaded(orgId: string, auctionId: string): Promise<void> {
     if (await this.store.exists(auctionId)) return;
-    await this.database.withTenant({ orgId }, async (tx) => {
-      const [auction] = await tx
-        .select({ status: auctions.status })
-        .from(auctions)
-        .where(and(eq(auctions.id, auctionId), eq(auctions.organizationId, orgId)));
-      if (auction?.status === 'live' || auction?.status === 'paused') {
-        await this.loadFromDatabase(tx, orgId, auctionId);
-      }
+    await this.store.withLoadLock(auctionId, async () => {
+      // Events that reached the stream but not yet the log are written first, so the rebuilt
+      // sequence continues from the very last event
+      await this.worker.drain(auctionId, orgId);
+      const recovered = await this.database.withTenant({ orgId }, async (tx) => {
+        const [auction] = await tx
+          .select({ status: auctions.status })
+          .from(auctions)
+          .where(and(eq(auctions.id, auctionId), eq(auctions.organizationId, orgId)));
+        if (auction?.status !== 'live' && auction?.status !== 'paused') return null;
+        return this.loadFromDatabase(tx, orgId, auctionId);
+      });
+      // Everyone connected is told to fetch the room again, because the sequence has been rebuilt
+      if (recovered) this.hub.emit(auctionId, 'live:resync', { auctionId });
     });
   }
 
-  private async loadFromDatabase(tx: Transaction, orgId: string, auctionId: string) {
-    const [auction] = await tx.select().from(auctions).where(eq(auctions.id, auctionId));
-    if (!auction) throw notFound('Auction');
+  private async teamsFromDatabase(
+    tx: Transaction,
+    auctionId: string,
+  ): Promise<Record<string, LiveTeam>> {
     const teams = await tx
       .select({ id: franchises.id })
       .from(franchises)
@@ -308,11 +257,6 @@ export class LiveService {
       .from(players)
       .where(and(eq(players.auctionId, auctionId), eq(players.status, 'sold')))
       .groupBy(players.franchiseId);
-    const [last] = await tx
-      .select({ lot: sql<number | null>`max(${players.lot})` })
-      .from(players)
-      .where(and(eq(players.auctionId, auctionId), ne(players.status, 'available')));
-
     const map: Record<string, LiveTeam> = {};
     for (const team of teams) {
       const squad = squads.find((row) => row.franchiseId === team.id);
@@ -322,14 +266,133 @@ export class LiveService {
         overseas: squad?.overseas ?? 0,
       };
     }
+    return map;
+  }
+
+  // Returns true when the room came back from a log that already had events in it
+  private async loadFromDatabase(tx: Transaction, orgId: string, auctionId: string) {
+    const [auction] = await tx.select().from(auctions).where(eq(auctions.id, auctionId));
+    if (!auction) throw notFound('Auction');
+    const [last] = await tx
+      .select({ lot: sql<number | null>`max(${players.lot})` })
+      .from(players)
+      .where(and(eq(players.auctionId, auctionId), ne(players.status, 'available')));
+    const replayed = await this.eventLog.replayState(tx, auctionId);
+
+    const playerById = async (id: string) =>
+      (await tx.select().from(players).where(eq(players.id, id)))[0];
+    const openPlayer = replayed.lot ? await playerById(replayed.lot.playerId) : undefined;
+    const resultPlayer = replayed.lastResult
+      ? await playerById(replayed.lastResult.playerId)
+      : undefined;
+
     await this.store.load(auctionId, {
       orgId,
       squadMax: auction.squadMax,
       overseasMax: auction.overseasMax,
       increments: auction.increments,
-      teams: map,
+      teams: await this.teamsFromDatabase(tx, auctionId),
       lastLot: Number(last?.lot ?? 0),
+      seq: replayed.seq,
+      lastResult: replayed.lastResult
+        ? {
+            ...replayed.lastResult,
+            name: resultPlayer?.name ?? '',
+            imageUrl: resultPlayer?.imageUrl ?? null,
+          }
+        : null,
+      lot:
+        replayed.lot && openPlayer
+          ? {
+              details: lotDetails(openPlayer),
+              price: replayed.lot.price,
+              leaderId: replayed.lot.leaderId,
+              remainingMs: this.env.LIVE_EXTEND_MS,
+            }
+          : null,
     });
+    return replayed.seq > 0;
+  }
+
+  // Takes back the latest sale or unsold call while nothing has happened since
+  async undo(actor: Actor, auctionId: string): Promise<LiveSnapshot> {
+    await this.requireRunning(actor.orgId, auctionId);
+    const result = await this.store.undo(auctionId);
+    if (!result) {
+      throw new AppError(
+        'conflict',
+        'Only the latest sale or unsold call can be undone, before anything else happens',
+      );
+    }
+    await this.database.withTenant({ userId: actor.userId, orgId: actor.orgId }, async (tx) => {
+      await revertResult(tx, actor.orgId, auctionId, result);
+      await this.audit.record(tx, {
+        action: 'auction.result_undone',
+        actorUserId: actor.userId,
+        organizationId: actor.orgId,
+        targetType: 'player',
+        targetId: result.playerId,
+        metadata: { auctionId, was: result.type, price: result.price },
+      });
+    });
+    await this.cache.invalidate(actor.orgId, auctionId);
+    return this.broadcastSnapshot(actor.orgId, auctionId);
+  }
+
+  // Checks the running room against the permanent record: after the worker has caught up, the event
+  // log replayed from scratch, the ledger and Redis must all describe the same auction
+  async reconcile(orgId: string, auctionId: string): Promise<ReconcileReport> {
+    await this.requireRunning(orgId, auctionId);
+    await this.worker.drain(auctionId);
+    const live = await this.snapshotOrThrow(orgId, auctionId);
+    const { replayed, database } = await this.database.withTenant({ orgId }, async (tx) => ({
+      replayed: await this.eventLog.replayState(tx, auctionId),
+      database: await this.teamsFromDatabase(tx, auctionId),
+    }));
+    const pending = await this.store.pendingCount(auctionId);
+    const differences: string[] = [];
+
+    if (pending === 0) {
+      if (live.seq !== replayed.seq)
+        differences.push(`sequence: room ${live.seq}, log ${replayed.seq}`);
+      if (live.phase !== replayed.phase) {
+        differences.push(`phase: room ${live.phase}, log ${replayed.phase}`);
+      }
+      if (
+        live.lot?.price !== replayed.lot?.price ||
+        live.lot?.leaderId !== replayed.lot?.leaderId
+      ) {
+        differences.push('open lot: price or leader differs between room and log');
+      }
+    }
+    for (const [id, team] of Object.entries(live.teams)) {
+      for (const field of ['purse', 'squad', 'overseas'] as const) {
+        const fromLog = replayed.teams[id]?.[field];
+        const fromBooks = database[id]?.[field];
+        if (pending === 0 && fromLog !== team[field]) {
+          differences.push(`${field} of ${id}: room ${team[field]}, log ${fromLog ?? 'none'}`);
+        }
+        if (pending === 0 && fromBooks !== team[field]) {
+          differences.push(`${field} of ${id}: room ${team[field]}, books ${fromBooks ?? 'none'}`);
+        }
+      }
+    }
+    return {
+      ok: differences.length === 0,
+      redisSeq: live.seq,
+      loggedSeq: replayed.seq,
+      deadLetters: await this.store.deadLetterCount(auctionId),
+      differences,
+    };
+  }
+
+  async events(
+    orgId: string,
+    auctionId: string,
+    after: number,
+    limit: number,
+  ): Promise<LiveEventRecord[]> {
+    return this.eventLog.history(orgId, auctionId, after, limit);
   }
 
   private async remainingLots(orgId: string, auctionId: string): Promise<number> {
@@ -351,4 +414,19 @@ export class LiveService {
     if (!auction) throw notFound('Auction');
     return auction;
   }
+}
+
+function lotDetails(player: typeof players.$inferSelect) {
+  return {
+    playerId: player.id,
+    lot: player.lot,
+    name: player.name,
+    role: player.role,
+    country: player.country,
+    overseas: player.overseas,
+    capped: player.capped,
+    setName: player.setName,
+    imageUrl: player.imageUrl,
+    basePrice: player.basePrice,
+  };
 }

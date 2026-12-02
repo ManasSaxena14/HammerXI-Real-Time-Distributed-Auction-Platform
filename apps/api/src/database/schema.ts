@@ -186,3 +186,23 @@ export const bids = pgTable('bids', {
   placedBy: uuid('placed_by'),
   placedAt: timestamptz('placed_at').notNull(),
 });
+
+export const auctionEvents = pgTable('auction_events', {
+  id: bigint('id', { mode: 'number' }).primaryKey().generatedAlwaysAsIdentity(),
+  organizationId: uuid('organization_id').notNull(),
+  auctionId: uuid('auction_id').notNull(),
+  seq: integer('seq').notNull(),
+  type: text('type', {
+    enum: ['open', 'bid', 'sold', 'unsold', 'pause', 'resume', 'end', 'undo'],
+  }).notNull(),
+  payload: jsonb('payload').$type<Record<string, unknown>>().notNull().default({}),
+  occurredAt: timestamptz('occurred_at').notNull(),
+});
+
+export const auctionSnapshots = pgTable('auction_snapshots', {
+  auctionId: uuid('auction_id').notNull(),
+  organizationId: uuid('organization_id').notNull(),
+  seq: integer('seq').notNull(),
+  state: jsonb('state').$type<Record<string, unknown>>().notNull(),
+  createdAt: timestamptz('created_at').notNull().defaultNow(),
+});

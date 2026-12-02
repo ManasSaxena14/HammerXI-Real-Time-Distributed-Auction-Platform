@@ -42,6 +42,12 @@ const envSchema = databaseEnvSchema
     // How long a lot stays open, and how much time a bid leaves on the clock
     LIVE_OPEN_MS: z.coerce.number().int().min(200).max(300_000).default(liveTiming.openMs),
     LIVE_EXTEND_MS: z.coerce.number().int().min(200).max(120_000).default(liveTiming.extendMs),
+    // The persistence worker: how often it polls, how long an unacknowledged event waits before
+    // another attempt, how many attempts before it is set aside, and how often a replay is saved
+    LIVE_WORKER_INTERVAL_MS: z.coerce.number().int().min(20).max(10_000).default(100),
+    LIVE_RETRY_IDLE_MS: z.coerce.number().int().min(20).max(120_000).default(3000),
+    LIVE_MAX_DELIVERIES: z.coerce.number().int().min(1).max(50).default(5),
+    LIVE_SNAPSHOT_EVERY: z.coerce.number().int().min(5).max(10_000).default(50),
   })
   .superRefine((env, ctx) => {
     const fail = (path: string, message: string) =>

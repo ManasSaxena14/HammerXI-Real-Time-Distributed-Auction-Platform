@@ -9,12 +9,21 @@ import type {
 } from '@hammerxi/shared';
 import type { Redis } from 'ioredis';
 import { RedisService } from '../redis/redis.service.js';
-import { BID, CLOSE, END, OPEN, PAUSE } from './scripts.js';
+import { BID, CLOSE, END, OPEN, PAUSE, UNDO } from './scripts.js';
 
 const DEADLINES = 'live:deadlines';
+const ACTIVE = 'live:active';
+const GROUP = 'persist';
 const keys = (auctionId: string) => {
   const base = `live:{${auctionId}}`;
-  return { live: base, teams: `${base}:teams`, events: `${base}:events`, base };
+  return {
+    live: base,
+    teams: `${base}:teams`,
+    events: `${base}:events`,
+    dead: `${base}:dead`,
+    retries: `${base}:retries`,
+    base,
+  };
 };
 
 type LotDetails = Omit<LiveLot, 'price' | 'leaderId' | 'deadline' | 'remainingMs'>;
@@ -30,12 +39,38 @@ export interface BidOutcome {
   playerId?: string;
 }
 
+export interface StreamEntry {
+  id: string;
+  fields: Record<string, string>;
+}
+
+type RawEntry = [string, string[] | null];
+interface StreamCommands {
+  xgroup(...args: string[]): Promise<unknown>;
+  xreadgroup(...args: (string | number)[]): Promise<[string, RawEntry[]][] | null>;
+  xautoclaim(...args: (string | number)[]): Promise<[string, RawEntry[], string[]?]>;
+  xack(key: string, group: string, ...ids: string[]): Promise<number>;
+  xdel(key: string, ...ids: string[]): Promise<number>;
+  xpending(key: string, group: string): Promise<[number, ...unknown[]]>;
+  xlen(key: string): Promise<number>;
+}
+
+const toEntries = (raw: RawEntry[] | undefined): StreamEntry[] =>
+  (raw ?? [])
+    .filter((entry): entry is [string, string[]] => Array.isArray(entry[1]))
+    .map(([id, flat]) => {
+      const fields: Record<string, string> = {};
+      for (let i = 0; i + 1 < flat.length; i += 2) fields[flat[i]!] = flat[i + 1]!;
+      return { id, fields };
+    });
+
 interface Scripts {
   liveBid(...args: (string | number)[]): Promise<string>;
   liveOpen(...args: (string | number)[]): Promise<string>;
   liveClose(...args: (string | number)[]): Promise<string | null>;
   livePause(...args: (string | number)[]): Promise<number | null>;
   liveEnd(...args: (string | number)[]): Promise<number | null>;
+  liveUndo(...args: (string | number)[]): Promise<string | null>;
 }
 
 export interface LoadInput {
@@ -45,21 +80,49 @@ export interface LoadInput {
   increments: IncrementBand[];
   teams: Record<string, LiveTeam>;
   lastLot: number;
+  // Rebuilt from the event log: where the sequence stands, and the lot that was open, if any.
+  // An open lot comes back paused, and the auctioneer confirms before play resumes.
+  seq?: number;
+  lastResult?: LiveResult | null;
+  lot?: { details: LotDetails; price: number; leaderId: string | null; remainingMs: number } | null;
 }
 
 // The live state of every running auction, held in Redis and changed only through the scripts
 @Injectable()
 export class LiveStore {
   private readonly redis: Redis & Scripts;
+  private readonly stream: StreamCommands;
 
   constructor(redisService: RedisService) {
     const client = redisService.client;
+    client.defineCommand('liveUndo', { numberOfKeys: 3, lua: UNDO });
     client.defineCommand('liveBid', { numberOfKeys: 5, lua: BID });
     client.defineCommand('liveOpen', { numberOfKeys: 3, lua: OPEN });
     client.defineCommand('liveClose', { numberOfKeys: 4, lua: CLOSE });
     client.defineCommand('livePause', { numberOfKeys: 3, lua: PAUSE });
     client.defineCommand('liveEnd', { numberOfKeys: 3, lua: END });
     this.redis = client as Redis & Scripts;
+    this.stream = client as unknown as StreamCommands;
+  }
+
+  // Only one request rebuilds a room; the rest wait for it, so a rebuild can never overwrite a lot
+  // another request has just opened
+  async withLoadLock(auctionId: string, fn: () => Promise<void>): Promise<void> {
+    const key = `${keys(auctionId).base}:loading`;
+    const token = Math.random().toString(36).slice(2);
+    for (let waited = 0; waited < 5000; waited += 50) {
+      if (await this.exists(auctionId)) return;
+      if ((await this.redis.set(key, token, 'PX', 10_000, 'NX')) === 'OK') {
+        try {
+          if (!(await this.exists(auctionId))) await fn();
+        } finally {
+          if ((await this.redis.get(key)) === token) await this.redis.del(key);
+        }
+        return;
+      }
+      await new Promise((resolve) => setTimeout(resolve, 50));
+    }
+    throw new Error('Timed out waiting for the auction to load');
   }
 
   async exists(auctionId: string): Promise<boolean> {
@@ -82,20 +145,36 @@ export class LiveStore {
       .multi()
       .del(k.live, k.teams)
       .hset(k.live, {
-        phase: 'idle',
-        seq: 0,
+        phase: input.lot ? 'paused' : 'idle',
+        seq: input.seq ?? 0,
         orgId: input.orgId,
         squadMax: input.squadMax,
         overseasMax: input.overseasMax,
         increments: JSON.stringify(input.increments),
         lastLot: input.lastLot,
-        lot: '',
-        playerId: '',
-        leader: '',
-        lastResult: '',
+        lot: input.lot ? JSON.stringify(input.lot.details) : '',
+        playerId: input.lot?.details.playerId ?? '',
+        base: input.lot?.details.basePrice ?? '',
+        price: input.lot?.price ?? '',
+        leader: input.lot?.leaderId ?? '',
+        overseas: input.lot?.details.overseas ? '1' : '0',
+        deadline: '',
+        remaining: input.lot?.remainingMs ?? '',
+        recovered: input.lot ? '1' : '',
+        lastResult: input.lastResult ? JSON.stringify(input.lastResult) : '',
       });
     if (Object.keys(teamFields).length > 0) transaction.hset(k.teams, teamFields);
+    transaction.zrem(DEADLINES, auctionId).sadd(ACTIVE, auctionId);
     await transaction.exec();
+    await this.ensureGroup(auctionId);
+  }
+
+  async ensureGroup(auctionId: string): Promise<void> {
+    try {
+      await this.stream.xgroup('CREATE', keys(auctionId).events, GROUP, '0', 'MKSTREAM');
+    } catch (error) {
+      if (!String((error as Error).message).includes('BUSYGROUP')) throw error;
+    }
   }
 
   async snapshot(auctionId: string, remainingLots: number): Promise<LiveSnapshot | null> {
@@ -141,7 +220,113 @@ export class LiveStore {
       teams: teamMap,
       lastResult: live.lastResult ? (JSON.parse(live.lastResult) as LiveResult) : null,
       remainingLots,
+      recovered: live.recovered === '1' && live.phase === 'paused',
     };
+  }
+
+  async undo(auctionId: string): Promise<LiveResult | null> {
+    const k = keys(auctionId);
+    const reply = await this.redis.liveUndo(k.live, k.teams, k.events);
+    return reply ? (JSON.parse(reply) as LiveResult) : null;
+  }
+
+  // --- the event stream, read by the persistence worker ------------------------------------------
+
+  activeAuctions(): Promise<string[]> {
+    return this.redis.smembers(ACTIVE);
+  }
+
+  async deactivate(auctionId: string): Promise<void> {
+    await this.redis.srem(ACTIVE, auctionId);
+  }
+
+  async phaseOf(auctionId: string): Promise<string | null> {
+    return this.redis.hget(keys(auctionId).live, 'phase');
+  }
+
+  // Only one node drains an auction at a time, so its events are applied in order
+  async acquireDrain(auctionId: string, token: string, ttlMs: number): Promise<boolean> {
+    return (
+      (await this.redis.set(`${keys(auctionId).base}:drain`, token, 'PX', ttlMs, 'NX')) === 'OK'
+    );
+  }
+
+  async releaseDrain(auctionId: string, token: string): Promise<void> {
+    const key = `${keys(auctionId).base}:drain`;
+    if ((await this.redis.get(key)) === token) await this.redis.del(key);
+  }
+
+  async claimStale(
+    auctionId: string,
+    consumer: string,
+    minIdleMs: number,
+    count: number,
+  ): Promise<StreamEntry[]> {
+    const [, entries] = await this.stream.xautoclaim(
+      keys(auctionId).events,
+      GROUP,
+      consumer,
+      minIdleMs,
+      '0',
+      'COUNT',
+      count,
+    );
+    return toEntries(entries);
+  }
+
+  async readNew(auctionId: string, consumer: string, count: number): Promise<StreamEntry[]> {
+    const reply = await this.stream.xreadgroup(
+      'GROUP',
+      GROUP,
+      consumer,
+      'COUNT',
+      count,
+      'STREAMS',
+      keys(auctionId).events,
+      '>',
+    );
+    return toEntries(reply?.[0]?.[1]);
+  }
+
+  // Persisted: acknowledge and drop from the stream, which only holds what is not yet in PostgreSQL
+  async finish(auctionId: string, ids: string[]): Promise<void> {
+    if (ids.length === 0) return;
+    const k = keys(auctionId);
+    await this.stream.xack(k.events, GROUP, ...ids);
+    await this.stream.xdel(k.events, ...ids);
+    await this.redis.hdel(k.retries, ...ids);
+  }
+
+  async recordFailure(auctionId: string, id: string): Promise<number> {
+    return this.redis.hincrby(keys(auctionId).retries, id, 1);
+  }
+
+  // After too many failures an entry moves to the dead-letter stream so it cannot block the rest
+  async deadLetter(auctionId: string, entry: StreamEntry, reason: string): Promise<void> {
+    const k = keys(auctionId);
+    await this.redis.xadd(
+      k.dead,
+      '*',
+      'id',
+      entry.id,
+      'reason',
+      reason.slice(0, 300),
+      ...flat(entry.fields),
+    );
+    await this.finish(auctionId, [entry.id]);
+  }
+
+  async deadLetterCount(auctionId: string): Promise<number> {
+    return this.stream.xlen(keys(auctionId).dead);
+  }
+
+  async pendingCount(auctionId: string): Promise<number> {
+    const [pending] = await this.stream.xpending(keys(auctionId).events, GROUP);
+    return Number(pending);
+  }
+
+  async streamLength(auctionId: string): Promise<number> {
+    return this.stream.xlen(keys(auctionId).events);
   }
 
   // Redis time, which every deadline is measured in
@@ -231,3 +416,5 @@ export class LiveStore {
     return this.redis.zrangebyscore(DEADLINES, 0, now, 'LIMIT', 0, 50);
   }
 }
+
+const flat = (fields: Record<string, string>) => Object.entries(fields).flat();
