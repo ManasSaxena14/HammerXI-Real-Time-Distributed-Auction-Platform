@@ -75,6 +75,17 @@ Real-time cricket player auction platform built with TypeScript, React, NestJS, 
 - Featured status, order and coming-soon entries are plain data in a preset's `preset.json` and an
   `upcoming.json`, so adding a league needs no code
 
+**Ratings and statistics**
+
+- Players can carry career statistics, a bowling style (pace or spin) and a rating out of 100 within
+  their own profile: batters, wicket-keepers, all-rounders, fast bowlers and spinners are each
+  ranked against their own kind, and auction sets follow those profiles, best rated first
+- Statistics are counted from ball-by-ball records, super overs excluded, and shown on the live lot
+  card and in the player list; ratings combine volume, average, strike rate or economy and career
+  length, with small samples pulled toward the middle
+- A preset supplies them in a `stats.json` beside its player list. Match data from
+  [Cricsheet](https://cricsheet.org), used under its open data licence
+
 **Platform**
 
 - Rate limiting with a Redis token bucket shared by all API instances

@@ -14,6 +14,7 @@ import { Button } from '../../components/ui/Button';
 import { SelectField, TextField } from '../../components/ui/Field';
 import { Notice } from '../../components/ui/Notice';
 import { PlayerPhoto } from '../../components/ui/PlayerPhoto';
+import { RatingBadge } from '../../components/ui/RatingBadge';
 import { Sheet } from '../../components/ui/Sheet';
 import { Spinner } from '../../components/ui/Spinner';
 import { useToast } from '../../components/ui/toast-context';
@@ -355,8 +356,8 @@ export function PlayersPage() {
         </div>
       ) : (
         <div className="overflow-hidden rounded-card bg-deck shadow-[inset_0_0_0_1px_var(--color-rail)]">
-          <div className="hidden grid-cols-[3.5rem_minmax(0,1fr)_6rem_9rem_7rem] gap-4 border-b border-rail px-5 py-3 md:grid">
-            {['Lot', 'Player', 'Role', 'Country', 'Base'].map((label) => (
+          <div className="hidden grid-cols-[3.5rem_minmax(0,1fr)_6rem_9rem_3.5rem_7rem] gap-4 border-b border-rail px-5 py-3 md:grid">
+            {['Lot', 'Player', 'Role', 'Country', 'Rating', 'Base'].map((label) => (
               <span key={label} className={cn('tag text-haze', label === 'Base' && 'text-right')}>
                 {label}
               </span>
@@ -366,7 +367,7 @@ export function PlayersPage() {
             {rows.map((player) => (
               <li
                 key={player.id}
-                className="grid grid-cols-[3rem_minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 px-5 py-3 transition-colors hover:bg-white/[0.025] md:grid-cols-[3.5rem_minmax(0,1fr)_6rem_9rem_7rem]"
+                className="grid grid-cols-[3rem_minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 px-5 py-3 transition-colors hover:bg-white/[0.025] md:grid-cols-[3.5rem_minmax(0,1fr)_6rem_9rem_3.5rem_7rem]"
               >
                 <span className="font-mono text-small text-smoke tabular">
                   {String(player.lot).padStart(3, '0')}
@@ -378,6 +379,10 @@ export function PlayersPage() {
                     <span className="flex items-center gap-2 text-small text-haze">
                       {player.setName ?? 'No set'}
                       {!player.capped && <span className="tag text-pink">Uncapped</span>}
+                      <RatingBadge
+                        rating={player.rating}
+                        className="size-6 text-caption md:hidden"
+                      />
                     </span>
                   </span>
                 </span>
@@ -397,6 +402,9 @@ export function PlayersPage() {
                   {player.overseas && (
                     <span className="tag rounded-full bg-pink/15 px-2 py-0.5 text-pink">OS</span>
                   )}
+                </span>
+                <span className="hidden md:block">
+                  <RatingBadge rating={player.rating} className="size-8 text-small" />
                 </span>
                 <span className="shout col-start-3 row-start-2 text-right text-body text-lime tabular md:col-start-auto md:row-start-auto">
                   {formatRupees(player.basePrice)}

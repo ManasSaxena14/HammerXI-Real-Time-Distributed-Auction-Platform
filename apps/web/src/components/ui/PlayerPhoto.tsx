@@ -28,7 +28,7 @@ export function PlayerPhoto({
   return (
     <span
       className={cn(
-        'relative inline-flex shrink-0 items-center justify-center overflow-hidden rounded-[28%] bg-stand [container-type:inline-size] shadow-[inset_0_0_0_1px_var(--color-rail-strong)]',
+        'inline-flex shrink-0 items-center justify-center overflow-hidden rounded-[28%] bg-stand [container-type:inline-size] shadow-[inset_0_0_0_1px_var(--color-rail-strong)]',
         className,
       )}
       style={

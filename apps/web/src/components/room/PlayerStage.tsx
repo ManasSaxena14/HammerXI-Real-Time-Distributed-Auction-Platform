@@ -3,6 +3,8 @@ import gsap from 'gsap';
 import { useLayoutEffect, useRef } from 'react';
 import { cn } from '../../lib/cn';
 import { PlayerPhoto } from '../ui/PlayerPhoto';
+import { RatingBadge } from '../ui/RatingBadge';
+import { CareerStats } from './CareerStats';
 import { prefersReducedMotion } from '../motion/motion';
 
 // The player under the hammer, as a card that swings in on its own axis when a new lot opens
@@ -74,9 +76,28 @@ export function PlayerStage({ lot, accent }: { lot: LiveLot; accent: string | nu
               </span>
             ))}
         </div>
-        <p className="relative mt-6 text-small text-haze">
-          Base price <span className="font-semibold text-chalk">{formatRupees(lot.basePrice)}</span>
-        </p>
+        <div className="relative mt-6 flex flex-wrap items-center gap-x-6 gap-y-3 text-small text-haze">
+          {lot.rating != null && (
+            <span className="flex items-center gap-3">
+              <RatingBadge rating={lot.rating} className="size-12 text-h3" />
+              <span className="leading-tight">
+                <span className="tag block text-haze">Rating</span>
+                <span className="text-chalk">
+                  {lot.style === 'spin'
+                    ? 'Spinners'
+                    : lot.style === 'pace'
+                      ? 'Fast bowlers'
+                      : playerRoleLabels[lot.role] + 's'}
+                </span>
+              </span>
+            </span>
+          )}
+          <span>
+            Base price{' '}
+            <span className="font-semibold text-chalk">{formatRupees(lot.basePrice)}</span>
+          </span>
+        </div>
+        <CareerStats role={lot.role} stats={lot.stats} />
       </div>
     </div>
   );
