@@ -19,9 +19,13 @@ export interface TestApp {
 
 // Requires running PostgreSQL and Redis servers (see README). Each app gets its own Redis
 // key prefix, so rate limits and caches never leak between test files.
-export async function startTestApp(overrides: NodeJS.ProcessEnv = {}): Promise<TestApp> {
-  const auth = new FakeNeonAuth();
-  await auth.start();
+// Pass a running `auth` to start several nodes of one deployment that accept the same tokens.
+export async function startTestApp(
+  overrides: NodeJS.ProcessEnv = {},
+  shared: { auth?: FakeNeonAuth } = {},
+): Promise<TestApp> {
+  const auth = shared.auth ?? new FakeNeonAuth();
+  if (!shared.auth) await auth.start();
   const env = loadEnv({
     ...process.env,
     NEON_AUTH_URL: auth.authUrl,
@@ -45,7 +49,7 @@ export async function startTestApp(overrides: NodeJS.ProcessEnv = {}): Promise<T
     async close() {
       await app.close();
       await db.end();
-      await auth.stop();
+      if (!shared.auth) await auth.stop();
     },
   };
 }
