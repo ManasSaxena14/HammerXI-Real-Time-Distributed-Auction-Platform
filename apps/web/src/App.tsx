@@ -37,6 +37,10 @@ const router = createBrowserRouter([
     element: <RequireUser />,
     children: [
       { path: '/', ...page(() => import('./pages/app/HomePage'), 'HomePage') },
+      {
+        path: '/auctions/new',
+        ...page(() => import('./pages/app/NewAuctionPage'), 'NewAuctionPage'),
+      },
       { path: '/account', ...page(() => import('./pages/app/AccountPage'), 'AccountPage') },
       { path: '/status', ...page(() => import('./pages/app/StatusPage'), 'StatusPage') },
       {

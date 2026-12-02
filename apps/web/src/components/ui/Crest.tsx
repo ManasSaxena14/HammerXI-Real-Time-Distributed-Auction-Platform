@@ -35,7 +35,15 @@ export function Crest({ franchise, className }: { franchise: CrestFranchise; cla
       ) : (
         <span
           aria-hidden
-          className="shout text-[30cqw] leading-none text-white [text-shadow:0_2px_0_rgb(0_0_0/0.35)]"
+          className={cn(
+            'shout leading-none text-white [text-shadow:0_2px_0_rgb(0_0_0/0.35)]',
+            // Longer codes need smaller letters to stay inside the badge
+            franchise.code.length <= 2
+              ? 'text-[34cqw]'
+              : franchise.code.length === 3
+                ? 'text-[25cqw]'
+                : 'text-[20cqw]',
+          )}
         >
           {franchise.code}
         </span>

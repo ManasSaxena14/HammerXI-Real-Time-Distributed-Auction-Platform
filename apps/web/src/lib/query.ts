@@ -23,5 +23,6 @@ export const keys = {
   auction: (orgId: string, auctionId: string) => ['orgs', orgId, 'auctions', auctionId] as const,
   players: (orgId: string, auctionId: string) =>
     ['orgs', orgId, 'auctions', auctionId, 'players'] as const,
+  catalogue: ['auction-presets'] as const,
   presets: (orgId: string) => ['orgs', orgId, 'auction-presets'] as const,
 };

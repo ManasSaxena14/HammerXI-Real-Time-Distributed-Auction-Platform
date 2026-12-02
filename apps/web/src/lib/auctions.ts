@@ -5,6 +5,7 @@ import type {
   MemberSummary,
   PlayerPage,
   PlayerRole,
+  PresetCatalogue,
 } from '@hammerxi/shared';
 import { type QueryClient, useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { useOutletContext } from 'react-router';
@@ -37,6 +38,14 @@ export const usePresets = (orgId: string, enabled: boolean) =>
     queryFn: async () =>
       (await api<{ presets: AuctionPreset[] }>('GET', `/api/orgs/${orgId}/auction-presets`))
         .presets,
+  });
+
+// Ready-made auctions, shown on the home page and offered when creating one
+export const usePresetCatalogue = () =>
+  useQuery({
+    queryKey: keys.catalogue,
+    staleTime: 5 * 60_000,
+    queryFn: () => api<PresetCatalogue>('GET', '/api/auction-presets'),
   });
 
 export const useMembers = (orgId: string) =>

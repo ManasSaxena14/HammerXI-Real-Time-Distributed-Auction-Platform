@@ -71,6 +71,13 @@ export function AppShell({ user }: { user: CurrentUser }) {
           </Menu>
 
           <div className="ml-auto flex items-center gap-2">
+            <Link
+              to="/auctions/new"
+              className="sheen shout inline-flex h-11 items-center gap-2 rounded-full bg-lime px-4 text-small text-lime-ink shadow-[0_4px_0_var(--color-lime-deep)] transition-[transform,box-shadow,background-color] duration-150 ease-snap hover:bg-lime-bright active:translate-y-[3px] active:shadow-[0_1px_0_var(--color-lime-deep)] sm:px-5"
+            >
+              <Plus aria-hidden className="size-4" />
+              <span className="max-sm:sr-only">Create auction</span>
+            </Link>
             {!user.emailVerified && (
               <Link
                 to={`/verify-email?email=${encodeURIComponent(user.email)}&optional=1`}

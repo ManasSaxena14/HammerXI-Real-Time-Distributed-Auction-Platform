@@ -66,6 +66,15 @@ Real-time cricket player auction platform built with TypeScript, React, NestJS, 
 - The auctioneer can undo the latest sale or unsold call while nothing has happened since
 - A reconcile check compares the live room, the replayed log and the ledger, and reports any drift
 
+**Home and creating auctions**
+
+- Signing in lands on featured auctions, each a ready-made league with its teams, size and a one-click
+  start, followed by announced leagues marked coming soon and the leagues you belong to
+- A Create auction button in the top bar opens one page: pick a ready-made starting point or start from
+  scratch, name it, and choose a league, or create one on the spot
+- Featured status, order and coming-soon entries are plain data in a preset's `preset.json` and an
+  `upcoming.json`, so adding a league needs no code
+
 **Platform**
 
 - Rate limiting with a Redis token bucket shared by all API instances
