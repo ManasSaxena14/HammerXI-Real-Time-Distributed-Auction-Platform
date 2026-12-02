@@ -17,6 +17,8 @@
     "build": "npm run build --workspaces",
     "build:shared": "npm run build -w @hammerxi/shared",
     "start": "npm start -w @hammerxi/api",
+    "cluster": "node scripts/cluster.mjs",
+    "cluster:smoke": "node scripts/cluster-smoke.mjs",
     "db:migrate": "npm run build:shared && npm run db:migrate -w @hammerxi/api",
     "lint": "npm run build:shared && eslint .",
     "typecheck": "npm run build:shared && npm run typecheck --workspaces",

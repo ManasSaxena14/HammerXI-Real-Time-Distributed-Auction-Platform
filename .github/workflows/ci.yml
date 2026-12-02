@@ -55,3 +55,36 @@ jobs:
           npm start > server.log 2>&1 &
           curl --fail --silent --show-error --retry 20 --retry-delay 1 --retry-connrefused \
             http://127.0.0.1:4000/api/health/ready || { cat server.log; exit 1; }
+
+  cluster:
+    name: Cluster behind Nginx
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      DATABASE_URL: postgresql://hammerxi:hammerxi@localhost:5432/hammerxi
+      REDIS_URL: redis://localhost:6379
+      NEON_AUTH_URL: https://auth.invalid/neondb/auth
+      VITE_NEON_AUTH_URL: https://auth.invalid/neondb/auth
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - name: Start PostgreSQL, Redis and install Nginx
+        run: |
+          sudo systemctl start postgresql
+          sudo -u postgres psql -v ON_ERROR_STOP=1 -c "CREATE ROLE hammerxi LOGIN PASSWORD 'hammerxi'"
+          sudo -u postgres createdb --owner=hammerxi hammerxi
+          sudo apt-get update
+          sudo apt-get install --yes redis-server nginx
+          sudo systemctl start redis-server
+          sudo systemctl stop nginx
+      - run: npm ci
+      - run: npm run build
+      - run: npm run db:migrate
+      - name: Run three nodes behind Nginx and stop one under load
+        run: |
+          npm run cluster > cluster.log 2>&1 &
+          for i in $(seq 1 60); do [ -f .cluster/nodes.json ] && break; sleep 1; done
+          npm run cluster:smoke || { cat cluster.log; cat .cluster/error.log; exit 1; }

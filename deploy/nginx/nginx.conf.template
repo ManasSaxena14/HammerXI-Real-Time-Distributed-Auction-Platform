@@ -1,0 +1,99 @@
+# HammerXI behind Nginx: several API nodes, one public address.
+# scripts/cluster.mjs fills in the {{placeholders}}; for a server, replace them by hand.
+
+worker_processes auto;
+pid {{RUN_DIR}}/nginx.pid;
+error_log {{RUN_DIR}}/error.log warn;
+
+events {
+  worker_connections 4096;
+}
+
+http {
+  types {
+    text/html html;
+    text/css css;
+    application/javascript js mjs;
+    application/json json;
+    image/svg+xml svg;
+    image/png png;
+    image/jpeg jpg jpeg;
+    image/webp webp;
+    font/woff2 woff2;
+    audio/mpeg mp3;
+  }
+  default_type application/octet-stream;
+  sendfile on;
+  server_tokens off;
+  access_log {{RUN_DIR}}/access.log;
+
+  client_body_temp_path {{RUN_DIR}}/body;
+  proxy_temp_path {{RUN_DIR}}/proxy;
+  fastcgi_temp_path {{RUN_DIR}}/fastcgi;
+  uwsgi_temp_path {{RUN_DIR}}/uwsgi;
+  scgi_temp_path {{RUN_DIR}}/scgi;
+
+  gzip on;
+  gzip_types text/css application/javascript application/json image/svg+xml;
+
+  # Least connections rather than round robin: live sockets are long-lived, so the node with the
+  # fewest open ones is the one with the most room. Every node can serve any auction (state lives
+  # in Redis and PostgreSQL), and the live channel is WebSocket-only, so no sticky sessions.
+  # A node that refuses connections is skipped for a few seconds.
+  upstream hammerxi_api {
+    least_conn;
+{{UPSTREAM_SERVERS}}
+    keepalive 32;
+  }
+
+  map $http_upgrade $connection_upgrade {
+    default upgrade;
+    '' '';
+  }
+
+  server {
+    listen {{LISTEN_PORT}};
+    root {{WEB_ROOT}};
+    client_max_body_size 2m;
+
+    # The live channel: upgrade to WebSocket and keep the connection open between pings
+    location /api/live {
+      proxy_pass http://hammerxi_api;
+      proxy_http_version 1.1;
+      proxy_set_header Upgrade $http_upgrade;
+      proxy_set_header Connection $connection_upgrade;
+      proxy_set_header Host $host;
+      # Overwrite rather than append: the API trusts this header, so a client must not set it
+      proxy_set_header X-Forwarded-For $remote_addr;
+      proxy_set_header X-Forwarded-Proto $scheme;
+      proxy_read_timeout 60s;
+      proxy_send_timeout 60s;
+    }
+
+    location /api/ {
+      proxy_pass http://hammerxi_api;
+      proxy_http_version 1.1;
+      proxy_set_header Connection '';
+      proxy_set_header Host $host;
+      proxy_set_header X-Forwarded-For $remote_addr;
+      proxy_set_header X-Forwarded-Proto $scheme;
+      # A node that is down or restarting refuses the connection; try the next one. Nginx never
+      # resends a request a node has already received, so a bid or a sale is not applied twice.
+      proxy_next_upstream error timeout http_502;
+      proxy_next_upstream_tries 3;
+      proxy_connect_timeout 2s;
+    }
+
+    # Vite fingerprints built assets, so they can be cached for good
+    location /assets/ {
+      add_header Cache-Control "public, max-age=31536000, immutable";
+      try_files $uri =404;
+    }
+
+    # The web app is a single page; every other path loads it
+    location / {
+      add_header Cache-Control "no-cache";
+      try_files $uri /index.html;
+    }
+  }
+}

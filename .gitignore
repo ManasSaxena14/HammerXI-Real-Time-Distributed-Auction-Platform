@@ -10,3 +10,4 @@ coverage/
 .dev-auth.json
 apps/api/presets/local/
 apps/web/public/presets/
+.cluster/

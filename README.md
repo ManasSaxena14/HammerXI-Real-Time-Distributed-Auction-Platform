@@ -4,7 +4,8 @@ Real-time cricket player auction platform built with TypeScript, React, NestJS, 
 
 [![CI](https://github.com/ManasSaxena14/HammerXI-Real-Time-Distributed-Cricket-Auction-Platform/actions/workflows/ci.yml/badge.svg)](https://github.com/ManasSaxena14/HammerXI-Real-Time-Distributed-Cricket-Auction-Platform/actions/workflows/ci.yml)
 
-> In active development. Accounts, organisations, auction setup, live bidding and crash recovery are in place.
+> In active development. Accounts, organisations, auction setup, live bidding, crash recovery and multi-node
+> deployment behind Nginx are in place.
 
 ## Features
 
@@ -89,6 +90,25 @@ Real-time cricket player auction platform built with TypeScript, React, NestJS, 
 - A preset supplies them in a `stats.json` beside its player list. Match data from
   [Cricsheet](https://cricsheet.org), used under its open data licence
 
+**Running several nodes**
+
+- Any number of API nodes run behind Nginx with no shared memory between them: auction state lives
+  in Redis and PostgreSQL, so any node can serve any request for any auction
+- Room broadcasts travel over a Redis stream through the Socket.IO Redis Streams adapter, so a bid
+  accepted on one node reaches viewers connected to every other
+- The live channel is WebSocket-only, which keeps each connection on one node for its life and needs
+  no sticky sessions; Nginx balances by least connections, since live sockets are long-lived
+- The hammer and the event writer run on every node; the atomic close script and the consumer group
+  make sure each lot is closed once and each event written once, so losing a node loses no work
+- Graceful shutdown: on `SIGTERM` a node fails its readiness check, waits for the load balancer,
+  closes its live connections so clients reconnect elsewhere (with random jitter to spread the
+  load), refuses new ones, finishes in-flight requests, flushes pending events, then exits. A hard
+  deadline ends the process if anything hangs
+- Every response names the node that served it (`X-Served-By`), and every log line carries it
+- Tested with two nodes in one test run (a bid crossing nodes; a node shutting down mid-lot while
+  the other closes the lot and persists every event), and in CI with three nodes behind a real
+  Nginx, one of which is stopped under load
+
 **Platform**
 
 - Rate limiting with a Redis token bucket shared by all API instances
@@ -111,6 +131,7 @@ Real-time cricket player auction platform built with TypeScript, React, NestJS, 
 | Data     | PostgreSQL with Drizzle and row-level security, Redis                          |
 | Identity | Neon Auth (Better Auth), Ed25519 JWTs                                          |
 | Quality  | TypeScript, ESLint, Prettier, Vitest                                           |
+| Scale    | Nginx, Socket.IO Redis Streams adapter                                         |
 | Delivery | GitHub Actions                                                                 |
 
 ## Getting started
@@ -176,6 +197,23 @@ npm run dev
 The web app runs at http://localhost:5173 and the API at http://127.0.0.1:4000. In development,
 emails are printed to the API log, so invitation links can be followed from there.
 
+### Run as a cluster
+
+With [Nginx](https://nginx.org) installed, this builds everything and runs three API nodes on ports
+4001 to 4003 behind Nginx on http://localhost:8080, which also serves the built web app:
+
+```bash
+npm run build
+npm run cluster
+```
+
+`npm run cluster -- --nodes 5 --port 9000` changes the shape. The script prints each node's process
+ID; stop one with `kill -TERM <pid>` during a live lot and the room carries on from another node.
+`npm run cluster:smoke` checks a running cluster: traffic reaches every node, the live channel
+upgrades through the proxy, and stopping a node fails no request. The Nginx configuration is in
+`deploy/nginx/nginx.conf.template`. Set `APP_ORIGIN` in `.env` to the Nginx address before signing
+in, so the sign-in provider accepts it.
+
 ## Configuration
 
 | Variable                                         | Required  | Default                 | Description                                                             |
@@ -196,6 +234,8 @@ emails are printed to the API log, so invitation links can be followed from ther
 | `LIVE_OPEN_MS` / `LIVE_EXTEND_MS`                | No        | `15000` / `10000`       | Lot clock, and time left after a bid                                    |
 | `LIVE_WORKER_INTERVAL_MS` / `LIVE_RETRY_IDLE_MS` | No        | `100` / `3000`          | How often the event writer polls, and the wait before retrying an event |
 | `LIVE_MAX_DELIVERIES` / `LIVE_SNAPSHOT_EVERY`    | No        | `5` / `50`              | Attempts before an event is set aside, and events between snapshots     |
+| `NODE_ID`                                        | No        | host name and PID       | Names the node in logs and the `X-Served-By` header                     |
+| `SHUTDOWN_DRAIN_MS` / `SHUTDOWN_TIMEOUT_MS`      | No        | `1000` / `15000`        | Pause for the load balancer on shutdown, and the hard limit             |
 
 The API refuses to start if the configuration is invalid or unsafe for production.
 
@@ -226,15 +266,17 @@ synthesises its own fanfare.
 
 ## Scripts
 
-| Command              | Description                              |
-| -------------------- | ---------------------------------------- |
-| `npm run dev`        | Start the web app and API with reload    |
-| `npm run dev:auth`   | Run the offline Neon Auth stand-in       |
-| `npm run build`      | Build all workspaces                     |
-| `npm start`          | Run the built API                        |
-| `npm run db:migrate` | Apply database migrations                |
-| `npm test`           | Run tests (needs PostgreSQL and Redis)   |
-| `npm run check`      | Formatting, lint, types, tests and build |
+| Command                 | Description                              |
+| ----------------------- | ---------------------------------------- |
+| `npm run dev`           | Start the web app and API with reload    |
+| `npm run dev:auth`      | Run the offline Neon Auth stand-in       |
+| `npm run build`         | Build all workspaces                     |
+| `npm start`             | Run the built API                        |
+| `npm run cluster`       | Run several API nodes behind Nginx       |
+| `npm run cluster:smoke` | Check a running cluster through Nginx    |
+| `npm run db:migrate`    | Apply database migrations                |
+| `npm test`              | Run tests (needs PostgreSQL and Redis)   |
+| `npm run check`         | Formatting, lint, types, tests and build |
 
 ## Project structure
 
@@ -244,4 +286,7 @@ apps/
   web/        React client
 packages/
   shared/     Validation schemas, roles and types used by both apps
+deploy/
+  nginx/      Load balancer configuration
+scripts/      Local cluster runner and its smoke test
 ```
