@@ -218,7 +218,10 @@ export class LiveService {
   // ledger, squads from sold players, and the sequence, the last result and any open lot from the
   // event log. An open lot returns paused and the auctioneer confirms before play resumes.
   private async ensureLoaded(orgId: string, auctionId: string): Promise<void> {
-    if (await this.store.exists(auctionId)) return;
+    if (await this.store.exists(auctionId)) {
+      await this.store.ensureActive(auctionId);
+      return;
+    }
     await this.store.withLoadLock(auctionId, async () => {
       // Events that reached the stream but not yet the log are written first, so the rebuilt
       // sequence continues from the very last event

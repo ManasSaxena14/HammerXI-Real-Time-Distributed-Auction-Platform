@@ -169,6 +169,13 @@ export class LiveStore {
     await this.ensureGroup(auctionId);
   }
 
+  // A room that was already running when the event log arrived has no consumer group yet: adopt it
+  async ensureActive(auctionId: string): Promise<void> {
+    if ((await this.redis.sismember(ACTIVE, auctionId)) === 1) return;
+    await this.ensureGroup(auctionId);
+    await this.redis.sadd(ACTIVE, auctionId);
+  }
+
   async ensureGroup(auctionId: string): Promise<void> {
     try {
       await this.stream.xgroup('CREATE', keys(auctionId).events, GROUP, '0', 'MKSTREAM');

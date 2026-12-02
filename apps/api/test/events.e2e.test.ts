@@ -221,6 +221,23 @@ describe('event log', () => {
     expect(rows.map((r) => r.type)).toEqual(['open']);
   });
 
+  it('adopts a room that was running before the event log existed', async () => {
+    const ctx = await running();
+    // Make the room look like one started by the previous version: no group, not on the active list
+    const redis = t.app.get(RedisService).client;
+    await redis.srem('live:active', ctx.auction.id);
+    await redis.del(`live:{${ctx.auction.id}}:events`);
+
+    await live.nextLot(ctx.actor, ctx.auction.id);
+    await persisted(ctx.auction.id);
+    const rows = await sql<{ type: string }>(
+      ctx.orgId,
+      'SELECT type FROM auction_events WHERE auction_id = $1',
+      [ctx.auction.id],
+    );
+    expect(rows.map((r) => r.type)).toEqual(['open']);
+  });
+
   it('saves snapshots as the log grows, and replaying from one matches replaying everything', async () => {
     const ctx = await running();
     for (let i = 0; i < 3; i++) await playLot(ctx);
