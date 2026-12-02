@@ -22,6 +22,7 @@ import { useFieldErrors } from '../../components/ui/useForm';
 import { api, ApiError } from '../../lib/api';
 import { auctionPath, useAuctionContext, usePlayers } from '../../lib/auctions';
 import { cn } from '../../lib/cn';
+import { profileTags } from '../../lib/profile';
 import { keys } from '../../lib/query';
 
 const formText = (value: FormDataEntryValue | null) =>
@@ -377,7 +378,10 @@ export function PlayersPage() {
                   <span className="min-w-0">
                     <span className="block truncate font-semibold text-chalk">{player.name}</span>
                     <span className="flex items-center gap-2 text-small text-haze">
-                      {player.setName ?? 'No set'}
+                      {[
+                        player.setName ?? 'No set',
+                        ...profileTags(player.role, player.stats).slice(0, 2),
+                      ].join(' · ')}
                       {!player.capped && <span className="tag text-pink">Uncapped</span>}
                       <RatingBadge
                         rating={player.rating}

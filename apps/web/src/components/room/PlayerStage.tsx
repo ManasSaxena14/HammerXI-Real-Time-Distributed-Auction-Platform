@@ -5,6 +5,7 @@ import { cn } from '../../lib/cn';
 import { PlayerPhoto } from '../ui/PlayerPhoto';
 import { RatingBadge } from '../ui/RatingBadge';
 import { CareerStats } from './CareerStats';
+import { ProfileTags } from './ProfileTags';
 import { prefersReducedMotion } from '../motion/motion';
 
 // The player under the hammer, as a card that swings in on its own axis when a new lot opens
@@ -76,6 +77,7 @@ export function PlayerStage({ lot, accent }: { lot: LiveLot; accent: string | nu
               </span>
             ))}
         </div>
+        <ProfileTags role={lot.role} stats={lot.stats} className="relative mt-3" />
         <div className="relative mt-6 flex flex-wrap items-center gap-x-6 gap-y-3 text-small text-haze">
           {lot.rating != null && (
             <span className="flex items-center gap-3">

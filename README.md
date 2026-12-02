@@ -83,6 +83,9 @@ Real-time cricket player auction platform built with TypeScript, React, NestJS, 
 - Statistics are counted from ball-by-ball records, super overs excluded, and shown on the live lot
   card and in the player list; ratings combine volume, average, strike rate or economy and career
   length, with small samples pulled toward the middle
+- Each player also shows a type: batting hand and bowling type as recorded in public profiles, and a
+  playing style worked out from the figures (aggressive, balanced or anchor for batters; wicket-taker,
+  economical or balanced for bowlers)
 - A preset supplies them in a `stats.json` beside its player list. Match data from
   [Cricsheet](https://cricsheet.org), used under its open data licence
 
