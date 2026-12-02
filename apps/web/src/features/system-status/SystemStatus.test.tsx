@@ -6,6 +6,7 @@ import { POLL_INTERVAL_MS, REQUEST_TIMEOUT_MS } from './useReadiness';
 
 const healthy: ReadinessReport = {
   status: 'ok',
+  node: 'api-1',
   checkedAt: '2026-01-01T00:00:00.000Z',
   dependencies: {
     postgres: { status: 'up', latencyMs: 4 },

@@ -7,6 +7,9 @@ import { AppModule } from './app.module.js';
 import type { Env } from './config/env.js';
 import { REQUEST_ID_HEADER, resolveRequestId } from './logging/request-id.js';
 
+// Which API node answered; lets a load-balanced deployment be traced and tested
+export const SERVED_BY_HEADER = 'x-served-by';
+
 export async function createApp(env: Env): Promise<NestFastifyApplication> {
   // Fastify assigns the ID, and the request logger picks up the same one
   const adapter = new FastifyAdapter({
@@ -17,6 +20,7 @@ export async function createApp(env: Env): Promise<NestFastifyApplication> {
   });
   adapter.getInstance().addHook('onRequest', (request, reply, done) => {
     void reply.header(REQUEST_ID_HEADER, request.id);
+    void reply.header(SERVED_BY_HEADER, env.NODE_ID);
     done();
   });
 

@@ -7,6 +7,7 @@ const labels: Record<DependencyName, string> = { postgres: 'PostgreSQL', redis: 
 function summarize(state: ReadinessState): string {
   if (state.kind === 'loading') return 'Checking services';
   if (state.kind === 'unreachable') return 'The server cannot be reached';
+  if (state.report.status === 'draining') return 'Moving to another server';
   return state.report.status === 'ok' ? 'All services operational' : 'Some services are down';
 }
 

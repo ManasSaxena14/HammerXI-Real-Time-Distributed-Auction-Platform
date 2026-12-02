@@ -5,6 +5,7 @@ export function loggerOptions(env: Env): Params {
   return {
     pinoHttp: {
       level: env.LOG_LEVEL,
+      base: { node: env.NODE_ID },
       redact: ['req.headers.authorization', 'req.headers.cookie', 'res.headers["set-cookie"]'],
       customLogLevel: (request, response, error) => {
         if (error || response.statusCode >= 500) return 'error';

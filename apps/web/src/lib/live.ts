@@ -105,9 +105,16 @@ export function useLiveRoom(
         .then(syncClock)
         .catch(() => undefined);
     });
-    socket.on('disconnect', () =>
-      setState((current) => ({ ...current, connection: 'reconnecting' })),
-    );
+    let handoff: ReturnType<typeof setTimeout> | undefined;
+    socket.on('disconnect', (reason) => {
+      setState((current) => ({ ...current, connection: 'reconnecting' }));
+      // A node that is shutting down closes its connections on purpose, which Socket.IO does
+      // not retry by itself. Reconnect after a random pause so a whole room does not arrive at
+      // the next node in the same instant.
+      if (reason === 'io server disconnect') {
+        handoff = setTimeout(() => socket.connect(), 100 + Math.random() * 900);
+      }
+    });
     socket.on('connect_error', (error) =>
       setState((current) => ({
         ...current,
@@ -160,6 +167,7 @@ export function useLiveRoom(
     return () => {
       window.removeEventListener('offline', goOffline);
       window.removeEventListener('online', goOnline);
+      clearTimeout(handoff);
       socket.emit('leave', { auctionId });
       socket.disconnect();
       socketRef.current = null;

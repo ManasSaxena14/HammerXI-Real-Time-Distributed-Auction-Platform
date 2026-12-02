@@ -11,6 +11,7 @@ import type { Env } from './config/env.js';
 import { DatabaseModule } from './database/database.module.js';
 import { EmailModule } from './email/email.module.js';
 import { HealthModule } from './health/health.module.js';
+import { LifecycleModule } from './lifecycle/lifecycle.module.js';
 import { LiveModule } from './live/live.module.js';
 import { loggerOptions } from './logging/logger.options.js';
 import { OrganizationsModule } from './organizations/organizations.module.js';
@@ -26,6 +27,7 @@ export class AppModule {
       module: AppModule,
       imports: [
         ConfigModule.forRoot(env),
+        LifecycleModule,
         LoggerModule.forRoot(loggerOptions(env)),
         DatabaseModule,
         RedisModule,

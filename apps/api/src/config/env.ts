@@ -1,3 +1,4 @@
+import { hostname } from 'node:os';
 import { liveTiming } from '@hammerxi/shared';
 import { z } from 'zod';
 
@@ -28,6 +29,16 @@ const envSchema = databaseEnvSchema
       .default('info'),
     DEPENDENCY_TIMEOUT_MS: z.coerce.number().int().min(100).max(30_000).default(2000),
     TRUST_PROXY: booleanFlag.default(false),
+    // Names this process in logs and response headers, so a request can be traced to the node
+    // that served it when several run behind a load balancer
+    NODE_ID: z
+      .string()
+      .regex(/^[A-Za-z0-9._-]{1,40}$/, 'must be 1-40 letters, digits or ._-')
+      .default(`${hostname().split('.')[0]!.slice(0, 30)}-${process.pid}`),
+    // On shutdown: how long to keep serving while the load balancer moves traffic away, and the
+    // hard limit after which the process exits whatever is still running
+    SHUTDOWN_DRAIN_MS: z.coerce.number().int().min(0).max(60_000).default(1000),
+    SHUTDOWN_TIMEOUT_MS: z.coerce.number().int().min(1000).max(120_000).default(15_000),
 
     APP_ORIGIN: connectionUrl(['http', 'https'])
       .transform((value) => new URL(value).origin)

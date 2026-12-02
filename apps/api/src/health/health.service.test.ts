@@ -2,6 +2,7 @@ import { Logger } from '@nestjs/common';
 import { readinessReportSchema } from '@hammerxi/shared';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { loadEnv } from '../config/env.js';
+import type { Lifecycle } from '../lifecycle/lifecycle.service.js';
 import { HealthService, type HealthIndicators } from './health.service.js';
 
 const env = loadEnv({
@@ -42,6 +43,18 @@ describe('HealthService', () => {
     expect(report.dependencies.postgres.status).toBe('down');
     expect(report.dependencies.postgres.latencyMs).toBeGreaterThanOrEqual(90);
     expect(report.dependencies.postgres.latencyMs).toBeLessThan(1000);
+  });
+
+  it('reports a draining node as not ready even when its dependencies are up', async () => {
+    const draining = { isDraining: true } as Lifecycle;
+    const report = await new HealthService(
+      { postgres: up, redis: up },
+      env,
+      draining,
+    ).checkReadiness();
+
+    expect(report.status).toBe('draining');
+    expect(report.dependencies.redis.status).toBe('up');
   });
 
   it('keeps failure details out of the report', async () => {

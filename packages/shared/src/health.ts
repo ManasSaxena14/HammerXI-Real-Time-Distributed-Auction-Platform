@@ -8,13 +8,16 @@ export const dependencyHealthSchema = z.object({
 });
 
 export const readinessReportSchema = z.object({
-  status: z.enum(['ok', 'unavailable']),
+  // draining: the node is shutting down and should get no new traffic
+  status: z.enum(['ok', 'unavailable', 'draining']),
+  node: z.string(),
   checkedAt: z.iso.datetime(),
   dependencies: z.record(z.enum(dependencyNames), dependencyHealthSchema),
 });
 
 export const livenessReportSchema = z.object({
   status: z.literal('ok'),
+  node: z.string(),
   uptimeSeconds: z.number().int().nonnegative(),
 });
 

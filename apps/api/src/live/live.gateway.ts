@@ -5,6 +5,7 @@ import {
   type OnApplicationBootstrap,
   type OnApplicationShutdown,
 } from '@nestjs/common';
+import { createAdapter } from '@socket.io/redis-streams-adapter';
 import { HttpAdapterHost } from '@nestjs/core';
 import {
   type BidAck,
@@ -22,6 +23,8 @@ import { NeonTokenVerifier } from '../auth/neon-token.verifier.js';
 import { ENV } from '../config/config.module.js';
 import type { Env } from '../config/env.js';
 import { DatabaseService } from '../database/database.service.js';
+import { Lifecycle } from '../lifecycle/lifecycle.service.js';
+import { RedisService } from '../redis/redis.service.js';
 import { auctions, franchises, memberships } from '../database/schema.js';
 import { UserSyncService } from '../users/user-sync.service.js';
 import { LiveHub, roomOf } from './live-hub.js';
@@ -54,10 +57,16 @@ const replyWith = (ack: unknown) =>
 // The live channel. Commands from the auctioneer arrive over HTTP; bids arrive here, because a
 // bid is latency-sensitive and the socket is already open. The handshake carries the same Neon
 // Auth token as HTTP requests, and joining a room re-checks membership in the database.
+//
+// Several API nodes can run side by side. Room broadcasts go through a Redis stream that every
+// node reads, so a bid accepted on one node reaches viewers connected to any other. Only the
+// WebSocket transport is offered, which keeps each connection on one node for its whole life and
+// so needs no sticky sessions at the load balancer.
 @Injectable()
 export class LiveGateway implements OnApplicationBootstrap, OnApplicationShutdown {
   private readonly logger = new Logger(LiveGateway.name);
   private io: Server | null = null;
+  private bus: ReturnType<RedisService['connection']> | null = null;
 
   constructor(
     private readonly adapterHost: HttpAdapterHost,
@@ -67,22 +76,34 @@ export class LiveGateway implements OnApplicationBootstrap, OnApplicationShutdow
     private readonly database: DatabaseService,
     private readonly live: LiveService,
     private readonly store: LiveStore,
+    private readonly redis: RedisService,
+    private readonly lifecycle: Lifecycle,
     @Inject(ENV) private readonly env: Env,
   ) {}
 
   onApplicationBootstrap(): void {
     const httpServer = this.adapterHost.httpAdapter.getHttpServer() as HttpServer;
+    this.bus = this.redis.connection('live-bus');
     const io = new Server(httpServer, {
+      adapter: createAdapter(this.bus, {
+        // The stream name gets the key prefix from the client; channel names do not, so they
+        // carry it explicitly and separate deployments sharing one Redis stay apart
+        streamName: 'live:bus',
+        channelPrefix: `${this.env.REDIS_KEY_PREFIX}live:bus`,
+        maxLen: 5000,
+        blockTimeInMs: 1000,
+      }),
       path: LIVE_SOCKET_PATH,
       serveClient: false,
       transports: ['websocket'],
       pingInterval: 10_000,
       pingTimeout: 8_000,
       maxHttpBufferSize: 16 * 1024,
-      // Browsers always send Origin on a WebSocket handshake; refuse other sites outright
+      // Browsers always send Origin on a WebSocket handshake; refuse other sites outright, and
+      // refuse everyone once this node is draining so the client retries against another
       allowRequest: (request, callback) => {
         const origin = request.headers.origin;
-        callback(null, !origin || origin === this.env.APP_ORIGIN);
+        callback(null, !this.lifecycle.isDraining && (!origin || origin === this.env.APP_ORIGIN));
       },
     });
 
@@ -120,10 +141,19 @@ export class LiveGateway implements OnApplicationBootstrap, OnApplicationShutdow
 
     this.io = io;
     this.hub.attach(io);
+    // Clients reconnect on their own after a server-side disconnect, with jitter so a node's
+    // whole audience does not land on the next one in the same instant
+    this.lifecycle.onDrain(() => {
+      const count = io.of('/').sockets.size;
+      io.local.emit('live:moving');
+      io.local.disconnectSockets(true);
+      if (count > 0) this.logger.log(`Handed off ${count} live connections`);
+    });
   }
 
   async onApplicationShutdown(): Promise<void> {
     await this.io?.close();
+    await this.bus?.quit().catch(() => undefined);
   }
 
   private async join(socket: LiveSocket, payload: unknown): Promise<JoinAck> {
