@@ -36,6 +36,15 @@ export interface BowlingStats {
   dotPct: number;
 }
 
+// What kind of player this is, for the room: handedness and bowling type are as recorded in public
+// profiles; the two styles are worked out from the career figures
+export interface PlayerProfile {
+  hand?: 'left' | 'right';
+  bowlingType?: string;
+  battingStyle?: 'aggressive' | 'balanced' | 'anchor';
+  bowlingApproach?: 'wicket-taker' | 'economical' | 'balanced';
+}
+
 // Career figures in the league, counted from the ball-by-ball record (super overs excluded)
 export interface PlayerStats {
   matches: number;
@@ -44,6 +53,7 @@ export interface PlayerStats {
   stumpings: number;
   bat?: BattingStats;
   bowl?: BowlingStats;
+  profile?: PlayerProfile;
 }
 
 export const playerRoles = ['batter', 'wicket_keeper', 'all_rounder', 'bowler'] as const;
