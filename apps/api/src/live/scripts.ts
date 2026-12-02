@@ -105,11 +105,11 @@ if s[4] ~= '' and ARGV[3] ~= 'unsold' then
   redis.call('HINCRBY', KEYS[2], 'p:' .. team, -price)
   redis.call('HINCRBY', KEYS[2], 's:' .. team, 1)
   if s[7] == '1' then redis.call('HINCRBY', KEYS[2], 'o:' .. team, 1) end
-  result = { type = 'sold', playerId = s[2], name = lot.name, franchiseId = team, price = price,
-    seq = seq }
+  result = { type = 'sold', playerId = s[2], name = lot.name, imageUrl = lot.imageUrl,
+    franchiseId = team, price = price, seq = seq }
 else
-  result = { type = 'unsold', playerId = s[2], name = lot.name, franchiseId = cjson.null,
-    price = cjson.null, seq = seq }
+  result = { type = 'unsold', playerId = s[2], name = lot.name, imageUrl = lot.imageUrl,
+    franchiseId = cjson.null, price = cjson.null, seq = seq }
 end
 
 local encoded = cjson.encode(result)

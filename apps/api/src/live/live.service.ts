@@ -97,6 +97,7 @@ export class LiveService {
         overseas: player.overseas,
         capped: player.capped,
         setName: player.setName,
+        imageUrl: player.imageUrl,
         basePrice: player.basePrice,
       },
       this.env.LIVE_OPEN_MS,

@@ -17,6 +17,7 @@ export interface LiveLot {
   overseas: boolean;
   capped: boolean;
   setName: string | null;
+  imageUrl: string | null;
   basePrice: number;
   price: number;
   leaderId: string | null;
@@ -35,6 +36,7 @@ export interface LiveResult {
   type: 'sold' | 'unsold';
   playerId: string;
   name: string;
+  imageUrl?: string | null;
   franchiseId: string | null;
   price: number | null;
   seq: number;

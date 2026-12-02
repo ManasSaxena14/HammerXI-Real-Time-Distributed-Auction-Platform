@@ -407,6 +407,7 @@ export class AuctionsService {
           capped: input.capped,
           basePrice: input.basePrice,
           setName: input.setName ?? null,
+          imageUrl: input.imageUrl ?? null,
         })
         .returning();
       if (!row) throw new Error('Insert returned no row');
@@ -711,6 +712,7 @@ export class AuctionsService {
       capped: row.input.capped,
       basePrice: row.input.basePrice,
       setName: row.input.setName ?? null,
+      imageUrl: row.input.imageUrl ?? null,
     };
   }
 
@@ -854,6 +856,7 @@ export class AuctionsService {
       capped: row.capped,
       basePrice: row.basePrice,
       setName: row.setName,
+      imageUrl: row.imageUrl,
       status: row.status,
     };
   }

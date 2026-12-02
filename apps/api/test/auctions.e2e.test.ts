@@ -204,6 +204,27 @@ describe('auction setup', () => {
     expect(page.players[1]).toMatchObject({ overseas: true, basePrice: 1 * CRORE });
   });
 
+  it('stores a photo per player and updates it on re-import', async () => {
+    const { browser, orgId } = await league();
+    const auction = await createAuction(browser, orgId, { name: 'Photos' });
+    const url = `/api/orgs/${orgId}/auctions/${auction.id}/players/import`;
+    const header = 'Name,Role,Country,Capped,Base Price,Image';
+    await browser.post(url, {
+      csv: `${header}\nAsha Rao,WK,India,yes,2 Cr,https://img.example.test/asha.png\nKiran Das,BOWL,India,no,30 L,`,
+    });
+    const second = await browser.post(url, {
+      csv: `${header}\nAsha Rao,WK,India,yes,2 Cr,https://img.example.test/asha-new.png\nKiran Das,BOWL,India,no,30 L,`,
+    });
+    expect(second.json<ImportResult>()).toMatchObject({ created: 0, updated: 1, unchanged: 1 });
+    const page = (
+      await browser.get(`/api/orgs/${orgId}/auctions/${auction.id}/players`)
+    ).json<PlayerPage>();
+    expect(page.players.map((p) => p.imageUrl)).toEqual([
+      'https://img.example.test/asha-new.png',
+      null,
+    ]);
+  });
+
   it('keeps lots unique when imports race', async () => {
     const { browser, orgId } = await league();
     const auction = await createAuction(browser, orgId, { name: 'Race' });

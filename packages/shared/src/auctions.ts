@@ -133,6 +133,16 @@ const logoUrl = z
   .max(300)
   .regex(/^(\/presets\/[a-z0-9-]+\/[A-Za-z0-9._-]+|https:\/\/\S+)$/, 'Use an https image URL');
 
+// Photos are either files shipped with the web app or https URLs, like logos
+export const playerImageSchema = z
+  .string()
+  .trim()
+  .max(300)
+  .regex(
+    /^(\/presets\/[a-z0-9-]+\/(players\/)?[A-Za-z0-9._-]+|https:\/\/\S+)$/,
+    'Use an https image URL',
+  );
+
 export const franchiseInputSchema = z.object({
   name: z.string().trim().min(2, 'Use at least 2 characters').max(60, 'Use at most 60 characters'),
   code: z
@@ -156,6 +166,7 @@ export const playerInputSchema = z.object({
   basePrice: rupees(100 * CRORE, 'the base price'),
   setName: z.string().trim().max(40).nullable().optional(),
   overseas: z.boolean().optional(),
+  imageUrl: playerImageSchema.nullable().optional(),
 });
 export const updatePlayerRequestSchema = playerInputSchema.partial();
 
@@ -220,6 +231,7 @@ export interface PlayerSummary {
   capped: boolean;
   basePrice: number;
   setName: string | null;
+  imageUrl: string | null;
   status: PlayerStatus;
 }
 

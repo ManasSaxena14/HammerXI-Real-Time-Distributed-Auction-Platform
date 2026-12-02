@@ -59,4 +59,39 @@ describe('parsePlayers', () => {
       'Missing a "role" column',
     );
   });
+
+  it('reads photos from https URLs and resolves bare file names against a base', () => {
+    const csv =
+      'Name,Role,Country,Base Price,Image\nAsha Rao,WK,India,2 Cr,https://img.example.test/a.png\nKiran Das,BOWL,India,30 L,kiran.jpg\nPlain,BAT,India,30 L,';
+    const withBase = parsePlayers(csv, 'India', '/presets/demo/players/');
+    expect(withBase.errors).toEqual([]);
+    expect(withBase.rows.map((r) => r.input.imageUrl)).toEqual([
+      'https://img.example.test/a.png',
+      '/presets/demo/players/kiran.jpg',
+      null,
+    ]);
+
+    // Without a base, a bare file name is refused rather than guessed
+    const without = parsePlayers(csv, 'India');
+    expect(without.errors).toEqual([
+      { row: 3, message: 'Unusable image "kiran.jpg"; use an https URL' },
+    ]);
+    expect(without.rows).toHaveLength(2);
+  });
+
+  it('refuses script and plain-http image addresses', () => {
+    const csv =
+      'Name,Role,Country,Base Price,Image\nA One,BAT,India,30 L,javascript:alert(1)\nB Two,BAT,India,30 L,http://insecure.example.test/b.png';
+    const { rows, errors } = parsePlayers(csv, 'India', '/presets/demo/players/');
+    expect(rows).toHaveLength(0);
+    expect(errors.map((e) => e.row)).toEqual([2, 3]);
+  });
+
+  it('does not count an unknown country as overseas', () => {
+    const { rows } = parsePlayers(
+      'Name,Role,Country,Base Price\nSome Player,BAT,Unknown,30 L\nOther One,BAT,England,30 L',
+      'India',
+    );
+    expect(rows.map((r) => r.input.overseas)).toEqual([false, true]);
+  });
 });

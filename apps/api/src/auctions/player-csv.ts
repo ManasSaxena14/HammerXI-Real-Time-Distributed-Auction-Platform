@@ -1,4 +1,10 @@
-import { CRORE, LAKH, playerInputSchema, type PlayerRole } from '@hammerxi/shared';
+import {
+  CRORE,
+  LAKH,
+  playerImageSchema,
+  playerInputSchema,
+  type PlayerRole,
+} from '@hammerxi/shared';
 import type { z } from 'zod';
 
 export const MAX_IMPORT_ROWS = 2_000;
@@ -119,11 +125,20 @@ const columnAliases: Record<string, string> = {
   overseas: 'overseas',
   ref: 'ref',
   id: 'ref',
+  image: 'imageUrl',
+  image_url: 'imageUrl',
+  photo: 'imageUrl',
+  headshot: 'imageUrl',
 };
 
 // Turns a players file into validated rows. Problems are reported per row instead of failing the
 // whole file, so an organiser can fix the few bad lines and import again.
-export function parsePlayers(csv: string, homeCountry: string): ParsedPlayers {
+export function parsePlayers(
+  csv: string,
+  homeCountry: string,
+  // Where a bare file name in the Image column lives; without it only full URLs are accepted
+  imageBase?: string,
+): ParsedPlayers {
   const [header, ...lines] = parseCsv(csv.replace(/^\uFEFF/, ''));
   if (!header) return { rows: [], errors: [{ row: 1, message: 'The file has no header row' }] };
 
@@ -155,8 +170,19 @@ export function parsePlayers(csv: string, homeCountry: string): ParsedPlayers {
     const basePrice = parsePrice(record.basePrice ?? '');
     const capped = parseFlag(record.capped);
     const country = record.country ?? '';
+    // A country that is not known is never counted as overseas, so it cannot wrongly use up a place
     const overseas =
-      parseFlag(record.overseas) ?? country.toLowerCase() !== homeCountry.toLowerCase();
+      parseFlag(record.overseas) ??
+      (country.toLowerCase() !== homeCountry.toLowerCase() && country.toLowerCase() !== 'unknown');
+    const rawImage = record.imageUrl ?? '';
+    const imageUrl =
+      imageBase && rawImage && /^[A-Za-z0-9._-]+$/.test(rawImage)
+        ? `${imageBase}${rawImage}`
+        : rawImage;
+    if (imageUrl && !playerImageSchema.safeParse(imageUrl).success) {
+      errors.push({ row: rowNumber, message: `Unusable image "${rawImage}"; use an https URL` });
+      return;
+    }
 
     const result = playerInputSchema.safeParse({
       name: record.name,
@@ -166,6 +192,7 @@ export function parsePlayers(csv: string, homeCountry: string): ParsedPlayers {
       basePrice,
       setName: record.setName || null,
       overseas,
+      imageUrl: imageUrl || null,
     });
     if (!result.success) {
       const issue = result.error.issues[0];

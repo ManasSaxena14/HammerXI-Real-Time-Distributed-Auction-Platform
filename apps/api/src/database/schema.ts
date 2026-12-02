@@ -151,6 +151,7 @@ export const players = pgTable('players', {
   capped: boolean('capped').notNull(),
   basePrice: bigint('base_price', { mode: 'number' }).notNull(),
   setName: text('set_name'),
+  imageUrl: text('image_url'),
   status: text('status', { enum: ['available', 'sold', 'unsold'] })
     .notNull()
     .default('available'),

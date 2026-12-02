@@ -1,5 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { basename, extname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
   type AuctionPreset,
@@ -33,6 +34,34 @@ const presetFileSchema = z.object({
     .min(2)
     .max(20),
 });
+
+// Photos dropped into the web app's public folder are picked up by name: <player-name>.jpg or
+// <player-ref>.png, for example virat-kohli.jpg. The folder is git-ignored with the rest of a
+// private preset.
+const PHOTO_ROOT = fileURLToPath(new URL('../../../web/public/presets/', import.meta.url));
+const PHOTO_TYPES = new Set(['.jpg', '.jpeg', '.png', '.webp', '.avif']);
+
+const nameSlug = (value: string) =>
+  value
+    .normalize('NFKD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-|-$/g, '');
+
+function photosFor(id: string): Map<string, string> {
+  const files = new Map<string, string>();
+  try {
+    for (const file of readdirSync(`${PHOTO_ROOT}${id}/players/`)) {
+      if (PHOTO_TYPES.has(extname(file).toLowerCase())) {
+        files.set(basename(file, extname(file)).toLowerCase(), file);
+      }
+    }
+  } catch {
+    // No photo folder for this preset
+  }
+  return files;
+}
 
 export interface LoadedPreset extends AuctionPreset {
   rules: AuctionRules;
@@ -85,9 +114,16 @@ export class PresetsService {
     const { rows, errors } = parsePlayers(
       readFileSync(`${dir}players.csv`, 'utf8'),
       file.rules.homeCountry,
+      `/presets/${id}/players/`,
     );
     if (errors.length > 0) {
       throw new Error(`players.csv row ${errors[0]?.row}: ${errors[0]?.message}`);
+    }
+    const photos = photosFor(id);
+    for (const row of rows) {
+      if (row.input.imageUrl) continue;
+      const found = photos.get(row.ref) ?? photos.get(nameSlug(row.input.name));
+      if (found) row.input.imageUrl = `/presets/${id}/players/${found}`;
     }
     return {
       id,
