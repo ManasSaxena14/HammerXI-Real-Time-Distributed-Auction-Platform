@@ -5,6 +5,8 @@ import { fileURLToPath } from 'node:url';
 import {
   type AuctionPreset,
   auctionRulesSchema,
+  type PresetCatalogue,
+  type UpcomingAuction,
   franchiseInputSchema,
   type AuctionRules,
 } from '@hammerxi/shared';
@@ -18,9 +20,27 @@ const ROOTS = [
   fileURLToPath(new URL('../../presets/local/', import.meta.url)),
 ];
 
+const upcomingSchema = z.array(
+  z.object({
+    id: z.string().regex(/^[a-z0-9-]{1,40}$/),
+    name: z.string().min(2).max(60),
+    sport: z.string().min(2).max(30),
+    tagline: z.string().min(2).max(120),
+    accent: z.string().regex(/^#[0-9a-fA-F]{6}$/),
+  }),
+);
+
 const presetFileSchema = z.object({
   name: z.string().min(2).max(80),
   description: z.string().max(300),
+  featured: z
+    .object({
+      sport: z.string().min(2).max(30),
+      tagline: z.string().min(2).max(120),
+      accent: z.string().regex(/^#[0-9a-fA-F]{6}$/),
+      order: z.number().int().min(0).max(1000).optional(),
+    })
+    .optional(),
   rules: auctionRulesSchema,
   franchises: z
     .array(
@@ -76,14 +96,36 @@ export class PresetsService {
 
   list(): AuctionPreset[] {
     return [...this.load().values()].map(
-      ({ id, name, description, franchiseCount, playerCount }) => ({
+      ({ id, name, description, franchiseCount, playerCount, featured, crests }) => ({
         id,
         name,
         description,
         franchiseCount,
         playerCount,
+        crests,
+        ...(featured ? { featured } : {}),
       }),
     );
+  }
+
+  // Featured presets come first, then the rest; announced leagues follow separately
+  catalogue(): PresetCatalogue {
+    const rank = (preset: AuctionPreset) =>
+      preset.featured ? (preset.featured.order ?? 500) : 10_000;
+    const presets = this.list().sort((a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name));
+    const upcoming: UpcomingAuction[] = [];
+    for (const root of ROOTS) {
+      try {
+        upcoming.push(
+          ...upcomingSchema.parse(JSON.parse(readFileSync(`${root}upcoming.json`, 'utf8'))),
+        );
+      } catch (error) {
+        if ((error as { code?: string }).code !== 'ENOENT') {
+          this.logger.warn(`Ignoring ${root}upcoming.json: ${(error as Error).message}`);
+        }
+      }
+    }
+    return { presets, upcoming };
   }
 
   get(id: string): LoadedPreset | undefined {
@@ -125,6 +167,10 @@ export class PresetsService {
       const found = photos.get(row.ref) ?? photos.get(nameSlug(row.input.name));
       if (found) row.input.imageUrl = `/presets/${id}/players/${found}`;
     }
+    const franchises = file.franchises.map(({ logo, ...franchise }) => ({
+      ...franchise,
+      logoUrl: logo ? `/presets/${id}/${logo}` : null,
+    }));
     return {
       id,
       name: file.name,
@@ -132,9 +178,14 @@ export class PresetsService {
       rules: file.rules,
       franchiseCount: file.franchises.length,
       playerCount: rows.length,
-      franchises: file.franchises.map(({ logo, ...franchise }) => ({
-        ...franchise,
-        logoUrl: logo ? `/presets/${id}/${logo}` : null,
+      ...(file.featured ? { featured: file.featured } : {}),
+      franchises,
+      crests: franchises.slice(0, 6).map((team) => ({
+        code: team.code,
+        name: team.name,
+        primaryColor: team.primaryColor,
+        secondaryColor: team.secondaryColor,
+        logoUrl: team.logoUrl,
       })),
       players: rows,
     };

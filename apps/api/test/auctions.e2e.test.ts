@@ -115,6 +115,32 @@ describe('auction setup', () => {
     expect(missing.statusCode).toBe(404);
   });
 
+  it('serves the preset catalogue to any signed-in user, featured presets first', async () => {
+    const { browser } = await signUp(t);
+    const response = await browser.get('/api/auction-presets');
+    expect(response.statusCode).toBe(200);
+    const { presets, upcoming } = response.json<{
+      presets: {
+        id: string;
+        featured?: { sport: string; accent: string };
+        crests: { code: string }[];
+      }[];
+      upcoming: { id: string }[];
+    }>();
+    const sample = presets.find((preset) => preset.id === 'sample-league');
+    expect(sample?.featured).toMatchObject({ sport: 'Cricket', accent: '#d4ff3a' });
+    expect(sample?.crests).toHaveLength(6);
+    // Anything featured is listed ahead of anything that is not, in the order the presets ask for
+    const flags = presets.map((preset) => Boolean(preset.featured));
+    expect(flags).toEqual([...flags].sort((a, b) => Number(b) - Number(a)));
+    expect(Array.isArray(upcoming)).toBe(true);
+
+    const anonymous = await new (browser.constructor as typeof Browser)(t.app).get(
+      '/api/auction-presets',
+    );
+    expect(anonymous.statusCode).toBe(401);
+  });
+
   it('rejects a write based on a stale version', async () => {
     const { browser, orgId } = await league();
     const auction = await createAuction(browser, orgId, { name: 'Versioned' });

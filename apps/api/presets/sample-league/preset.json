@@ -1,6 +1,12 @@
 {
   "name": "Sample league",
   "description": "Eight city franchises and a 168-player pool with made-up names, for trying out an auction end to end.",
+  "featured": {
+    "sport": "Cricket",
+    "tagline": "Eight city teams and 168 players. Try a full auction end to end.",
+    "accent": "#d4ff3a",
+    "order": 50
+  },
   "rules": {
     "purse": 1000000000,
     "squadMin": 16,
@@ -8,10 +14,22 @@
     "overseasMax": 6,
     "homeCountry": "India",
     "increments": [
-      { "upTo": 10000000, "step": 500000 },
-      { "upTo": 20000000, "step": 1000000 },
-      { "upTo": 50000000, "step": 2000000 },
-      { "upTo": null, "step": 2500000 }
+      {
+        "upTo": 10000000,
+        "step": 500000
+      },
+      {
+        "upTo": 20000000,
+        "step": 1000000
+      },
+      {
+        "upTo": 50000000,
+        "step": 2000000
+      },
+      {
+        "upTo": null,
+        "step": 2500000
+      }
     ]
   },
   "franchises": [

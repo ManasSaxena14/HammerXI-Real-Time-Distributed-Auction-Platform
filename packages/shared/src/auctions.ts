@@ -247,12 +247,46 @@ export interface ImportResult {
   errors: { row: number; message: string }[];
 }
 
+export interface PresetCrest {
+  code: string;
+  name: string;
+  primaryColor: string;
+  secondaryColor: string;
+  logoUrl: string | null;
+}
+
+// Set on presets that are promoted on the home page
+export interface PresetFeature {
+  sport: string;
+  tagline: string;
+  accent: string;
+  // Lower numbers come first on the home page
+  order?: number;
+}
+
 export interface AuctionPreset {
   id: string;
   name: string;
   description: string;
   franchiseCount: number;
   playerCount: number;
+  featured?: PresetFeature;
+  // The first few teams, for showing a row of crests on a card
+  crests: PresetCrest[];
+}
+
+// A league that is announced but not available yet
+export interface UpcomingAuction {
+  id: string;
+  name: string;
+  sport: string;
+  tagline: string;
+  accent: string;
+}
+
+export interface PresetCatalogue {
+  presets: AuctionPreset[];
+  upcoming: UpcomingAuction[];
 }
 
 // ₹2 Cr, ₹75 L, ₹1.25 Cr
