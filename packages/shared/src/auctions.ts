@@ -51,6 +51,18 @@ export interface PlayerProfile {
   bowlingApproach?: 'wicket-taker' | 'economical' | 'balanced';
 }
 
+// A kabaddi career in the league: points won raiding and tackling, and the milestone matches
+export interface KabaddiStats {
+  totalPoints: number;
+  raidPoints: number;
+  tacklePoints: number;
+  super10s: number;
+  high5s: number;
+  superTackles: number;
+  // Where on the mat a defender plays, when known: left corner, right cover and so on
+  position?: string;
+}
+
 // A manager's record: the clubs and national teams they coached, and when
 export interface CoachingRecord {
   teams: string[];
@@ -85,21 +97,31 @@ export interface PlayerStats {
   bowl?: BowlingStats;
   profile?: PlayerProfile;
   football?: FootballStats;
+  kabaddi?: KabaddiStats;
 }
 
 // The sports an auction can be run for. Each has its own positions; the auction engine, purses,
 // rules and formats are the same for all of them.
-export const sports = ['cricket', 'football'] as const;
+export const sports = ['cricket', 'football', 'kabaddi'] as const;
 export type Sport = (typeof sports)[number];
 
-export const sportLabels: Record<Sport, string> = { cricket: 'Cricket', football: 'Football' };
+export const sportLabels: Record<Sport, string> = {
+  cricket: 'Cricket',
+  football: 'Football',
+  kabaddi: 'Kabaddi',
+};
 
 export const rolesBySport = {
   cricket: ['batter', 'wicket_keeper', 'all_rounder', 'bowler'],
   football: ['goalkeeper', 'defender', 'midfielder', 'forward', 'coach'],
+  kabaddi: ['raider', 'kabaddi_defender', 'kabaddi_all_rounder'],
 } as const satisfies Record<Sport, readonly string[]>;
 
-export const playerRoles = [...rolesBySport.cricket, ...rolesBySport.football] as const;
+export const playerRoles = [
+  ...rolesBySport.cricket,
+  ...rolesBySport.football,
+  ...rolesBySport.kabaddi,
+] as const;
 export type PlayerRole = (typeof playerRoles)[number];
 
 export const playerRoleLabels: Record<PlayerRole, string> = {
@@ -112,10 +134,13 @@ export const playerRoleLabels: Record<PlayerRole, string> = {
   midfielder: 'Midfielder',
   forward: 'Forward',
   coach: 'Head coach',
+  raider: 'Raider',
+  kabaddi_defender: 'Defender',
+  kabaddi_all_rounder: 'All-rounder',
 };
 
 export const sportOfRole = (role: PlayerRole): Sport =>
-  (rolesBySport.football as readonly string[]).includes(role) ? 'football' : 'cricket';
+  sports.find((sport) => (rolesBySport[sport] as readonly string[]).includes(role)) ?? 'cricket';
 
 // Money is kept in whole units of the auction's currency
 export const currencies = ['INR', 'EUR', 'GBP', 'USD'] as const;

@@ -3,8 +3,19 @@ import type { PlayerSummary } from './auctions.js';
 
 // Football formations, written from the back line forward. Each slot carries the position it is
 // drawn as and the kind of player that fits it, which is what auto-fill uses.
-type SlotGroup = 'goalkeeper' | 'defender' | 'midfielder' | 'forward';
+type SlotGroup =
+  | 'goalkeeper'
+  | 'defender'
+  | 'midfielder'
+  | 'forward'
+  | 'raider'
+  | 'kabaddi_defender'
+  | 'kabaddi_all_rounder';
 const slot = (label: string): { label: string; group: SlotGroup } => {
+  // Kabaddi: corners and covers defend, raiders attack, all-rounders do both
+  if (['LC', 'RC', 'LCV', 'RCV', 'CV'].includes(label)) return { label, group: 'kabaddi_defender' };
+  if (label === 'RD') return { label, group: 'raider' };
+  if (label === 'AR') return { label, group: 'kabaddi_all_rounder' };
   if (label === 'GK') return { label, group: 'goalkeeper' };
   if (['CB', 'LB', 'RB', 'LWB', 'RWB'].includes(label)) return { label, group: 'defender' };
   if (['ST', 'LW', 'RW', 'SS'].includes(label)) return { label, group: 'forward' };
@@ -44,10 +55,42 @@ const lines = {
     ['ST', 'ST'],
   ],
   '5-4-1': [['LWB', 'CB', 'CB', 'CB', 'RWB'], ['LM', 'CM', 'CM', 'RM'], ['ST']],
+  // Kabaddi sides of seven, named defenders-all-rounders-raiders
+  'K 4-1-2': [['LC', 'LCV', 'RCV', 'RC'], ['AR'], ['RD', 'RD']],
+  'K 4-0-3': [
+    ['LC', 'LCV', 'RCV', 'RC'],
+    ['RD', 'RD', 'RD'],
+  ],
+  'K 3-2-2': [
+    ['LC', 'CV', 'RC'],
+    ['AR', 'AR'],
+    ['RD', 'RD'],
+  ],
+  'K 3-1-3': [['LC', 'CV', 'RC'], ['AR'], ['RD', 'RD', 'RD']],
+  'K 4-2-1': [['LC', 'LCV', 'RCV', 'RC'], ['AR', 'AR'], ['RD']],
 } as const;
 
 export const formationIds = Object.keys(lines) as (keyof typeof lines)[];
 export type FormationId = keyof typeof lines;
+
+// Which sport a formation is for: kabaddi ones start with K
+export const formationSport = (id: FormationId): 'football' | 'kabaddi' =>
+  id.startsWith('K ') ? 'kabaddi' : 'football';
+export const formationsFor = (sport: 'football' | 'kabaddi') =>
+  formationIds.filter((id) => formationSport(id) === sport);
+
+// How a formation is read out: "4-3-3", or "4 defenders, 1 all-rounder, 2 raiders"
+export function formationLabel(id: FormationId): string {
+  if (formationSport(id) === 'football') return id;
+  const [d, a, r] = id.slice(2).split('-').map(Number);
+  const part = (n: number, one: string, many: string) =>
+    n ? [`${n} ${n === 1 ? one : many}`] : [];
+  return [
+    ...part(d!, 'defender', 'defenders'),
+    ...part(a!, 'all-rounder', 'all-rounders'),
+    ...part(r!, 'raider', 'raiders'),
+  ].join(', ');
+}
 
 export interface FormationSlot {
   key: string;
@@ -61,9 +104,14 @@ export interface FormationSlot {
 // The eleven slots of a formation, goalkeeper first
 export function formationSlots(id: FormationId): FormationSlot[] {
   const rows = lines[id];
-  const slots: FormationSlot[] = [{ key: 'gk', ...slot('GK'), x: 50, y: 90 }];
+  // A kabaddi side has no goalkeeper: its seven stand in rows from the back line to the raiders
+  const slots: FormationSlot[] =
+    formationSport(id) === 'kabaddi' ? [] : [{ key: 'gk', ...slot('GK'), x: 50, y: 90 }];
   rows.forEach((row, r) => {
-    const y = 72 - (r * 56) / Math.max(1, rows.length - 1);
+    const y =
+      formationSport(id) === 'kabaddi'
+        ? 82 - (r * 64) / Math.max(1, rows.length - 1)
+        : 72 - (r * 56) / Math.max(1, rows.length - 1);
     row.forEach((label, i) => {
       slots.push({ key: `${r}-${i}`, ...slot(label), x: ((i + 1) * 100) / (row.length + 1), y });
     });

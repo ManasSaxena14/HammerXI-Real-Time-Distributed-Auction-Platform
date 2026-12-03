@@ -11,6 +11,7 @@ import {
   LAKH,
   nextBid,
 } from './auctions.js';
+import { formationLabel, formationSlots, formationSport, formationsFor } from './teamsheets.js';
 
 describe('nextBid', () => {
   const bands = defaultAuctionRules.increments;
@@ -116,5 +117,18 @@ describe('sports', () => {
     expect(sportOfRole('wicket_keeper')).toBe('cricket');
     const all = [...rolesBySport.cricket, ...rolesBySport.football];
     expect(new Set(all).size).toBe(all.length);
+  });
+});
+
+describe('kabaddi line-ups', () => {
+  it('puts seven on the mat with no goalkeeper, and reads out its shape', () => {
+    const slots = formationSlots('K 4-1-2');
+    expect(slots).toHaveLength(7);
+    expect(slots.some((slot) => slot.key === 'gk')).toBe(false);
+    expect(slots.filter((slot) => slot.group === 'kabaddi_defender')).toHaveLength(4);
+    expect(formationLabel('K 4-1-2')).toBe('4 defenders, 1 all-rounder, 2 raiders');
+    expect(formationLabel('K 4-0-3')).toBe('4 defenders, 3 raiders');
+    expect(formationsFor('kabaddi').every((id) => formationSport(id) === 'kabaddi')).toBe(true);
+    expect(formationSlots('4-3-3')).toHaveLength(11);
   });
 });
