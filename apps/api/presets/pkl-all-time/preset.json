@@ -1,0 +1,122 @@
+{
+  "name": "Pro Kabaddi all-time",
+  "description": "The eight Pro Kabaddi League champions bid for the 100 best players in the league's history, rated within their role from official career records.",
+  "logoUrl": "https://upload.wikimedia.org/wikipedia/en/0/07/Pro_Kabaddi_League.svg",
+  "sport": "kabaddi",
+  "featured": {
+    "sport": "Kabaddi",
+    "tagline": "100 of the league's greatest. Eight champion teams. Seven on the mat.",
+    "accent": "#ff8a3d",
+    "order": 3
+  },
+  "rules": {
+    "purse": 50000000,
+    "squadMin": 10,
+    "squadMax": 14,
+    "overseasMax": 3,
+    "homeCountry": "India",
+    "format": "open",
+    "currency": "INR",
+    "increments": [
+      {
+        "upTo": 5000000,
+        "step": 200000
+      },
+      {
+        "upTo": 10000000,
+        "step": 500000
+      },
+      {
+        "upTo": null,
+        "step": 1000000
+      }
+    ]
+  },
+  "franchises": [
+    {
+      "name": "Patna Pirates",
+      "code": "PAT",
+      "primaryColor": "#127a3a",
+      "secondaryColor": "#f5c518",
+      "logoUrl": "https://upload.wikimedia.org/wikipedia/en/8/80/Patna_Pirates_logo.png"
+    },
+    {
+      "name": "Jaipur Pink Panthers",
+      "code": "JPP",
+      "primaryColor": "#e4007c",
+      "secondaryColor": "#1c1c1c",
+      "logoUrl": "https://upload.wikimedia.org/wikipedia/en/2/29/Jaipur_Pink_Panthers_logo.png"
+    },
+    {
+      "name": "U Mumba",
+      "code": "UMB",
+      "primaryColor": "#f26a21",
+      "secondaryColor": "#1c1c1c",
+      "logoUrl": "https://upload.wikimedia.org/wikipedia/en/9/9a/U_Mumba_logo.svg"
+    },
+    {
+      "name": "Bengaluru Bulls",
+      "code": "BLR",
+      "primaryColor": "#d71920",
+      "secondaryColor": "#1c1c1c",
+      "logoUrl": "https://upload.wikimedia.org/wikipedia/en/7/7a/Bengaluru_Bulls.svg"
+    },
+    {
+      "name": "Bengal Warriorz",
+      "code": "BEN",
+      "primaryColor": "#f47920",
+      "secondaryColor": "#1b3e8f",
+      "logoUrl": "https://upload.wikimedia.org/wikipedia/en/9/9d/Bengal_Warriors_Logo.png"
+    },
+    {
+      "name": "Dabang Delhi K.C.",
+      "code": "DEL",
+      "primaryColor": "#e31e24",
+      "secondaryColor": "#f7a823",
+      "logoUrl": "https://upload.wikimedia.org/wikipedia/en/8/82/Dabang_Delhi_logo.png"
+    },
+    {
+      "name": "Puneri Paltan",
+      "code": "PUN",
+      "primaryColor": "#f68b1f",
+      "secondaryColor": "#1f2a5c",
+      "logoUrl": "https://upload.wikimedia.org/wikipedia/en/3/36/Puneri_Paltan_logo.png"
+    },
+    {
+      "name": "Haryana Steelers",
+      "code": "HAR",
+      "primaryColor": "#1d4ed8",
+      "secondaryColor": "#f2b705",
+      "logoUrl": "https://upload.wikimedia.org/wikipedia/en/c/ca/Haryana_Steelers.png"
+    }
+  ],
+  "modes": [
+    {
+      "mode": "mega",
+      "label": "Mega auction",
+      "purse": 50000000,
+      "squadMin": 10,
+      "squadMax": 14,
+      "overseasMax": 3,
+      "poolSize": null
+    },
+    {
+      "mode": "mini",
+      "label": "7-player mini",
+      "purse": 40000000,
+      "squadMin": 7,
+      "squadMax": 7,
+      "overseasMax": 2,
+      "poolSize": null
+    },
+    {
+      "mode": "small",
+      "label": "5-player sprint",
+      "purse": 20000000,
+      "squadMin": 5,
+      "squadMax": 5,
+      "overseasMax": 1,
+      "poolSize": 60
+    }
+  ]
+}
