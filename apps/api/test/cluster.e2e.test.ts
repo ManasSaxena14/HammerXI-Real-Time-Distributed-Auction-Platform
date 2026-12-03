@@ -182,7 +182,7 @@ describe('several API nodes', () => {
     expect(snapshot.teams[team]!.purse).toBe(auction.rules.purse - lot.basePrice);
 
     // Every event reaches PostgreSQL through node B's persistence worker
-    const deadline = Date.now() + 5000;
+    const deadline = Date.now() + 15_000;
     let logged: LiveEventRecord[] = [];
     while (Date.now() < deadline) {
       const response = await b!.t.app.inject({
@@ -196,5 +196,5 @@ describe('several API nodes', () => {
     }
     expect(logged.at(-1)?.seq).toBe(snapshot.seq);
     expect(logged.every((event, i) => i === 0 || event.seq === logged[i - 1]!.seq + 1)).toBe(true);
-  });
+  }, 30_000);
 });

@@ -11,6 +11,8 @@ import { ENV } from '../config/config.module.js';
 import type { Env } from '../config/env.js';
 import { DatabaseService } from '../database/database.service.js';
 import { auctionEvents, bids } from '../database/schema.js';
+import { Lifecycle } from '../lifecycle/lifecycle.service.js';
+import { MetricsService } from '../metrics/metrics.service.js';
 import { EventLogService } from './event-log.service.js';
 import { applyResult, revertResult } from './live-effects.js';
 import { LiveStore, type StreamEntry } from './live-store.js';
@@ -33,17 +35,39 @@ export class PersistenceWorker implements OnApplicationBootstrap, OnApplicationS
     private readonly store: LiveStore,
     private readonly database: DatabaseService,
     private readonly log: EventLogService,
+    private readonly metrics: MetricsService,
+    lifecycle: Lifecycle,
     @Inject(ENV) private readonly env: Env,
-  ) {}
+  ) {
+    lifecycle.onDrain(() => this.flush());
+    // Events in Redis not yet written to PostgreSQL: how far the permanent record trails
+    metrics.gaugeOnScrape('hx_event_backlog', 'Events waiting to be persisted', async () => {
+      let total = 0;
+      for (const auctionId of await this.store.activeAuctions()) {
+        total += await this.store.streamLength(auctionId);
+      }
+      return total;
+    });
+  }
 
   onApplicationBootstrap(): void {
     this.timer = setInterval(() => void this.tick(), this.env.LIVE_WORKER_INTERVAL_MS);
     this.timer.unref();
   }
 
-  // On the way out, finish what is already in the stream
-  async onApplicationShutdown(): Promise<void> {
+  onApplicationShutdown(): void {
     if (this.timer) clearInterval(this.timer);
+  }
+
+  // On the way out, finish what is already in the stream. This runs while the node drains, when
+  // Redis and PostgreSQL are both still connected, so a drain lock is always released; a flush
+  // during shutdown could lose its connection halfway and leave the lock to expire, holding up
+  // every other node until it did.
+  private async flush(): Promise<void> {
+    if (this.timer) clearInterval(this.timer);
+    this.timer = null;
+    // Let a tick already under way finish first
+    for (let i = 0; i < 50 && this.running; i++) await new Promise((r) => setTimeout(r, 20));
     try {
       await this.tick();
     } catch {
@@ -98,6 +122,7 @@ export class PersistenceWorker implements OnApplicationBootstrap, OnApplicationS
           try {
             await this.persist(orgId, auctionId, entry);
             await this.store.finish(auctionId, [entry.id]);
+            this.metrics.eventsPersisted.inc();
             persisted++;
           } catch (error) {
             const attempts = await this.store.recordFailure(auctionId, entry.id);
@@ -107,6 +132,7 @@ export class PersistenceWorker implements OnApplicationBootstrap, OnApplicationS
                 `Event ${entry.id} set aside after ${attempts} attempts: ${reason}`,
               );
               await this.store.deadLetter(auctionId, entry, reason);
+              this.metrics.deadLetters.inc();
               continue;
             }
             this.logger.warn(`Event ${entry.id} failed (attempt ${attempts}): ${reason}`);
