@@ -25,7 +25,28 @@ export const onSessionEnded = (listener: () => void) => {
   };
 };
 
+// A server that is waking from sleep or restarting for a deploy answers 502 to 504, or not at all,
+// for a few seconds. Reads are safe to repeat, so they try again with growing pauses; writes never
+// repeat, so nothing is ever applied twice.
+const WAKE_DELAYS_MS = [400, 900, 1800, 3500];
+const waking = (status: number) => status === 502 || status === 503 || status === 504;
+
 async function send(method: Method, path: string, body: unknown, token: string | null) {
+  if (method !== 'GET') return request(method, path, body, token);
+  for (const delay of WAKE_DELAYS_MS) {
+    try {
+      const response = await request(method, path, body, token);
+      // Readiness reports 503 on purpose; it is a real answer, not a server still waking
+      if (!waking(response.status) || path.startsWith('/api/health/')) return response;
+    } catch {
+      // No answer at all: try again after the pause
+    }
+    await new Promise((resolve) => setTimeout(resolve, delay));
+  }
+  return request(method, path, body, token);
+}
+
+function request(method: Method, path: string, body: unknown, token: string | null) {
   return fetch(path, {
     method,
     headers: {
