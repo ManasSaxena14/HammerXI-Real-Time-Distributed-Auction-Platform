@@ -31,7 +31,7 @@ Redis. Cricket and football are built in; the engine, rules and formats are the 
 **Any sport**
 
 - Every auction names its sport. Cricket (batters, wicket-keepers, all-rounders, bowlers) and football
-  (goalkeepers, defenders, midfielders, forwards) are built in; a player's position must belong to
+  (goalkeepers, defenders, midfielders, forwards and head coaches) are built in; a player's position must belong to
   the auction's sport, and CSV imports accept the usual short forms such as GK, DF, MF and FW
 - Purses and bids are counted in the auction's currency: rupees in crores and lakhs, or euros,
   pounds and dollars in millions. Everything on screen, from the bid button to the reports, follows it
@@ -39,6 +39,16 @@ Redis. Cricket and football are built in; the engine, rules and formats are the 
   adding one is a list of positions and a stats card
 - A football player's card shows league appearances and goals, international caps and goals,
   Ballon d'Or wins and preferred foot, from public records
+
+**Team sheets**
+
+- After buying, each team sets its side: a cricket batting order (drag a player, or use the arrows),
+  or a football formation from twelve, from 4-3-3 to 5-4-1, with a player in each position on a
+  pitch and a head coach. The best eleven for a formation is placed in one click
+- Head coaches are a football position of their own, bought in the auction like players
+- Sheets are saved for the whole league to see; only the team's owner and the organisers can change
+  one, and only with players the team owns
+- In the live room, a panel lists every team with its purse and its squad so far, by role
 
 **Auction setup**
 
@@ -245,8 +255,21 @@ address. PostgreSQL runs on Neon and Redis on Redis Cloud, both free. To deploy:
 3. Enter `DATABASE_URL`, `REDIS_URL`, `NEON_AUTH_URL` (and the same as `VITE_NEON_AUTH_URL`),
    `APP_ORIGIN` (the Render URL), and `SMTP_URL` and `EMAIL_FROM` for a free SMTP provider.
 
-The free service runs one node and sleeps when idle; the first request after a sleep takes a few
-seconds while it starts and reloads any running auction from PostgreSQL.
+The free service runs one node and sleeps after 15 idle minutes. Waking it is kept as short as
+possible:
+
+- The API ships as one bundled file with a compile cache written at build time, so it answers about
+  0.35 seconds after the process starts, against 0.95 seconds for the unbundled build (measured
+  locally, from process start to the first answered request)
+- The first database connection opens while the server starts, and may take up to 10 seconds, the
+  time a suspended free database needs to wake, so the first request does not fail
+- The web app repeats a read through the few seconds a waking or redeploying server answers 502 to
+  504, and never repeats a write
+- `.github/workflows/keep-warm.yml` pings the service every 10 minutes once the `HAMMERXI_URL`
+  repository variable is set, so it rarely sleeps at all; one always-on service fits the free hours.
+  The ping and Render's health check use the liveness endpoint, which leaves the database free to
+  sleep between real visits
+- A running auction is rebuilt from PostgreSQL on its first request after a restart
 
 ## Demo
 
