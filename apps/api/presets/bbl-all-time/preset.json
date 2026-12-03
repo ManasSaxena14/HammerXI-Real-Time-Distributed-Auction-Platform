@@ -1,0 +1,122 @@
+{
+  "name": "BBL all-time",
+  "description": "Australia's Big Bash League from 2011 to today: the best batters, keepers, all-rounders and bowlers to play it, for the eight clubs.",
+  "logoUrl": "https://upload.wikimedia.org/wikipedia/en/c/c0/Big_Bash_League_%28logo%29.png",
+  "sport": "cricket",
+  "featured": {
+    "sport": "Cricket",
+    "tagline": "240 Big Bash players from Lynn to Zampa, every one with a photo. Eight clubs, one auction.",
+    "accent": "#19c6b4",
+    "order": 4
+  },
+  "rules": {
+    "purse": 3000000,
+    "squadMin": 18,
+    "squadMax": 25,
+    "overseasMax": 8,
+    "homeCountry": "Australia",
+    "format": "open",
+    "currency": "AUD",
+    "increments": [
+      {
+        "upTo": 200000,
+        "step": 10000
+      },
+      {
+        "upTo": 500000,
+        "step": 25000
+      },
+      {
+        "upTo": null,
+        "step": 50000
+      }
+    ]
+  },
+  "modes": [
+    {
+      "mode": "mega",
+      "label": "Mega auction",
+      "purse": 3000000,
+      "squadMin": 18,
+      "squadMax": 25,
+      "overseasMax": 8,
+      "poolSize": null
+    },
+    {
+      "mode": "mini",
+      "label": "11-player mini",
+      "purse": 2400000,
+      "squadMin": 11,
+      "squadMax": 11,
+      "overseasMax": 4,
+      "poolSize": 150
+    },
+    {
+      "mode": "small",
+      "label": "5-player sprint",
+      "purse": 800000,
+      "squadMin": 5,
+      "squadMax": 5,
+      "overseasMax": 2,
+      "poolSize": 60
+    }
+  ],
+  "franchises": [
+    {
+      "name": "Adelaide Strikers",
+      "code": "ADS",
+      "primaryColor": "#0084d1",
+      "secondaryColor": "#0b2341",
+      "logoUrl": "https://upload.wikimedia.org/wikipedia/en/7/72/Adelaide_Strikers_logo.svg"
+    },
+    {
+      "name": "Brisbane Heat",
+      "code": "BRH",
+      "primaryColor": "#00b2a9",
+      "secondaryColor": "#ec1c2d",
+      "logoUrl": "https://upload.wikimedia.org/wikipedia/en/c/cf/Brisbane_Heat_logo.svg"
+    },
+    {
+      "name": "Hobart Hurricanes",
+      "code": "HBH",
+      "primaryColor": "#673594",
+      "secondaryColor": "#f3a01d",
+      "logoUrl": "https://upload.wikimedia.org/wikipedia/en/c/c3/Hobart_Hurricanes_logo.svg"
+    },
+    {
+      "name": "Melbourne Renegades",
+      "code": "MLR",
+      "primaryColor": "#e4002b",
+      "secondaryColor": "#1b1b1b",
+      "logoUrl": "https://upload.wikimedia.org/wikipedia/en/6/63/Melbourne_Renegades_Logo.svg"
+    },
+    {
+      "name": "Melbourne Stars",
+      "code": "MLS",
+      "primaryColor": "#00a651",
+      "secondaryColor": "#0c2a1e",
+      "logoUrl": "https://upload.wikimedia.org/wikipedia/en/7/74/Melbourne_Stars_logo.svg"
+    },
+    {
+      "name": "Perth Scorchers",
+      "code": "PRS",
+      "primaryColor": "#f47920",
+      "secondaryColor": "#231f20",
+      "logoUrl": "https://upload.wikimedia.org/wikipedia/en/1/15/Perth_Scorchers_logo.svg"
+    },
+    {
+      "name": "Sydney Sixers",
+      "code": "SYS",
+      "primaryColor": "#e3007e",
+      "secondaryColor": "#2a0a1c",
+      "logoUrl": "https://upload.wikimedia.org/wikipedia/en/9/95/Sydney_Sixers_logo.svg"
+    },
+    {
+      "name": "Sydney Thunder",
+      "code": "SYT",
+      "primaryColor": "#8dc63f",
+      "secondaryColor": "#1b2a10",
+      "logoUrl": "https://upload.wikimedia.org/wikipedia/en/8/86/Sydney_Thunder_logo.svg"
+    }
+  ]
+}
