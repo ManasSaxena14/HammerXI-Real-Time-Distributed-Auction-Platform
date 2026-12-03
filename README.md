@@ -30,21 +30,25 @@ Redis. Cricket and football are built in; the engine, rules and formats are the 
 
 **Any sport**
 
-- Every auction names its sport. Cricket (batters, wicket-keepers, all-rounders, bowlers) and football
-  (goalkeepers, defenders, midfielders, forwards and head coaches) are built in; a player's position must belong to
+- Every auction names its sport. Cricket (batters, wicket-keepers, all-rounders, bowlers), football
+  (goalkeepers, defenders, midfielders, forwards and head coaches) and kabaddi (raiders, defenders,
+  all-rounders) are built in; a player's position must belong to
   the auction's sport, and CSV imports accept the usual short forms such as GK, DF, MF and FW
 - Purses and bids are counted in the auction's currency: rupees in crores and lakhs, or euros,
   pounds and dollars in millions. Everything on screen, from the bid button to the reports, follows it
 - The auction engine, rules, formats, auto-bid, recovery and reports are the same for every sport;
   adding one is a list of positions and a stats card
+- A kabaddi player's card shows matches, points, points per match, raid points and Super 10s for
+  raiders, and tackle points, High 5s and super tackles for defenders
 - A football player's card shows league appearances and goals, international caps and goals,
   Ballon d'Or wins and preferred foot, from public records
 
 **Team sheets**
 
 - After buying, each team sets its side: a cricket batting order (drag a player, or use the arrows),
-  or a football formation from twelve, from 4-3-3 to 5-4-1, with a player in each position on a
-  pitch and a head coach. The best eleven for a formation is placed in one click
+  a football formation from twelve, from 4-3-3 to 5-4-1, with a player in each position on a
+  pitch and a head coach, or a kabaddi seven on the mat, from five line-ups such as four defenders,
+  an all-rounder and two raiders, with the rest of the squad on the bench. The best eleven for a formation is placed in one click
 - Head coaches are a football position of their own, bought in the auction like players
 - Sheets are saved for the whole league to see; only the team's owner and the organisers can change
   one, and only with players the team owns
