@@ -14,6 +14,7 @@ import { keys } from '../../lib/query';
 import { MoneyContext } from '../../lib/money';
 import { useTitle } from '../../lib/useTitle';
 import { useOrganization } from '../app/organization';
+import { CompetitionLogo } from '../../components/ui/CompetitionLogo';
 
 function StatusAction({ orgId, auction }: { orgId: string; auction: AuctionDetail }) {
   const queryClient = useQueryClient();
@@ -113,9 +114,16 @@ export function AuctionLayout() {
               Squads {data.rules.squadMin}–{data.rules.squadMax}
             </span>
           </div>
-          <h1 className="shout mt-4 text-[clamp(2rem,6.5vw,4.25rem)] leading-[0.92] break-words">
-            {data.name}
-          </h1>
+          <div className="mt-4 flex items-center gap-4">
+            <CompetitionLogo
+              src={data.competitionLogoUrl}
+              name={data.name}
+              className="size-14 sm:size-18"
+            />
+            <h1 className="shout min-w-0 text-[clamp(2rem,6.5vw,4.25rem)] leading-[0.92] break-words">
+              {data.name}
+            </h1>
+          </div>
         </div>
         <div className="flex flex-wrap gap-2">
           {canManage && <StatusAction orgId={orgId} auction={data} />}

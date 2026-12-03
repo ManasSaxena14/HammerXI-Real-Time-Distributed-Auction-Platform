@@ -16,6 +16,7 @@ import { auctionPath, storeAuction, useAuctions, usePresets } from '../../lib/au
 import { cn } from '../../lib/cn';
 import { timeAgo } from '../../lib/format';
 import { useCurrentOrganization } from './organization';
+import { CompetitionLogo } from '../../components/ui/CompetitionLogo';
 
 function CreateAuction({ orgId }: { orgId: string }) {
   const navigate = useNavigate();
@@ -190,7 +191,14 @@ export function AuctionsPage() {
                 className="glass spotlight group relative flex min-h-48 flex-col justify-between gap-6 overflow-hidden rounded-card p-6 transition-transform duration-200 ease-snap active:scale-[0.98]"
               >
                 <div className="flex items-start justify-between gap-3">
-                  <StatusPill status={auction.status} />
+                  <div className="flex items-center gap-3">
+                    <CompetitionLogo
+                      src={auction.competitionLogoUrl}
+                      name={auction.name}
+                      className="size-11"
+                    />
+                    <StatusPill status={auction.status} />
+                  </div>
                   <span className="flex size-10 items-center justify-center rounded-full bg-stand transition-transform duration-200 ease-spring group-hover:rotate-45">
                     <ArrowUpRight aria-hidden className="size-5" />
                   </span>
