@@ -1,4 +1,4 @@
-import type { CurrentUser } from '@hammerxi/shared';
+import { type CurrentUser, isGuestEmail } from '@hammerxi/shared';
 import type { users } from '../database/schema.js';
 
 export const toCurrentUser = (user: typeof users.$inferSelect): CurrentUser => ({
@@ -6,5 +6,6 @@ export const toCurrentUser = (user: typeof users.$inferSelect): CurrentUser => (
   email: user.email,
   displayName: user.displayName,
   emailVerified: user.emailVerified,
+  guest: isGuestEmail(user.email),
   createdAt: user.createdAt.toISOString(),
 });

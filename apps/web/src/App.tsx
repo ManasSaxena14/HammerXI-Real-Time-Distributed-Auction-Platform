@@ -1,5 +1,5 @@
 import { createBrowserRouter, RouterProvider } from 'react-router';
-import { GuestOnly, RequireUser } from './components/layout/guards';
+import { Entry, GuestOnly, RequireUser } from './components/layout/guards';
 import { Spinner } from './components/ui/Spinner';
 
 // Each screen is its own chunk, loaded when first visited
@@ -34,9 +34,14 @@ const router = createBrowserRouter([
   },
   { path: '/invitations', ...page(() => import('./pages/auth/InvitationPage'), 'InvitationPage') },
   {
+    path: '/',
+    element: <Entry />,
+    HydrateFallback: RouteFallback,
+    children: [{ index: true, ...page(() => import('./pages/app/HomePage'), 'HomePage') }],
+  },
+  {
     element: <RequireUser />,
     children: [
-      { path: '/', ...page(() => import('./pages/app/HomePage'), 'HomePage') },
       {
         path: '/auctions/new',
         ...page(() => import('./pages/app/NewAuctionPage'), 'NewAuctionPage'),

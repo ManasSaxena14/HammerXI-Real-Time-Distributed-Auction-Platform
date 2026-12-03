@@ -10,7 +10,7 @@ import { useToast } from '../../components/ui/toast-context';
 import { useFieldErrors } from '../../components/ui/useForm';
 import { api } from '../../lib/api';
 import { useCurrentUser } from '../../lib/auth';
-import { auth, authErrorMessage } from '../../lib/neon';
+import { auth, authErrorMessage, endGuestSession } from '../../lib/neon';
 import { keys } from '../../lib/query';
 import { useTitle } from '../../lib/useTitle';
 
@@ -83,6 +83,28 @@ export function AccountPage() {
   const [pending, setPending] = useState(false);
 
   if (!user) return null;
+  if (user.guest) {
+    return (
+      <div className="flex max-w-xl flex-col gap-5">
+        <h1 className="shout text-[clamp(2rem,6vw,3.5rem)] leading-[0.95]">You are a guest</h1>
+        <p className="text-lead text-mist">
+          {user.displayName} can run auctions on this device for 12 hours. Create an account to keep
+          your leagues and invite people.
+        </p>
+        <Button
+          size="lg"
+          className="self-start"
+          onClick={() => {
+            endGuestSession();
+            queryClient.clear();
+            void navigate('/sign-up');
+          }}
+        >
+          Create an account
+        </Button>
+      </div>
+    );
+  }
 
   async function signOutEverywhere() {
     setPending(true);

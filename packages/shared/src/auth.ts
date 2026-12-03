@@ -51,5 +51,16 @@ export interface CurrentUser {
   email: string;
   displayName: string;
   emailVerified: boolean;
+  // Signed in as a guest: no email, nothing sent, and the account lasts as long as its token
+  guest: boolean;
   createdAt: string;
+}
+
+// Guests get an address on a reserved domain that can never receive mail
+export const GUEST_EMAIL_DOMAIN = 'guest.hammerxi.invalid';
+export const isGuestEmail = (email: string) => email.endsWith(`@${GUEST_EMAIL_DOMAIN}`);
+
+export interface GuestSession {
+  token: string;
+  expiresAt: string;
 }

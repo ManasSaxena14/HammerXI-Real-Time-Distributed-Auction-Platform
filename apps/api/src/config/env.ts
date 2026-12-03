@@ -41,6 +41,9 @@ const envSchema = databaseEnvSchema
     // The built web app (apps/web/dist) to serve from the same origin; unset in development,
     // where Vite serves it
     WEB_DIST: z.string().min(1).optional(),
+    // Signs guest sessions. Every node must share it; without it guests are off in production,
+    // and in development each process makes up its own
+    GUEST_TOKEN_SECRET: z.string().min(32, 'must be at least 32 characters').optional(),
     // Bearer token Prometheus sends to /api/metrics; without it the endpoint is off in production
     METRICS_TOKEN: z.string().min(16, 'must be at least 16 characters').optional(),
     SHUTDOWN_TIMEOUT_MS: z.coerce.number().int().min(1000).max(120_000).default(15_000),

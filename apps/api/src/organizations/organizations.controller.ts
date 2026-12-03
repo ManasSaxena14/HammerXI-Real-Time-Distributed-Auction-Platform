@@ -18,7 +18,9 @@ import {
   transferOwnershipRequestSchema,
   updateMemberRequestSchema,
   updateOrganizationRequestSchema,
+  isGuestEmail,
 } from '@hammerxi/shared';
+import { AppError } from '../common/app-error.js';
 import { Auth, Client, type ClientInfo, Membership, Public } from '../common/decorators.js';
 import { parseId, parseInput } from '../common/parse.js';
 import type { AuthContext, MembershipContext } from '../common/request-context.js';
@@ -160,6 +162,10 @@ export class OrganizationsController {
     @Body() body: unknown,
     @Client() client: ClientInfo,
   ) {
+    // A guest has no address of their own, so sending mail in their name is not allowed
+    if (isGuestEmail(auth.email)) {
+      throw new AppError('forbidden', 'Create an account to invite people');
+    }
     const { email, role } = parseInput(createInvitationRequestSchema, body);
     return {
       invitation: await this.organizations.invite(actorOf(auth, membership), email, role, client),

@@ -2,7 +2,7 @@ import type { CurrentUser } from '@hammerxi/shared';
 import { useQueryClient } from '@tanstack/react-query';
 import { Activity, ChevronsUpDown, LogOut, MailWarning, Plus, UserRound } from 'lucide-react';
 import { Link, Outlet, ScrollRestoration, useLocation, useNavigate, useParams } from 'react-router';
-import { auth } from '../../lib/neon';
+import { auth, endGuestSession } from '../../lib/neon';
 import { useOrganizations } from '../../lib/organizations';
 import { Menu, MenuContent, MenuItem, MenuLabel, MenuSeparator, MenuTrigger } from '../ui/Menu';
 import { Paddle } from '../ui/Paddle';
@@ -24,9 +24,10 @@ export function AppShell({ user }: { user: CurrentUser }) {
   const current = organizations.data?.find((organization) => organization.id === orgId);
 
   const signOut = async () => {
-    await auth.signOut().catch(() => undefined);
+    endGuestSession();
+    if (!user.guest) await auth.signOut().catch(() => undefined);
     queryClient.clear();
-    void navigate('/sign-in', { replace: true });
+    void navigate('/', { replace: true });
   };
 
   return (
@@ -78,7 +79,7 @@ export function AppShell({ user }: { user: CurrentUser }) {
               <Plus aria-hidden className="size-4" />
               <span className="max-sm:sr-only">Create auction</span>
             </Link>
-            {!user.emailVerified && (
+            {!user.emailVerified && !user.guest && (
               <Link
                 to={`/verify-email?email=${encodeURIComponent(user.email)}&optional=1`}
                 className="tag hidden h-9 items-center gap-1.5 rounded-full bg-pink px-3 font-bold text-pink-ink sm:inline-flex"
@@ -96,9 +97,22 @@ export function AppShell({ user }: { user: CurrentUser }) {
               <MenuContent>
                 <div className="px-3 py-2.5">
                   <p className="truncate font-bold text-chalk">{user.displayName}</p>
-                  <p className="truncate text-small text-haze">{user.email}</p>
+                  <p className="truncate text-small text-haze">
+                    {user.guest ? 'Guest for today, nothing is emailed' : user.email}
+                  </p>
                 </div>
                 <MenuSeparator />
+                {user.guest && (
+                  <MenuItem
+                    onSelect={() => {
+                      endGuestSession();
+                      queryClient.clear();
+                      void navigate('/sign-up');
+                    }}
+                  >
+                    <UserRound aria-hidden className="size-4" /> Create an account
+                  </MenuItem>
+                )}
                 <MenuItem onSelect={() => void navigate('/account')}>
                   <UserRound aria-hidden className="size-4" /> Account
                 </MenuItem>

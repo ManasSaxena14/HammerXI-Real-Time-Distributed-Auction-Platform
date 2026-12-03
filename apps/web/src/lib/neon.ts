@@ -42,9 +42,55 @@ function forget() {
   cached = null;
 }
 
+// A guest session is a token the API signed itself. It is kept in this browser until it expires
+// or the guest signs out, and it takes precedence over a Neon session while it lasts.
+const GUEST_KEY = 'hx:guest';
+
+function guestToken(): string | null {
+  try {
+    const stored = JSON.parse(localStorage.getItem(GUEST_KEY) ?? 'null') as {
+      token: string;
+      expiresAt: string;
+    } | null;
+    if (stored && new Date(stored.expiresAt).getTime() - EXPIRY_MARGIN_MS > Date.now()) {
+      return stored.token;
+    }
+    localStorage.removeItem(GUEST_KEY);
+  } catch {
+    // Storage blocked: guests cannot stay signed in, accounts still work
+  }
+  return null;
+}
+
+export async function startGuestSession(): Promise<void> {
+  const response = await fetch('/api/auth/guest', { method: 'POST' });
+  const body = (await response.json().catch(() => null)) as {
+    session?: { token: string; expiresAt: string };
+    error?: { message?: string };
+  } | null;
+  if (!response.ok || !body?.session) {
+    throw new Error(body?.error?.message ?? 'Guest access is not available right now');
+  }
+  try {
+    localStorage.setItem(GUEST_KEY, JSON.stringify(body.session));
+  } catch {
+    throw new Error('This browser is blocking storage, so a guest session cannot be kept');
+  }
+}
+
+export function endGuestSession(): void {
+  try {
+    localStorage.removeItem(GUEST_KEY);
+  } catch {
+    // Nothing stored
+  }
+}
+
 // The API verifies this JWT against Neon's public keys. `fresh` skips the cached copy, for
 // example right after the email is verified and the claims have changed.
 export async function getApiToken(options: { fresh?: boolean } = {}): Promise<string | null> {
+  const guest = guestToken();
+  if (guest) return guest;
   if (!authConfigured) return null;
   if (options.fresh) forget();
   if (cached && cached.expiresAt - EXPIRY_MARGIN_MS > Date.now()) return cached.token;

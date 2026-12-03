@@ -2,12 +2,12 @@ import type { CurrentUser } from '@hammerxi/shared';
 import { useQuery } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import { api, ApiError } from './api';
-import { authConfigured, getApiToken } from './neon';
+import { getApiToken } from './neon';
 import { keys } from './query';
 
 // Signed out is a normal state, not an error
 async function fetchCurrentUser(): Promise<CurrentUser | null> {
-  if (!authConfigured || !(await getApiToken())) return null;
+  if (!(await getApiToken())) return null;
   try {
     return (await api<{ user: CurrentUser }>('GET', '/api/me')).user;
   } catch (error) {

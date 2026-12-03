@@ -117,7 +117,7 @@ describe('auction setup', () => {
     expect(missing.statusCode).toBe(404);
   });
 
-  it('serves the preset catalogue to any signed-in user, featured presets first', async () => {
+  it('serves the preset catalogue to anyone, featured presets first', async () => {
     const { browser } = await signUp(t);
     const response = await browser.get('/api/auction-presets');
     expect(response.statusCode).toBe(200);
@@ -140,7 +140,8 @@ describe('auction setup', () => {
     const anonymous = await new (browser.constructor as typeof Browser)(t.app).get(
       '/api/auction-presets',
     );
-    expect(anonymous.statusCode).toBe(401);
+    // Public, for the landing page; creating from it still needs a session
+    expect(anonymous.statusCode).toBe(200);
   });
 
   it('rejects a write based on a stale version', async () => {

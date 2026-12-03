@@ -1,5 +1,5 @@
 import { useQueryClient } from '@tanstack/react-query';
-import { useEffect } from 'react';
+import { lazy, Suspense, useEffect } from 'react';
 import { Navigate, Outlet, useLocation, useNavigate } from 'react-router';
 import { onSessionEnded } from '../../lib/api';
 import { useCurrentUser } from '../../lib/auth';
@@ -15,6 +15,22 @@ function FullPageLoader() {
     <div className="flex min-h-dvh items-center justify-center text-lime">
       <Spinner label="Loading" />
     </div>
+  );
+}
+
+const LandingPage = lazy(async () => ({
+  default: (await import('../../pages/landing/LandingPage')).LandingPage,
+}));
+
+// The front door: the landing page for visitors, the app's home for anyone signed in
+export function Entry() {
+  const { data: user, isPending } = useCurrentUser();
+  if (isPending) return <FullPageLoader />;
+  if (user) return <AppShell user={user} />;
+  return (
+    <Suspense fallback={<FullPageLoader />}>
+      <LandingPage />
+    </Suspense>
   );
 }
 

@@ -1,8 +1,9 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { createRemoteJWKSet, jwtVerify, type JWTVerifyGetKey } from 'jose';
+import { createRemoteJWKSet, decodeJwt, jwtVerify, type JWTVerifyGetKey } from 'jose';
 import { z } from 'zod';
 import { ENV } from '../config/config.module.js';
 import type { Env } from '../config/env.js';
+import { GUEST_ISSUER, GuestTokens } from './guest-tokens.js';
 
 export interface VerifiedIdentity {
   userId: string;
@@ -25,7 +26,10 @@ export class NeonTokenVerifier {
   private readonly keys: JWTVerifyGetKey;
   private readonly origin: string;
 
-  constructor(@Inject(ENV) env: Env) {
+  constructor(
+    @Inject(ENV) env: Env,
+    private readonly guests: GuestTokens,
+  ) {
     const base = env.NEON_AUTH_URL.replace(/\/$/, '');
     this.origin = new URL(base).origin;
     this.keys = createRemoteJWKSet(new URL(`${base}/.well-known/jwks.json`), {
@@ -36,6 +40,12 @@ export class NeonTokenVerifier {
   }
 
   async verify(token: string): Promise<VerifiedIdentity | null> {
+    // The issuer only picks which key to check against; nothing is trusted before that check
+    try {
+      if (decodeJwt(token).iss === GUEST_ISSUER) return this.guests.verify(token);
+    } catch {
+      return null;
+    }
     try {
       const { payload } = await jwtVerify(token, this.keys, {
         algorithms: ['EdDSA'],
