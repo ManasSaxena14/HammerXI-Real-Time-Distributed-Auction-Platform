@@ -1,7 +1,8 @@
 import {
   type FormationId,
-  formationIds,
+  formationLabel,
   formationSlots,
+  formationsFor,
   type PlayerRole,
   playerRoleLabels,
   type PlayerSummary,
@@ -154,7 +155,13 @@ export function TeamSheetPage() {
           onChange={(battingOrder) => update({ battingOrder })}
         />
       ) : (
-        <FootballSheet sheet={sheet} squad={squad} editable={canEdit} onChange={update} />
+        <FootballSheet
+          sport={auction.sport === 'kabaddi' ? 'kabaddi' : 'football'}
+          sheet={sheet}
+          squad={squad}
+          editable={canEdit}
+          onChange={update}
+        />
       )}
     </div>
   );
@@ -289,17 +296,22 @@ function BattingOrder({
   );
 }
 
+// Football and kabaddi share one sheet: a shape, a player in each place and the rest on the bench.
+// Football adds a head coach; kabaddi plays seven on a mat instead of eleven on a pitch.
 function FootballSheet({
+  sport,
   sheet,
   squad,
   editable,
   onChange,
 }: {
+  sport: 'football' | 'kabaddi';
   sheet: TeamSheet;
   squad: PlayerSummary[];
   editable: boolean;
   onChange: (patch: Partial<TeamSheet>) => void;
 }) {
+  const kabaddi = sport === 'kabaddi';
   const formation = sheet.formation;
   const slots = formation ? formationSlots(formation) : [];
   const byId = new Map(squad.map((p) => [p.id, p]));
@@ -317,7 +329,7 @@ function FootballSheet({
       <section aria-labelledby="pitch-heading" className="flex min-w-0 flex-col gap-4">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <h3 id="pitch-heading" className="shout text-h3">
-            Formation
+            {kabaddi ? 'Playing seven' : 'Formation'}
           </h3>
           {editable && formation && (
             <Button
@@ -326,12 +338,12 @@ function FootballSheet({
               onClick={() => onChange({ slots: autoFill(formation, squad) })}
               icon={<Sparkles className="size-4" aria-hidden />}
             >
-              Pick my best eleven
+              {kabaddi ? 'Pick my best seven' : 'Pick my best eleven'}
             </Button>
           )}
         </div>
         <div role="radiogroup" aria-label="Formation" className="flex flex-wrap gap-2">
-          {formationIds.map((id) => (
+          {formationsFor(sport).map((id) => (
             <button
               key={id}
               type="button"
@@ -347,38 +359,71 @@ function FootballSheet({
                 !editable && formation !== id && 'opacity-50',
               )}
             >
-              {id}
+              {formationLabel(id)}
             </button>
           ))}
         </div>
 
         {!formation ? (
           <Notice>
-            Choose a formation. The best players for each position are placed for you.
+            {kabaddi
+              ? 'Choose how your seven line up; the best player for each place is picked for you. The rest of the squad is the bench.'
+              : 'Choose a formation. The best players for each position are placed for you.'}
           </Notice>
         ) : (
-          <div className="relative mx-auto aspect-[3/4] w-full max-w-xl overflow-hidden rounded-sheet bg-[color-mix(in_oklab,var(--color-lime)_8%,var(--color-deck))] shadow-[inset_0_0_0_1px_var(--color-rail-strong)]">
-            {/* Pitch markings: halfway line, centre circle and both boxes */}
-            <div
-              aria-hidden
-              className="pointer-events-none absolute inset-3 rounded-[1.25rem] border-2 border-lime/20"
-            />
-            <div
-              aria-hidden
-              className="pointer-events-none absolute inset-x-3 top-1/2 border-t-2 border-lime/20"
-            />
-            <div
-              aria-hidden
-              className="pointer-events-none absolute top-1/2 left-1/2 size-28 -translate-1/2 rounded-full border-2 border-lime/20"
-            />
-            <div
-              aria-hidden
-              className="pointer-events-none absolute bottom-3 left-1/2 h-[16%] w-[52%] -translate-x-1/2 border-2 border-b-0 border-lime/20"
-            />
-            <div
-              aria-hidden
-              className="pointer-events-none absolute top-3 left-1/2 h-[16%] w-[52%] -translate-x-1/2 border-2 border-t-0 border-lime/20"
-            />
+          <div
+            className={cn(
+              'relative mx-auto w-full max-w-xl overflow-hidden rounded-sheet shadow-[inset_0_0_0_1px_var(--color-rail-strong)]',
+              kabaddi
+                ? 'aspect-[4/3] bg-[color-mix(in_oklab,var(--color-pink)_9%,var(--color-deck))]'
+                : 'aspect-[3/4] bg-[color-mix(in_oklab,var(--color-lime)_8%,var(--color-deck))]',
+            )}
+          >
+            {kabaddi ? (
+              <>
+                {/* One half of a kabaddi mat: the midline at the top, then the baulk and bonus lines */}
+                <div
+                  aria-hidden
+                  className="pointer-events-none absolute inset-3 rounded-[1.25rem] border-2 border-pink/25"
+                />
+                <div
+                  aria-hidden
+                  className="pointer-events-none absolute inset-x-3 top-3 border-t-4 border-pink/40"
+                />
+                <div
+                  aria-hidden
+                  className="pointer-events-none absolute inset-x-3 top-[30%] border-t-2 border-dashed border-pink/25"
+                />
+                <div
+                  aria-hidden
+                  className="pointer-events-none absolute inset-x-3 top-[45%] border-t-2 border-pink/20"
+                />
+              </>
+            ) : (
+              <>
+                {/* Pitch markings: halfway line, centre circle and both boxes */}
+                <div
+                  aria-hidden
+                  className="pointer-events-none absolute inset-3 rounded-[1.25rem] border-2 border-lime/20"
+                />
+                <div
+                  aria-hidden
+                  className="pointer-events-none absolute inset-x-3 top-1/2 border-t-2 border-lime/20"
+                />
+                <div
+                  aria-hidden
+                  className="pointer-events-none absolute top-1/2 left-1/2 size-28 -translate-1/2 rounded-full border-2 border-lime/20"
+                />
+                <div
+                  aria-hidden
+                  className="pointer-events-none absolute bottom-3 left-1/2 h-[16%] w-[52%] -translate-x-1/2 border-2 border-b-0 border-lime/20"
+                />
+                <div
+                  aria-hidden
+                  className="pointer-events-none absolute top-3 left-1/2 h-[16%] w-[52%] -translate-x-1/2 border-2 border-t-0 border-lime/20"
+                />
+              </>
+            )}
             {slots.map((slot) => {
               const player = sheet.slots[slot.key] ? byId.get(sheet.slots[slot.key]!) : undefined;
               const wrongKind = player && player.role !== slot.group;
@@ -440,41 +485,43 @@ function FootballSheet({
       </section>
 
       <aside className="flex flex-col gap-6">
-        <section aria-labelledby="coach-heading" className="flex flex-col gap-3">
-          <h3 id="coach-heading" className="shout text-h3">
-            Head coach
-          </h3>
-          {coaches.length === 0 ? (
-            <p className="text-small text-haze">
-              This team has not bought a head coach. Coaches come up in the auction like players.
-            </p>
-          ) : (
-            <>
-              {coach && (
-                <div className="rounded-card bg-deck p-3 shadow-[inset_0_0_0_1px_var(--color-rail)]">
-                  <PlayerLine player={coach} />
-                </div>
-              )}
-              <label className="sr-only" htmlFor="head-coach">
-                Head coach
-              </label>
-              <select
-                id="head-coach"
-                value={sheet.headCoachId ?? ''}
-                disabled={!editable}
-                onChange={(event) => onChange({ headCoachId: event.target.value || null })}
-                className="h-11 rounded-control bg-pit px-3 text-body text-chalk shadow-[inset_0_0_0_1px_var(--color-rail-strong)] focus-visible:outline-2 focus-visible:outline-lime"
-              >
-                <option value="">No head coach</option>
-                {coaches.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.name}
-                  </option>
-                ))}
-              </select>
-            </>
-          )}
-        </section>
+        {!kabaddi && (
+          <section aria-labelledby="coach-heading" className="flex flex-col gap-3">
+            <h3 id="coach-heading" className="shout text-h3">
+              Head coach
+            </h3>
+            {coaches.length === 0 ? (
+              <p className="text-small text-haze">
+                This team has not bought a head coach. Coaches come up in the auction like players.
+              </p>
+            ) : (
+              <>
+                {coach && (
+                  <div className="rounded-card bg-deck p-3 shadow-[inset_0_0_0_1px_var(--color-rail)]">
+                    <PlayerLine player={coach} />
+                  </div>
+                )}
+                <label className="sr-only" htmlFor="head-coach">
+                  Head coach
+                </label>
+                <select
+                  id="head-coach"
+                  value={sheet.headCoachId ?? ''}
+                  disabled={!editable}
+                  onChange={(event) => onChange({ headCoachId: event.target.value || null })}
+                  className="h-11 rounded-control bg-pit px-3 text-body text-chalk shadow-[inset_0_0_0_1px_var(--color-rail-strong)] focus-visible:outline-2 focus-visible:outline-lime"
+                >
+                  <option value="">No head coach</option>
+                  {coaches.map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.name}
+                    </option>
+                  ))}
+                </select>
+              </>
+            )}
+          </section>
+        )}
         <section aria-labelledby="bench-heading" className="flex flex-col gap-3">
           <h3 id="bench-heading" className="shout text-h3">
             Bench <span className="text-haze tabular">{bench.length}</span>

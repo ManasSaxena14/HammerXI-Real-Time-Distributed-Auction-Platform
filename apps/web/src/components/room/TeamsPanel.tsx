@@ -24,6 +24,9 @@ const short: Record<PlayerRole, string> = {
   midfielder: 'MID',
   forward: 'FWD',
   coach: 'HC',
+  raider: 'RAID',
+  kabaddi_defender: 'DEF',
+  kabaddi_all_rounder: 'AR',
 };
 
 // Every team in the room at a glance: what it has left to spend and the squad it has built so

@@ -163,7 +163,13 @@ function TeamCard({ team }: { team: FranchiseSummary }) {
             className="inline-flex h-10 items-center justify-center gap-2 rounded-control text-small font-bold text-chalk shadow-[inset_0_0_0_1px_var(--color-rail-strong)] transition-colors hover:bg-stand focus-visible:outline-2 focus-visible:outline-lime"
           >
             <ClipboardList className="size-4" aria-hidden />
-            {auction.sport === 'cricket' ? 'Batting order' : 'Formation and coach'}
+            {
+              {
+                cricket: 'Batting order',
+                football: 'Formation and coach',
+                kabaddi: 'Playing seven',
+              }[auction.sport]
+            }
           </Link>
         )}
 

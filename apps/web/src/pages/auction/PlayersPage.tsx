@@ -39,6 +39,9 @@ const roleShort: Record<PlayerRole, string> = {
   midfielder: 'MID',
   forward: 'FWD',
   coach: 'HC',
+  raider: 'RAID',
+  kabaddi_defender: 'DEF',
+  kabaddi_all_rounder: 'AR',
 };
 
 const roleTint: Record<PlayerRole, string> = {
@@ -51,6 +54,9 @@ const roleTint: Record<PlayerRole, string> = {
   midfielder: 'bg-chalk/10 text-chalk',
   forward: 'bg-lime/15 text-lime',
   coach: 'bg-chalk/10 text-mist',
+  raider: 'bg-lime/15 text-lime',
+  kabaddi_defender: 'bg-[#5ab0ff]/15 text-[#8cc8ff]',
+  kabaddi_all_rounder: 'bg-chalk/10 text-chalk',
 };
 
 const SAMPLE_CSV: Record<Sport, string> = {
@@ -62,6 +68,10 @@ Kiran Das,BOWL,India,no,30 L,Uncapped`,
 Ana Costa,GK,Portugal,yes,5000000,Goalkeepers
 Tom Reyes,DF,Spain,yes,3000000,Defenders
 Noah Berg,FW,Sweden,no,1500000,Forwards`,
+  kabaddi: `Name,Role,Country,Capped,Base Price,Set
+Arjun Rao,Raider,India,yes,30 L,Raiders
+Reza Karimi,Defender,Iran,yes,20 L,Defenders
+Vikas Singh,All-rounder,India,no,10 L,All-rounders`,
 };
 
 function useRefreshPool() {
@@ -265,7 +275,9 @@ function AddPlayer({ onDone }: { onDone: () => void }) {
         <TextField
           label="Set"
           name="setName"
-          placeholder={auction.sport === 'cricket' ? 'Batters' : 'Forwards'}
+          placeholder={
+            { cricket: 'Batters', football: 'Forwards', kabaddi: 'Raiders' }[auction.sport]
+          }
           error={fields.setName}
         />
       </div>

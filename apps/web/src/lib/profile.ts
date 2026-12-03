@@ -9,6 +9,16 @@ const approachLabel = {
 
 // The kind of player: which hand they bat with, how they bat, and how they bowl
 export function profileTags(role: PlayerRole, stats: PlayerStats | null): string[] {
+  const kabaddi = stats?.kabaddi;
+  if (kabaddi && stats) {
+    const tags: string[] = [];
+    if (kabaddi.position) tags.push(kabaddi.position);
+    const perMatch = stats.matches > 0 ? kabaddi.totalPoints / stats.matches : 0;
+    if (role !== 'kabaddi_defender' && perMatch >= 9) tags.push('Match-winner');
+    if (role !== 'raider' && kabaddi.high5s >= 15) tags.push('Wall');
+    if (stats.matches >= 120) tags.push('Veteran');
+    return tags;
+  }
   const football = stats?.football;
   if (football) {
     const tags: string[] = [];

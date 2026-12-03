@@ -15,6 +15,7 @@ function Stat({ label, value }: { label: string; value: string | number }) {
 export function CareerStats({ role, stats }: { role: PlayerRole; stats: PlayerStats | null }) {
   if (!stats) return null;
   if (stats.football) return <FootballCareer role={role} stats={stats} />;
+  if (stats.kabaddi) return <KabaddiCareer role={role} stats={stats} />;
   const { bat, bowl } = stats;
   const showBat = bat && role !== 'bowler';
   const showBowl = bowl && (role === 'bowler' || role === 'all_rounder');
@@ -93,6 +94,33 @@ function FootballCareer({ role, stats }: { role: PlayerRole; stats: PlayerStats 
       <p className="tag text-smoke">
         Career {stats.seasons[0].slice(0, 4)}–{stats.seasons[1].slice(0, 4)}
         {career.clubs.length > 0 && ` · ${career.clubs.slice(0, 3).join(', ')}`}
+      </p>
+    </div>
+  );
+}
+
+// Raiders lead with raid points, defenders with tackles, all-rounders show both
+function KabaddiCareer({ role, stats }: { role: PlayerRole; stats: PlayerStats }) {
+  const k = stats.kabaddi!;
+  const perMatch = stats.matches > 0 ? k.totalPoints / stats.matches : 0;
+  const raids = role !== 'kabaddi_defender';
+  const tackles = role !== 'raider';
+  return (
+    <div className="relative mt-6 flex flex-col gap-5 border-t border-rail pt-5">
+      <dl className="grid grid-cols-3 gap-x-4 gap-y-4 sm:grid-cols-6">
+        <Stat label="Matches" value={stats.matches} />
+        <Stat label="Points" value={k.totalPoints.toLocaleString('en-IN')} />
+        <Stat label="Per match" value={perMatch.toFixed(2)} />
+        {raids && <Stat label="Raid pts" value={k.raidPoints.toLocaleString('en-IN')} />}
+        {raids && <Stat label="Super 10s" value={k.super10s} />}
+        {tackles && <Stat label="Tackle pts" value={k.tacklePoints} />}
+        {tackles && <Stat label="High 5s" value={k.high5s} />}
+        {tackles && role === 'kabaddi_defender' && (
+          <Stat label="Super tackles" value={k.superTackles} />
+        )}
+      </dl>
+      <p className="tag text-smoke">
+        {stats.competition ?? 'League'} career, all seasons to {stats.seasons[1].slice(0, 4)}
       </p>
     </div>
   );
