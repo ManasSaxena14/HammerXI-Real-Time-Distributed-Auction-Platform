@@ -182,6 +182,10 @@ end
 local encoded = cjson.encode(result)
 redis.call('HSET', KEYS[1], 'phase', 'idle', 'seq', seq, 'lot', '', 'playerId', '', 'leader', '',
   'deadline', '', 'remaining', '', 'recovered', '', 'lastResult', encoded, 'sealedCount', 0)
+-- Sold or unsold, the player leaves the pool still to be auctioned
+if redis.call('HEXISTS', KEYS[1], 'remainingLots') == 1 then
+  redis.call('HINCRBY', KEYS[1], 'remainingLots', -1)
+end
 redis.call('ZREM', KEYS[4], ARGV[1])
 redis.call('XADD', KEYS[3], '*', 'type', result.type, 'seq', seq, 'player', s[2], 'team', s[4],
   'amount', s[3], 'overseas', s[7], 'at', now)
@@ -242,6 +246,9 @@ if r.type == 'sold' then
 end
 local seq = tonumber(s[2]) + 1
 redis.call('HSET', KEYS[1], 'seq', seq, 'lastResult', '', 'lastLot', math.max(0, tonumber(r.lot) - 1))
+if redis.call('HEXISTS', KEYS[1], 'remainingLots') == 1 then
+  redis.call('HINCRBY', KEYS[1], 'remainingLots', 1)
+end
 redis.call('XADD', KEYS[3], '*', 'type', 'undo', 'seq', seq, 'player', r.playerId, 'team', team,
   'amount', amount, 'overseas', r.overseas and '1' or '0', 'at', now)
 return s[3]

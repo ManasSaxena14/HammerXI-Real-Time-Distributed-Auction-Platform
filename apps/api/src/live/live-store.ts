@@ -95,6 +95,8 @@ export interface LoadInput {
   increments: IncrementBand[];
   teams: Record<string, LiveTeam>;
   lastLot: number;
+  // Players not yet through the hammer; kept in step by the close and undo scripts
+  remainingLots: number;
   format: AuctionFormat;
   // Rebuilt from the event log: where the sequence stands, and the lot that was open, if any.
   // An open lot comes back paused, and the auctioneer confirms before play resumes.
@@ -176,6 +178,7 @@ export class LiveStore {
         overseasMax: input.overseasMax,
         increments: JSON.stringify(input.increments),
         lastLot: input.lastLot,
+        remainingLots: input.remainingLots,
         lot: input.lot ? JSON.stringify(input.lot.details) : '',
         playerId: input.lot?.details.playerId ?? '',
         base: input.lot?.details.basePrice ?? '',
@@ -216,7 +219,17 @@ export class LiveStore {
     }
   }
 
-  async snapshot(auctionId: string, remainingLots: number): Promise<LiveSnapshot | null> {
+  // The count of players still to come, or null for a room loaded before it was kept here
+  async remainingLots(auctionId: string): Promise<number | null> {
+    const value = await this.redis.hget(keys(auctionId).live, 'remainingLots');
+    return value === null ? null : Number(value);
+  }
+
+  async setRemainingLots(auctionId: string, count: number): Promise<void> {
+    await this.redis.hsetnx(keys(auctionId).live, 'remainingLots', count);
+  }
+
+  async snapshot(auctionId: string, fallbackRemaining = 0): Promise<LiveSnapshot | null> {
     const k = keys(auctionId);
     const [[, live], [, teams], [, time]] = (await this.redis
       .multi()
@@ -259,7 +272,7 @@ export class LiveStore {
       lot,
       teams: teamMap,
       lastResult: live.lastResult ? (JSON.parse(live.lastResult) as LiveResult) : null,
-      remainingLots,
+      remainingLots: live.remainingLots ? Number(live.remainingLots) : fallbackRemaining,
       format: live.format === 'sealed' ? 'sealed' : 'open',
       recovered: live.recovered === '1' && live.phase === 'paused',
     };

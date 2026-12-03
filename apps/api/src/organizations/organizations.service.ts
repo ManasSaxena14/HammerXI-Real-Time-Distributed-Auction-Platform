@@ -16,6 +16,7 @@ import {
 import { and, count, desc, eq, gt, isNull, lt, sql } from 'drizzle-orm';
 import { AuditService } from '../audit/audit.service.js';
 import { INVITATION_TTL_MS } from '../auth/auth.constants.js';
+import { forgetMembership } from './organization.guard.js';
 import { AppError } from '../common/app-error.js';
 import { hashToken, randomToken } from '../common/crypto.js';
 import type { ClientInfo } from '../common/decorators.js';
@@ -171,6 +172,7 @@ export class OrganizationsService {
         to: role,
       });
     });
+    forgetMembership(targetUserId, actor.orgId);
   }
 
   async removeMember(actor: Actor, targetUserId: string, client: ClientInfo): Promise<void> {
@@ -191,6 +193,7 @@ export class OrganizationsService {
         role: target.role,
       });
     });
+    forgetMembership(targetUserId, actor.orgId);
   }
 
   async leave(actor: Actor, client: ClientInfo): Promise<void> {
@@ -205,6 +208,7 @@ export class OrganizationsService {
         );
       await this.record(tx, actor, client, 'member.left', 'user', actor.userId);
     });
+    forgetMembership(actor.userId, actor.orgId);
   }
 
   async transferOwnership(actor: Actor, targetUserId: string, client: ClientInfo): Promise<void> {
@@ -226,6 +230,8 @@ export class OrganizationsService {
         );
       await this.record(tx, actor, client, 'org.ownership_transferred', 'user', targetUserId);
     });
+    forgetMembership(actor.userId, actor.orgId);
+    forgetMembership(targetUserId, actor.orgId);
   }
 
   async listInvitations(actor: Actor): Promise<InvitationSummary[]> {

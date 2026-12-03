@@ -21,6 +21,7 @@ import { ENV } from '../config/config.module.js';
 import type { Env } from '../config/env.js';
 import { DatabaseService, type Transaction } from '../database/database.service.js';
 import { auctions, franchises, players } from '../database/schema.js';
+import { MetricsService } from '../metrics/metrics.service.js';
 import { EventLogService } from './event-log.service.js';
 import { type BidFormat, type BidInput, OpenFormat, SealedFormat } from './formats.js';
 import { applyResult, revertResult } from './live-effects.js';
@@ -47,6 +48,7 @@ export class LiveService {
     private readonly audit: AuditService,
     private readonly eventLog: EventLogService,
     private readonly worker: PersistenceWorker,
+    private readonly metrics: MetricsService,
     @Inject(ENV) private readonly env: Env,
   ) {
     this.formats = {
@@ -155,7 +157,12 @@ export class LiveService {
   }
 
   async bid(userId: string, input: BidInput): Promise<BidAck> {
-    const ack = await this.formats[await this.formatOf(input.auctionId)].place(userId, input);
+    const started = performance.now();
+    const format = await this.formatOf(input.auctionId);
+    const ack = await this.formats[format].place(userId, input);
+    const outcome = ack.ok ? 'accepted' : ack.code;
+    this.metrics.bids.inc({ format, outcome });
+    this.metrics.bidDuration.observe({ format, outcome }, (performance.now() - started) / 1000);
     // A human bid may have pushed past someone's ceiling: let the auto-bidders answer
     if (ack.ok && !ack.sealed) void this.runAutoBids(input.auctionId);
     return ack;
@@ -218,6 +225,7 @@ export class LiveService {
             amount,
             requestId: `auto-${lot.playerId.slice(0, 8)}-${best.team.slice(0, 8)}-${amount}`,
           });
+          if (ack.ok) this.metrics.autoBids.inc();
           // A ceiling the rules no longer allow (purse, squad, overseas) is dropped
           if (!ack.ok && ack.code !== 'stale_amount' && ack.code !== 'already_leading') {
             await this.store.setProxy(auctionId, '', { team: best.team, max: null });
@@ -254,6 +262,7 @@ export class LiveService {
   // Records the lot's outcome. Guarded on the player still being available, so settling the
   // same result twice changes nothing and never charges a purse twice.
   private async settle(orgId: string, auctionId: string, result: LiveResult): Promise<void> {
+    this.metrics.lots.inc({ result: result.type });
     try {
       await this.database.withTenant({ orgId }, (tx) => applyResult(tx, orgId, auctionId, result));
       await this.cache.invalidate(orgId, auctionId);
@@ -368,6 +377,7 @@ export class LiveService {
       increments: auction.increments,
       teams: await this.teamsFromDatabase(tx, auctionId),
       lastLot: Number(last?.lot ?? 0),
+      remainingLots: await this.countRemainingIn(tx, auctionId),
       format: auction.format,
       seq: replayed.seq,
       lastResult: replayed.lastResult
@@ -472,7 +482,25 @@ export class LiveService {
     return this.eventLog.history(orgId, auctionId, after, limit);
   }
 
+  // Read from Redis on the hot path; counted in PostgreSQL only for a room loaded before Redis
+  // kept the count, which is then stored so the next read is cheap
   private async remainingLots(orgId: string, auctionId: string): Promise<number> {
+    const kept = await this.store.remainingLots(auctionId);
+    if (kept !== null) return kept;
+    const counted = await this.countRemaining(orgId, auctionId);
+    await this.store.setRemainingLots(auctionId, counted);
+    return counted;
+  }
+
+  private async countRemainingIn(tx: Transaction, auctionId: string): Promise<number> {
+    const [row] = await tx
+      .select({ total: count() })
+      .from(players)
+      .where(and(eq(players.auctionId, auctionId), eq(players.status, 'available')));
+    return row?.total ?? 0;
+  }
+
+  private async countRemaining(orgId: string, auctionId: string): Promise<number> {
     const [row] = await this.database.withTenant({ orgId }, (tx) =>
       tx
         .select({ total: count() })
