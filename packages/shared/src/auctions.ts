@@ -328,6 +328,8 @@ export interface AuctionSummary {
   franchiseCount: number;
   playerCount: number;
   presetId: string | null;
+  // The competition's own logo when the auction was started from a preset that has one
+  competitionLogoUrl: string | null;
   createdAt: string;
 }
 
@@ -415,6 +417,8 @@ export interface AuctionPreset {
   franchiseCount: number;
   playerCount: number;
   featured?: PresetFeature;
+  // The competition's own logo, such as the league's emblem
+  logoUrl: string | null;
   // The first few teams, for showing a row of crests on a card
   crests: PresetCrest[];
 }
