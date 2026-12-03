@@ -1,5 +1,6 @@
 import module from 'node:module';
 import { createApp } from './app.factory.js';
+import { PresetsService } from './auctions/presets.service.js';
 import { InvalidEnvError, loadEnv } from './config/env.js';
 
 async function bootstrap(): Promise<void> {
@@ -17,6 +18,9 @@ async function bootstrap(): Promise<void> {
     });
   }
   await app.listen({ port: env.PORT, host: env.HOST });
+  // The first page a visitor opens lists the ready-made auctions. Reading them now, once the
+  // server already answers, keeps that cost off the first request after a cold start.
+  setImmediate(() => app.get(PresetsService).catalogue());
 }
 
 // Build step for fast cold starts: every module is already loaded by this point, so Node can write
