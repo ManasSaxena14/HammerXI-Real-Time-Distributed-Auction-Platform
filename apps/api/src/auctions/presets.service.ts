@@ -13,6 +13,9 @@ import {
   type AuctionRules,
   bowlingStyles,
   type PlayerStats,
+  auctionModes,
+  type PresetMode,
+  type Sport,
 } from '@hammerxi/shared';
 import { z } from 'zod';
 import { type PlayerRow, parsePlayers } from './player-csv.js';
@@ -51,6 +54,21 @@ const presetFileSchema = z.object({
     .string()
     .regex(/^https:\/\/\S+$/)
     .max(300)
+    .optional(),
+  // The ways to play this league; any mode left out gets a default worked out from the rules
+  modes: z
+    .array(
+      z.object({
+        mode: z.enum(auctionModes),
+        label: z.string().min(2).max(40),
+        purse: z.number().int().positive(),
+        squadMin: z.number().int().min(1).max(40),
+        squadMax: z.number().int().min(1).max(40),
+        overseasMax: z.number().int().min(0).max(40),
+        poolSize: z.number().int().min(2).max(2000).nullable(),
+      }),
+    )
+    .max(3)
     .optional(),
   // A stand-in for a fresh clone: listed only while no other preset is installed
   fallback: z.boolean().optional(),
@@ -134,10 +152,16 @@ export class PresetsService {
         featured,
         crests,
         logoUrl,
+        teams,
+        modes,
+        homeCountry,
       }) => ({
         id,
         name,
         logoUrl,
+        teams,
+        modes,
+        homeCountry,
         sport,
         currency: rules.currency,
         description,
@@ -202,6 +226,10 @@ export class PresetsService {
 
   get(id: string): LoadedPreset | undefined {
     return this.load().get(id);
+  }
+
+  mode(id: string, mode: PresetMode['mode']): PresetMode | undefined {
+    return this.get(id)?.modes.find((item) => item.mode === mode);
   }
 
   // Read once and kept in memory; a broken preset is logged and skipped, never fatal
@@ -272,16 +300,77 @@ export class PresetsService {
       playerCount: rows.length,
       ...(file.featured ? { featured: file.featured } : {}),
       franchises,
-      crests: franchises.slice(0, 6).map((team) => ({
-        code: team.code,
-        name: team.name,
-        primaryColor: team.primaryColor,
-        secondaryColor: team.secondaryColor,
-        logoUrl: team.logoUrl,
-      })),
+      crests: franchises.slice(0, 6).map(crestOf),
+      teams: franchises.map(crestOf),
+      modes: modesFor(file.sport, file.rules, file.modes ?? [], rows.length),
+      homeCountry: file.rules.homeCountry,
       players: rows,
     };
   }
+}
+
+const crestOf = (team: {
+  code: string;
+  name: string;
+  primaryColor: string;
+  secondaryColor: string;
+  logoUrl: string | null;
+}) => ({
+  code: team.code,
+  name: team.name,
+  primaryColor: team.primaryColor,
+  secondaryColor: team.secondaryColor,
+  logoUrl: team.logoUrl,
+});
+
+// A playing side in each sport, which is what a mini auction asks every team to buy
+const sideSize: Record<Sport, number> = { cricket: 11, football: 11, kabaddi: 7 };
+
+// The three modes of a league. A preset can spell each one out; otherwise mega is the preset's own
+// rules with the whole list, mini is one playing side from a random two hundred, and small is five
+// players from sixty. A pool never asks for more players than the list has.
+export function modesFor(
+  sport: Sport,
+  rules: AuctionRules,
+  given: PresetMode[],
+  listSize: number,
+): PresetMode[] {
+  const side = sideSize[sport];
+  const defaults: Record<PresetMode['mode'], PresetMode> = {
+    mega: {
+      mode: 'mega',
+      label: 'Mega auction',
+      purse: rules.purse,
+      squadMin: rules.squadMin,
+      squadMax: rules.squadMax,
+      overseasMax: rules.overseasMax,
+      poolSize: null,
+    },
+    mini: {
+      mode: 'mini',
+      label: `${side}-player mini`,
+      purse: Math.round(rules.purse * 0.8),
+      squadMin: side,
+      squadMax: side,
+      overseasMax: Math.min(rules.overseasMax, Math.ceil(side / 3)),
+      poolSize: 200,
+    },
+    small: {
+      mode: 'small',
+      label: '5-player sprint',
+      purse: Math.round(rules.purse / 3),
+      squadMin: 5,
+      squadMax: 5,
+      overseasMax: Math.min(rules.overseasMax, 2),
+      poolSize: 60,
+    },
+  };
+  return auctionModes.map((mode) => {
+    const chosen = given.find((item) => item.mode === mode) ?? defaults[mode];
+    const poolSize =
+      chosen.poolSize !== null && chosen.poolSize < listSize ? chosen.poolSize : null;
+    return { ...chosen, poolSize };
+  });
 }
 
 const extrasSchema = z.record(
