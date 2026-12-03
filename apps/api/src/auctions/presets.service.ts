@@ -207,6 +207,7 @@ export class PresetsService {
       readFileSync(`${dir}players.csv`, 'utf8'),
       file.rules.homeCountry,
       `/presets/${id}/players/`,
+      file.sport,
     );
     if (errors.length > 0) {
       throw new Error(`players.csv row ${errors[0]?.row}: ${errors[0]?.message}`);

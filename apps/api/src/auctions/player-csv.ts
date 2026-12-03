@@ -5,6 +5,7 @@ import {
   playerInputSchema,
   type PlayerRole,
   type PlayerStats,
+  type Sport,
 } from '@hammerxi/shared';
 import type { z } from 'zod';
 
@@ -50,7 +51,20 @@ export function parseCsv(text: string): string[][] {
   return rows.filter((cells) => cells.some((cell) => cell.trim() !== ''));
 }
 
+// In a kabaddi auction a defender or an all-rounder is the kabaddi kind
+const sportAliases: Partial<Record<Sport, Partial<Record<PlayerRole, PlayerRole>>>> = {
+  kabaddi: {
+    defender: 'kabaddi_defender',
+    all_rounder: 'kabaddi_all_rounder',
+    wicket_keeper: 'kabaddi_defender',
+  },
+};
+
 const roleAliases: Record<string, PlayerRole> = {
+  kabaddi_defender: 'kabaddi_defender',
+  kabaddi_all_rounder: 'kabaddi_all_rounder',
+  raider: 'raider',
+  rd: 'raider',
   coach: 'coach',
   headcoach: 'coach',
   manager: 'coach',
@@ -155,6 +169,8 @@ export function parsePlayers(
   homeCountry: string,
   // Where a bare file name in the Image column lives; without it only full URLs are accepted
   imageBase?: string,
+  // Words like "defender" and "all-rounder" mean different positions in different sports
+  sport: Sport = 'cricket',
 ): ParsedPlayers {
   const [header, ...lines] = parseCsv(csv.replace(/^\uFEFF/, ''));
   if (!header) return { rows: [], errors: [{ row: 1, message: 'The file has no header row' }] };
@@ -183,7 +199,8 @@ export function parsePlayers(
       if (column) record[column] = (cells[i] ?? '').trim();
     });
 
-    const role = roleAliases[(record.role ?? '').toLowerCase().replace(/\s+/g, '')];
+    const alias = roleAliases[(record.role ?? '').toLowerCase().replace(/\s+/g, '')];
+    const role = (alias && sportAliases[sport]?.[alias]) ?? alias;
     const basePrice = parsePrice(record.basePrice ?? '');
     const capped = parseFlag(record.capped);
     const country = record.country ?? '';

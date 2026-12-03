@@ -121,7 +121,7 @@ export const auctions = pgTable('auctions', {
   format: text('format', { enum: ['open', 'sealed'] })
     .notNull()
     .default('open'),
-  sport: text('sport', { enum: ['cricket', 'football'] })
+  sport: text('sport', { enum: ['cricket', 'football', 'kabaddi'] })
     .notNull()
     .default('cricket'),
   currency: text('currency', { enum: ['INR', 'EUR', 'GBP', 'USD'] })
@@ -165,6 +165,9 @@ export const players = pgTable('players', {
       'midfielder',
       'forward',
       'coach',
+      'raider',
+      'kabaddi_defender',
+      'kabaddi_all_rounder',
     ],
   }).notNull(),
   country: text('country').notNull(),

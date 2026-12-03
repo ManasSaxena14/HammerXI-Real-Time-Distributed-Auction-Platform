@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import {
   can,
+  formationSport,
   type TeamSheet,
   type TeamSheetView,
   type teamSheetRequestSchema,
@@ -96,6 +97,13 @@ export class TeamSheetsService {
       }
       if (input.headCoachId && roleOf.get(input.headCoachId) !== 'coach') {
         throw new AppError('validation_failed', 'The head coach must be a coach this team bought');
+      }
+      const [auction] = await tx
+        .select({ sport: auctions.sport })
+        .from(auctions)
+        .where(eq(auctions.id, auctionId));
+      if (input.formation && formationSport(input.formation) !== auction?.sport) {
+        throw new AppError('validation_failed', `That formation is not for ${auction?.sport}`);
       }
       if (input.formation === null && placed.length > 0) {
         throw new AppError('validation_failed', 'Choose a formation first');

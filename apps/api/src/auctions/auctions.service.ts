@@ -514,7 +514,7 @@ export class AuctionsService {
   ): Promise<ImportResult> {
     return this.write(actor, auctionId, async (tx, auction) => {
       this.requireStatus(auction, ['draft'], 'Players can only be imported in draft');
-      const parsed = parsePlayers(csv, auction.homeCountry);
+      const parsed = parsePlayers(csv, auction.homeCountry, undefined, auction.sport);
       const errors = [...parsed.errors];
       const rows = parsed.rows.filter((row) => {
         const wrongSport = roleMismatch(row.input.role, auction.sport);
