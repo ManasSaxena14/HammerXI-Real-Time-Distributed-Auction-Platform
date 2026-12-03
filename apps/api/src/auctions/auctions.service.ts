@@ -876,6 +876,7 @@ export class AuctionsService {
       franchiseCount,
       playerCount,
       presetId: row.presetId,
+      competitionLogoUrl: row.presetId ? (this.presets.get(row.presetId)?.logoUrl ?? null) : null,
       createdAt: row.createdAt.toISOString(),
     };
   }
