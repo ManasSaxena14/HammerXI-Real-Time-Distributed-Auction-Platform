@@ -64,7 +64,20 @@ const router = createBrowserRouter([
           { index: true, ...page(() => import('./pages/auction/TeamsPage'), 'TeamsPage') },
           { path: 'players', ...page(() => import('./pages/auction/PlayersPage'), 'PlayersPage') },
           { path: 'rules', ...page(() => import('./pages/auction/RulesPage'), 'RulesPage') },
+          {
+            path: 'results',
+            ...page(() => import('./pages/auction/ResultsPage'), 'ResultsPage'),
+          },
         ],
+      },
+    ],
+  },
+  {
+    element: <RequireUser bare />,
+    children: [
+      {
+        path: '/orgs/:orgId/auctions/:auctionId/projector',
+        ...page(() => import('./pages/auction/ProjectorPage'), 'ProjectorPage'),
       },
     ],
   },

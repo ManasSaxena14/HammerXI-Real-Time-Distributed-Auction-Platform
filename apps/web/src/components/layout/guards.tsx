@@ -18,7 +18,8 @@ function FullPageLoader() {
   );
 }
 
-export function RequireUser() {
+// Signed-in pages that fill the screen on their own, such as the projector view
+export function RequireUser({ bare = false }: { bare?: boolean } = {}) {
   const { data: user, isPending } = useCurrentUser();
   const location = useLocation();
   const navigate = useNavigate();
@@ -40,7 +41,7 @@ export function RequireUser() {
     const next = encodeURIComponent(location.pathname + location.search);
     return <Navigate to={`/sign-in?next=${next}`} replace />;
   }
-  return <AppShell user={user} />;
+  return bare ? <Outlet /> : <AppShell user={user} />;
 }
 
 export function GuestOnly() {

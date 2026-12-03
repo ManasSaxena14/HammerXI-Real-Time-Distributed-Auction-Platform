@@ -1,9 +1,11 @@
 import {
+  type AutoBidAck,
   type BidAck,
   type JoinAck,
   LIVE_SOCKET_PATH,
   type LiveBidEvent,
   type LiveResult,
+  type LiveSealEvent,
   type LiveSnapshot,
 } from '@hammerxi/shared';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
@@ -18,6 +20,8 @@ export interface RoomState {
   canRun: boolean;
   biddableTeamIds: string[];
   message: string | null;
+  // This person's auto-bid ceilings, by team, and the lot each one is for
+  autoBids: Record<string, { playerId: string; max: number }>;
 }
 
 const requestId = () =>
@@ -39,6 +43,7 @@ export function useLiveRoom(
     canRun: false,
     biddableTeamIds: [],
     message: null,
+    autoBids: {},
   });
   const socketRef = useRef<Socket | null>(null);
   const seqRef = useRef(-1);
@@ -97,6 +102,11 @@ export function useLiveRoom(
         biddableTeamIds: ack.biddableTeamIds ?? [],
         message: null,
         snapshot: ack.snapshot ?? null,
+        autoBids: Object.fromEntries(
+          Object.entries(ack.autoBids ?? {}).flatMap(([team, max]) =>
+            ack.snapshot?.lot ? [[team, { playerId: ack.snapshot.lot.playerId, max }]] : [],
+          ),
+        ),
       }));
     };
 
@@ -157,6 +167,28 @@ export function useLiveRoom(
       });
     });
 
+    // Sealed format: only the count of bids changes, never an amount
+    socket.on('live:sealed', (event: LiveSealEvent) => {
+      if (event.seq <= seqRef.current) return;
+      if (event.seq !== seqRef.current + 1) {
+        void join();
+        return;
+      }
+      seqRef.current = event.seq;
+      setState((current) => {
+        const lot = current.snapshot?.lot;
+        if (!current.snapshot || !lot || lot.playerId !== event.playerId) return current;
+        return {
+          ...current,
+          snapshot: {
+            ...current.snapshot,
+            seq: event.seq,
+            lot: { ...lot, sealedCount: event.count },
+          },
+        };
+      });
+    });
+
     const goOffline = () => setState((current) => ({ ...current, connection: 'offline' }));
     const goOnline = () => {
       if (!socket.connected) socket.connect();
@@ -193,7 +225,31 @@ export function useLiveRoom(
     [auctionId],
   );
 
+  const setAutoBid = useCallback(
+    async (franchiseId: string, playerId: string, max: number | null): Promise<AutoBidAck> => {
+      const socket = socketRef.current;
+      if (!socket?.connected) return { ok: false, message: 'You are offline' };
+      try {
+        const ack = (await socket
+          .timeout(3000)
+          .emitWithAck('autobid', { auctionId, franchiseId, max })) as AutoBidAck;
+        if (ack.ok) {
+          setState((current) => {
+            const autoBids = { ...current.autoBids };
+            if (ack.max === null) delete autoBids[franchiseId];
+            else autoBids[franchiseId] = { playerId, max: ack.max };
+            return { ...current, autoBids };
+          });
+        }
+        return ack;
+      } catch {
+        return { ok: false, message: 'No reply from the server. Try again.' };
+      }
+    },
+    [auctionId],
+  );
+
   const serverNow = useCallback(() => Date.now() + offsetRef.current, []);
 
-  return { ...state, bid, serverNow };
+  return { ...state, bid, setAutoBid, serverNow };
 }

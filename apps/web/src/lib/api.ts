@@ -64,3 +64,16 @@ export async function api<T = void>(method: Method, path: string, body?: unknown
   }
   return payload as T;
 }
+
+// Downloads a file the API generates, such as a report, under the name the server gives it
+export async function download(path: string): Promise<void> {
+  const response = await send('GET', path, undefined, await getApiToken());
+  if (!response.ok)
+    throw new ApiError(response.status, 'internal_error', 'Could not download the file');
+  const name =
+    /filename="([^"]+)"/.exec(response.headers.get('content-disposition') ?? '')?.[1] ?? 'download';
+  const url = URL.createObjectURL(await response.blob());
+  const link = Object.assign(document.createElement('a'), { href: url, download: name });
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}

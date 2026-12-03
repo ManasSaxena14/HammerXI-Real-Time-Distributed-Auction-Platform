@@ -4,8 +4,8 @@ Real-time cricket player auction platform built with TypeScript, React, NestJS, 
 
 [![CI](https://github.com/ManasSaxena14/HammerXI-Real-Time-Distributed-Cricket-Auction-Platform/actions/workflows/ci.yml/badge.svg)](https://github.com/ManasSaxena14/HammerXI-Real-Time-Distributed-Cricket-Auction-Platform/actions/workflows/ci.yml)
 
-> In active development. Accounts, organisations, auction setup, live bidding, crash recovery and multi-node
-> deployment behind Nginx are in place.
+> In active development. Accounts, organisations, auction setup, live bidding in two formats with
+> auto-bid, crash recovery, multi-node deployment behind Nginx and reports are in place.
 
 ## Features
 
@@ -66,6 +66,25 @@ Real-time cricket player auction platform built with TypeScript, React, NestJS, 
   its price and leader intact, and waits for the auctioneer to confirm
 - The auctioneer can undo the latest sale or unsold call while nothing has happened since
 - A reconcile check compares the live room, the replayed log and the ledger, and reports any drift
+
+**Formats, auto-bid and reports**
+
+- Two bidding formats behind one strategy interface: open ascending bids, where each bid adds time
+  to the clock, and sealed bids, where each team puts in one hidden bid it can revise until the
+  clock runs out. The highest sealed bid wins at its own price, and the earlier of two equal bids
+  wins. The room sees how many teams have bid, never the amounts
+- Sealed bids are events like any other: they survive a total loss of Redis and are rebuilt by the
+  same replay that restores open lots
+- Auto-bid (proxy bidding): a team sets a ceiling for the open lot and the server answers each rival
+  bid one step at a time, up to it, through the same atomic script as a human bid. Two ceilings
+  settle one step above the lower, as they would in a live room. Only the team sees its ceiling, and
+  closing the lot clears every ceiling
+- A projector view for a big screen: the player, price, clock and every team's purse, sized to be
+  read across a hall, with no controls
+- A results dashboard for organisers: purse used by each team, the biggest buys, squads by role and
+  the unsold list. It updates while the auction runs, exports to a spreadsheet (CSV, with formula
+  injection blocked) and prints to PDF
+- End-to-end tests run a complete auction from setup to the final report
 
 **Home and creating auctions**
 
@@ -241,14 +260,15 @@ The API refuses to start if the configuration is invalid or unsafe for productio
 
 ## API
 
-| Area          | Endpoints                                                                                                                                                                                                        |
-| ------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Health        | `GET /api/health/live`, `GET /api/health/ready`                                                                                                                                                                  |
-| Account       | `GET`/`PATCH /api/me`                                                                                                                                                                                            |
-| Organisations | `GET`/`POST /api/orgs`, `GET`/`PATCH`/`DELETE /api/orgs/:id`, members, invitations, audit events                                                                                                                 |
-| Auctions      | `GET`/`POST /api/orgs/:id/auctions`, `GET`/`PATCH`/`DELETE …/auctions/:auctionId`, `POST …/status`, franchises, players, `POST …/players/import`, `GET …/auction-presets`                                        |
-| Live          | `GET …/auctions/:auctionId/live`, `POST …/live/start`, `next`, `sold`, `unsold`, `undo`, `pause`, `resume`, `end`; `GET …/live/events`, `GET …/live/reconcile`; Socket.IO at `/api/live` (`join`, `bid`, `time`) |
-| Invitations   | `POST /api/invitations/preview`, `POST /api/invitations/accept`                                                                                                                                                  |
+| Area          | Endpoints                                                                                                                                                                                                                   |
+| ------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Health        | `GET /api/health/live`, `GET /api/health/ready`                                                                                                                                                                             |
+| Account       | `GET`/`PATCH /api/me`                                                                                                                                                                                                       |
+| Organisations | `GET`/`POST /api/orgs`, `GET`/`PATCH`/`DELETE /api/orgs/:id`, members, invitations, audit events                                                                                                                            |
+| Auctions      | `GET`/`POST /api/orgs/:id/auctions`, `GET`/`PATCH`/`DELETE …/auctions/:auctionId`, `POST …/status`, franchises, players, `POST …/players/import`, `GET …/auction-presets`                                                   |
+| Live          | `GET …/auctions/:auctionId/live`, `POST …/live/start`, `next`, `sold`, `unsold`, `undo`, `pause`, `resume`, `end`; `GET …/live/events`, `GET …/live/reconcile`; Socket.IO at `/api/live` (`join`, `bid`, `autobid`, `time`) |
+| Reports       | `GET …/auctions/:auctionId/report`, `GET …/auctions/:auctionId/report.csv`                                                                                                                                                  |
+| Invitations   | `POST /api/invitations/preview`, `POST /api/invitations/accept`                                                                                                                                                             |
 
 Every endpoint except health needs `Authorization: Bearer <Neon Auth JWT>`. Errors share one shape:
 `{ "error": { "code", "message", "fields"?, "requestId" } }`.

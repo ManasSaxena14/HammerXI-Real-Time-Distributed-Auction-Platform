@@ -1,4 +1,5 @@
 import {
+  type AuctionFormat,
   type AuctionDetail,
   type AuctionRules,
   auctionRulesSchema,
@@ -11,7 +12,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Plus, RotateCcw, X } from 'lucide-react';
 import { type FormEvent, useState } from 'react';
 import { Button } from '../../components/ui/Button';
-import { TextField } from '../../components/ui/Field';
+import { SelectField, TextField } from '../../components/ui/Field';
 import { Notice } from '../../components/ui/Notice';
 import { useToast } from '../../components/ui/toast-context';
 import { useFieldErrors } from '../../components/ui/useForm';
@@ -26,6 +27,7 @@ interface Draft {
   squadMax: string;
   overseasMax: string;
   homeCountry: string;
+  format: AuctionFormat;
   bands: { upTo: string; step: string }[];
 }
 
@@ -35,6 +37,7 @@ const toDraft = (rules: AuctionRules): Draft => ({
   squadMax: String(rules.squadMax),
   overseasMax: String(rules.overseasMax),
   homeCountry: rules.homeCountry,
+  format: rules.format,
   bands: rules.increments.map((band) => ({
     upTo: band.upTo === null ? '' : String(band.upTo / CRORE),
     step: String(band.step / LAKH),
@@ -52,6 +55,7 @@ const fromDraft = (draft: Draft) => ({
   squadMax: Number(draft.squadMax),
   overseasMax: Number(draft.overseasMax),
   homeCountry: draft.homeCountry,
+  format: draft.format,
   increments: draft.bands.map((band, index) => ({
     upTo: index === draft.bands.length - 1 ? null : amount(band.upTo, CRORE),
     step: amount(band.step, LAKH),
@@ -206,6 +210,20 @@ export function RulesPage() {
             hint="Players from anywhere else count as overseas"
             error={fields.homeCountry}
           />
+          <SelectField
+            label="Bidding format"
+            value={draft.format}
+            onChange={(e) => set('format')(e.target.value)}
+            hint={
+              draft.format === 'sealed'
+                ? 'Each team puts in one hidden bid per player and may change it until the clock runs out. The highest bid wins at its own price.'
+                : 'Teams raise the price in turn; every bid adds time to the clock. Teams can set an auto-bid ceiling.'
+            }
+            error={fields.format}
+          >
+            <option value="open">Open bidding</option>
+            <option value="sealed">Sealed bids</option>
+          </SelectField>
         </section>
 
         <section className="glass flex flex-col gap-4 rounded-card p-6">

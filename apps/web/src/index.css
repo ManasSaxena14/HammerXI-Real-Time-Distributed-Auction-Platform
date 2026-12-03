@@ -250,6 +250,12 @@
   }
 }
 
+@keyframes grow {
+  from {
+    transform: scaleX(0);
+  }
+}
+
 @keyframes pop {
   from {
     opacity: 0;
@@ -268,5 +274,17 @@
 
   .sheen::after {
     display: none;
+  }
+}
+
+/* Reports print as they look on screen: dark sheet, team colours intact */
+@media print {
+  @page {
+    margin: 12mm;
+  }
+  html,
+  body {
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
   }
 }

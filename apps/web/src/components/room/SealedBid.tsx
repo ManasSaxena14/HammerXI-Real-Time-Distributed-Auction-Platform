@@ -1,0 +1,105 @@
+import { CRORE, formatRupees } from '@hammerxi/shared';
+import { Lock } from 'lucide-react';
+import { type FormEvent, useState } from 'react';
+import { cn } from '../../lib/cn';
+import { Spinner } from '../ui/Spinner';
+
+interface SealedBidProps {
+  basePrice: number;
+  purse: number;
+  // The amount this screen last put in for this lot
+  placed: number | null;
+  disabled: boolean;
+  teamCode?: string;
+  onSubmit: (amount: number) => Promise<string | null>;
+}
+
+// One hidden bid per team, which can be changed until the clock runs out. The room sees how many
+// teams have bid, never how much.
+export function SealedBid({
+  basePrice,
+  purse,
+  placed,
+  disabled,
+  teamCode,
+  onSubmit,
+}: SealedBidProps) {
+  const [value, setValue] = useState('');
+  const [error, setError] = useState<string | null>(null);
+  const [pending, setPending] = useState(false);
+
+  async function submit(event: FormEvent) {
+    event.preventDefault();
+    const amount = Math.round(Number(value) * CRORE);
+    if (!value.trim() || !Number.isFinite(amount)) return setError('Enter an amount in crores');
+    if (amount < basePrice) return setError(`At least the base price, ${formatRupees(basePrice)}`);
+    if (amount > purse) return setError(`More than the ${formatRupees(purse)} left in the purse`);
+    setPending(true);
+    const message = await onSubmit(amount);
+    setPending(false);
+    setError(message);
+    if (!message) setValue('');
+  }
+
+  return (
+    <form
+      noValidate
+      onSubmit={(event) => void submit(event)}
+      className="flex flex-col gap-3 rounded-sheet bg-deck p-4 shadow-[inset_0_0_0_1px_var(--color-rail-strong)]"
+    >
+      <div className="flex items-center justify-between gap-3">
+        <label htmlFor="sealed-bid" className="tag text-haze">
+          Sealed bid{teamCode ? ` for ${teamCode}` : ''}
+        </label>
+        {placed !== null && (
+          <span className="inline-flex items-center gap-1.5 text-small text-lime">
+            <Lock className="size-3.5" aria-hidden /> Yours: {formatRupees(placed)}
+          </span>
+        )}
+      </div>
+      <div className="flex gap-2">
+        <div className="relative min-w-0 flex-1">
+          <input
+            id="sealed-bid"
+            inputMode="decimal"
+            value={value}
+            onChange={(event) => {
+              setValue(event.target.value);
+              setError(null);
+            }}
+            placeholder={String(Number((basePrice / CRORE).toFixed(2)))}
+            disabled={disabled}
+            aria-invalid={error ? true : undefined}
+            aria-describedby={error ? 'sealed-bid-error' : undefined}
+            className={cn(
+              'h-16 w-full rounded-control bg-pit pr-14 pl-4 text-h3 text-chalk tabular placeholder:text-smoke',
+              'shadow-[inset_0_0_0_1px_var(--color-rail-strong)] focus-visible:shadow-[inset_0_0_0_2px_var(--color-lime)] focus-visible:outline-none disabled:opacity-50',
+            )}
+          />
+          <span className="pointer-events-none absolute top-1/2 right-4 -translate-y-1/2 text-body text-haze">
+            Cr
+          </span>
+        </div>
+        <button
+          type="submit"
+          disabled={disabled || pending}
+          className={cn(
+            'sheen shout flex h-16 shrink-0 items-center gap-2 rounded-sheet px-6 text-body transition-[transform,box-shadow] duration-150 ease-snap',
+            'bg-lime text-lime-ink shadow-[0_6px_0_var(--color-lime-deep)] enabled:active:translate-y-[5px] enabled:active:shadow-[0_1px_0_var(--color-lime-deep)]',
+            'disabled:cursor-not-allowed disabled:bg-stand disabled:text-smoke disabled:shadow-none',
+          )}
+        >
+          {pending ? <Spinner /> : <Lock className="size-5" aria-hidden />}
+          {placed !== null ? 'Change' : 'Seal'}
+        </button>
+      </div>
+      <p id="sealed-bid-error" className="min-h-5 text-small" aria-live="polite">
+        {error ? (
+          <span className="text-flare">{error}</span>
+        ) : (
+          <span className="text-haze">Highest bid wins at its own price; earlier wins a tie.</span>
+        )}
+      </p>
+    </form>
+  );
+}

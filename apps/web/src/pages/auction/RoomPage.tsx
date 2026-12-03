@@ -9,7 +9,10 @@ import {
 import { useQueryClient } from '@tanstack/react-query';
 import {
   ArrowLeft,
+  BarChart3,
   Flag,
+  Lock,
+  MonitorPlay,
   Gavel,
   Pause,
   Play,
@@ -22,7 +25,9 @@ import {
 } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router';
+import { AutoBid } from '../../components/room/AutoBid';
 import { Countdown } from '../../components/room/Countdown';
+import { SealedBid } from '../../components/room/SealedBid';
 import { PlayerStage } from '../../components/room/PlayerStage';
 import { RollingPrice } from '../../components/room/RollingPrice';
 import { SoldOverlay } from '../../components/room/SoldOverlay';
@@ -128,6 +133,8 @@ export function RoomPage() {
   const [busy, setBusy] = useState<string | null>(null);
   const [announcement, setAnnouncement] = useState('');
   const [alert, setAlert] = useState('');
+  // Sealed bids this screen has put in, by team and lot; the server never repeats the amounts
+  const [sealedBids, setSealedBids] = useState<Record<string, number>>({});
   useTitle(auctionQuery.data ? `${auctionQuery.data.name} room` : 'Auction room');
 
   const onResult = useCallback(
@@ -172,14 +179,29 @@ export function RoomPage() {
     }
   }, [lot, teamsById, biddable]);
 
+  const sealed = snapshot?.format === 'sealed';
   const placeBid = useCallback(async () => {
-    if (!bidder || !lot || pending) return;
+    if (!bidder || !lot || pending || sealed) return;
     setPending(true);
     setBidError(null);
     const ack = await room.bid(bidder, nextAmount);
     setPending(false);
     if (!ack.ok) setBidError(ack.message);
-  }, [bidder, lot, pending, room, nextAmount]);
+  }, [bidder, lot, pending, room, nextAmount, sealed]);
+
+  const placeSealed = async (amount: number) => {
+    if (!bidder || !lot) return 'Choose a team first';
+    const ack = await room.bid(bidder, amount);
+    if (!ack.ok) return ack.message;
+    setSealedBids((current) => ({ ...current, [`${bidder}:${lot.playerId}`]: amount }));
+    return null;
+  };
+
+  const armAutoBid = async (max: number | null) => {
+    if (!bidder || !lot) return 'Choose a team first';
+    const ack = await room.setAutoBid(bidder, lot.playerId, max);
+    return ack.ok ? null : ack.message;
+  };
 
   // Space or B bids, unless someone is typing
   useEffect(() => {
@@ -260,8 +282,23 @@ export function RoomPage() {
             {auction.name}
           </h1>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <ConnectionPill connection={connection} />
+          <Link
+            to={`/orgs/${orgId}/auctions/${auctionId}/projector`}
+            target="_blank"
+            className="inline-flex h-9 items-center gap-2 rounded-control px-3 text-small font-semibold text-haze shadow-[inset_0_0_0_1px_var(--color-rail)] transition-colors hover:text-chalk focus-visible:outline-2 focus-visible:outline-lime"
+          >
+            <MonitorPlay className="size-4" aria-hidden />
+            <span className="max-sm:sr-only">Projector</span>
+          </Link>
+          <Link
+            to={`/orgs/${orgId}/auctions/${auctionId}/results`}
+            className="inline-flex h-9 items-center gap-2 rounded-control px-3 text-small font-semibold text-haze shadow-[inset_0_0_0_1px_var(--color-rail)] transition-colors hover:text-chalk focus-visible:outline-2 focus-visible:outline-lime"
+          >
+            <BarChart3 className="size-4" aria-hidden />
+            <span className="max-sm:sr-only">Results</span>
+          </Link>
           {snapshot && (
             <span className="tag hidden rounded-full bg-deck px-3 py-1.5 text-haze shadow-[inset_0_0_0_1px_var(--color-rail)] sm:inline">
               {snapshot.remainingLots} left
@@ -358,27 +395,48 @@ export function RoomPage() {
                   windowMs={Math.max(liveTiming.openMs, liveTiming.extendMs)}
                   onTick={() => sound.current.tick()}
                 />
-                <div className="min-w-0">
-                  <p className="tag text-haze">{leader ? 'Highest bid' : 'Opening at'}</p>
-                  <RollingPrice
-                    value={lot.price}
-                    className="shout mt-1 text-[clamp(2.75rem,8vw,5.5rem)] leading-none text-lime tabular"
-                  />
-                  <div className="mt-3 flex h-10 items-center gap-3">
-                    {leader ? (
-                      <>
-                        <Crest
-                          key={leader.id}
-                          franchise={leader}
-                          className="size-10 animate-[pop_300ms_var(--ease-spring)]"
-                        />
-                        <span className="truncate font-semibold text-chalk">{leader.name}</span>
-                      </>
-                    ) : (
-                      <span className="text-body text-haze">No bids yet</span>
-                    )}
+                {sealed ? (
+                  <div className="min-w-0">
+                    <p className="tag text-haze">
+                      Sealed bids · base {formatRupees(lot.basePrice)}
+                    </p>
+                    <p className="shout mt-1 flex items-center gap-4 text-[clamp(2.75rem,8vw,5.5rem)] leading-none text-lime tabular">
+                      <Lock className="size-[0.7em] text-lime/60" aria-hidden />
+                      <span
+                        key={lot.sealedCount}
+                        className="animate-[pop_300ms_var(--ease-spring)]"
+                      >
+                        {lot.sealedCount ?? 0}
+                      </span>
+                    </p>
+                    <p className="mt-3 text-body text-haze">
+                      {lot.sealedCount === 1 ? 'team has bid' : 'teams have bid'}. Amounts stay
+                      hidden until the hammer.
+                    </p>
                   </div>
-                </div>
+                ) : (
+                  <div className="min-w-0">
+                    <p className="tag text-haze">{leader ? 'Highest bid' : 'Opening at'}</p>
+                    <RollingPrice
+                      value={lot.price}
+                      className="shout mt-1 text-[clamp(2.75rem,8vw,5.5rem)] leading-none text-lime tabular"
+                    />
+                    <div className="mt-3 flex h-10 items-center gap-3">
+                      {leader ? (
+                        <>
+                          <Crest
+                            key={leader.id}
+                            franchise={leader}
+                            className="size-10 animate-[pop_300ms_var(--ease-spring)]"
+                          />
+                          <span className="truncate font-semibold text-chalk">{leader.name}</span>
+                        </>
+                      ) : (
+                        <span className="text-body text-haze">No bids yet</span>
+                      )}
+                    </div>
+                  </div>
+                )}
               </div>
 
               {biddableTeamIds.length > 0 && (
@@ -415,42 +473,68 @@ export function RoomPage() {
                       })}
                     </div>
                   )}
-                  <button
-                    type="button"
-                    onClick={() => void placeBid()}
-                    disabled={!canBid}
-                    className={cn(
-                      'sheen shout relative flex min-h-20 w-full items-center justify-center gap-4 rounded-sheet px-6 text-[clamp(1.25rem,3.5vw,2rem)] transition-[transform,box-shadow,background-color,opacity] duration-150 ease-snap',
-                      'bg-lime text-lime-ink shadow-[0_8px_0_var(--color-lime-deep)] enabled:hover:bg-lime-bright enabled:active:translate-y-[7px] enabled:active:shadow-[0_1px_0_var(--color-lime-deep)]',
-                      'disabled:cursor-not-allowed disabled:bg-stand disabled:text-smoke disabled:shadow-none',
-                    )}
-                  >
-                    {pending ? (
-                      <>
-                        <Spinner /> Placing…
-                      </>
-                    ) : leading ? (
-                      'You lead'
-                    ) : cannotAfford ? (
-                      'Purse too low'
-                    ) : (
-                      <>
-                        Bid {formatRupees(nextAmount)}
-                        {bidderTeam && biddableTeamIds.length > 1 && (
-                          <span className="text-body opacity-70">for {bidderTeam.code}</span>
+                  {sealed ? (
+                    <SealedBid
+                      key={lot.playerId}
+                      basePrice={lot.basePrice}
+                      purse={bidderLive?.purse ?? 0}
+                      placed={sealedBids[`${bidder}:${lot.playerId}`] ?? null}
+                      disabled={connection !== 'live' || snapshot.phase !== 'bidding'}
+                      teamCode={biddableTeamIds.length > 1 ? bidderTeam?.code : undefined}
+                      onSubmit={placeSealed}
+                    />
+                  ) : (
+                    <>
+                      <button
+                        type="button"
+                        onClick={() => void placeBid()}
+                        disabled={!canBid}
+                        className={cn(
+                          'sheen shout relative flex min-h-20 w-full items-center justify-center gap-4 rounded-sheet px-6 text-[clamp(1.25rem,3.5vw,2rem)] transition-[transform,box-shadow,background-color,opacity] duration-150 ease-snap',
+                          'bg-lime text-lime-ink shadow-[0_8px_0_var(--color-lime-deep)] enabled:hover:bg-lime-bright enabled:active:translate-y-[7px] enabled:active:shadow-[0_1px_0_var(--color-lime-deep)]',
+                          'disabled:cursor-not-allowed disabled:bg-stand disabled:text-smoke disabled:shadow-none',
                         )}
-                      </>
-                    )}
-                  </button>
-                  <p className="min-h-5 text-center text-small" aria-live="polite">
-                    {bidError ? (
-                      <span className="text-flare">{bidError}</span>
-                    ) : (
-                      <span className="hidden text-haze lg:inline">
-                        Press <kbd className="rounded bg-stand px-1.5 font-mono">Space</kbd> to bid
-                      </span>
-                    )}
-                  </p>
+                      >
+                        {pending ? (
+                          <>
+                            <Spinner /> Placing…
+                          </>
+                        ) : leading ? (
+                          'You lead'
+                        ) : cannotAfford ? (
+                          'Purse too low'
+                        ) : (
+                          <>
+                            Bid {formatRupees(nextAmount)}
+                            {bidderTeam && biddableTeamIds.length > 1 && (
+                              <span className="text-body opacity-70">for {bidderTeam.code}</span>
+                            )}
+                          </>
+                        )}
+                      </button>
+                      <p className="min-h-5 text-center text-small" aria-live="polite">
+                        {bidError ? (
+                          <span className="text-flare">{bidError}</span>
+                        ) : (
+                          <span className="hidden text-haze lg:inline">
+                            Press <kbd className="rounded bg-stand px-1.5 font-mono">Space</kbd> to
+                            bid
+                          </span>
+                        )}
+                      </p>
+                      <AutoBid
+                        key={`${bidder}:${lot.playerId}`}
+                        current={
+                          bidder && room.autoBids[bidder]?.playerId === lot.playerId
+                            ? room.autoBids[bidder].max
+                            : null
+                        }
+                        minimum={nextAmount}
+                        disabled={connection !== 'live' || snapshot.phase !== 'bidding'}
+                        onSet={armAutoBid}
+                      />
+                    </>
+                  )}
                 </div>
               )}
             </>

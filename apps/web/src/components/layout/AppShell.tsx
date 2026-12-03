@@ -38,7 +38,7 @@ export function AppShell({ user }: { user: CurrentUser }) {
         Skip to content
       </a>
 
-      <header className="sticky top-0 z-30 px-3 pt-3 sm:px-5">
+      <header className="sticky top-0 z-30 px-3 pt-3 sm:px-5 print:hidden">
         <div className="glass mx-auto flex h-16 max-w-6xl items-center gap-2 rounded-full pr-2 pl-5 sm:gap-3">
           <Link to="/" className="text-small sm:text-body" aria-label="HammerXI home">
             <Wordmark />

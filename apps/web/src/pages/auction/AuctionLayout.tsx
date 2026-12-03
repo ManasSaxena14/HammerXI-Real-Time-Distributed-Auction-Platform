@@ -146,6 +146,7 @@ export function AuctionLayout() {
             { to: '', label: 'Teams', end: true },
             { to: 'players', label: 'Players' },
             { to: 'rules', label: 'Rules' },
+            ...(data.status === 'draft' ? [] : [{ to: 'results', label: 'Results' }]),
           ]}
         />
       </div>
