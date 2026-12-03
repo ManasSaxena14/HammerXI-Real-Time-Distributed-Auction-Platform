@@ -4,15 +4,16 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "tsc -p tsconfig.build.json && node scripts/bundle.mjs",
+    "build": "tsc -p tsconfig.build.json && node scripts/bundle.mjs && npm run precompile",
     "predev": "npm run build",
     "dev": "concurrently --kill-others --names tsc,node \"tsc -p tsconfig.build.json --watch --preserveWatchOutput\" \"node --watch --env-file-if-exists=../../.env dist/main.js\"",
-    "start": "node --env-file-if-exists=../../.env dist-bundle/main.mjs",
+    "start": "NODE_COMPILE_CACHE=dist-bundle/.cache node --env-file-if-exists=../../.env dist-bundle/main.mjs",
     "predb:migrate": "npm run build",
     "db:migrate": "node --env-file-if-exists=../../.env dist/database/migrate.js",
     "typecheck": "tsc -p tsconfig.json",
     "test": "vitest run",
-    "dev:auth": "node --env-file-if-exists=../../.env scripts/dev-auth.mjs"
+    "dev:auth": "node --env-file-if-exists=../../.env scripts/dev-auth.mjs",
+    "precompile": "HX_PRECOMPILE=1 NODE_COMPILE_CACHE=dist-bundle/.cache node dist-bundle/main.mjs"
   },
   "dependencies": {
     "@fastify/helmet": "^13.2.0",

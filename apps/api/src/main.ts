@@ -1,3 +1,4 @@
+import module from 'node:module';
 import { createApp } from './app.factory.js';
 import { InvalidEnvError, loadEnv } from './config/env.js';
 
@@ -16,6 +17,13 @@ async function bootstrap(): Promise<void> {
     });
   }
   await app.listen({ port: env.PORT, host: env.HOST });
+}
+
+// Build step for fast cold starts: every module is already loaded by this point, so Node can write
+// its compile cache (NODE_COMPILE_CACHE) and stop before connecting to anything
+if (process.env.HX_PRECOMPILE === '1') {
+  module.flushCompileCache();
+  process.exit(0);
 }
 
 bootstrap().catch((error: unknown) => {
