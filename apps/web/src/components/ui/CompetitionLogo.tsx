@@ -17,14 +17,14 @@ export function CompetitionLogo({
   return (
     <span
       className={cn(
-        'inline-flex shrink-0 items-center justify-center overflow-hidden rounded-[28%] bg-white/95 p-[12%] shadow-[0_10px_30px_-14px_rgb(0_0_0/0.6)]',
+        'inline-flex shrink-0 items-center justify-center overflow-hidden rounded-[28%] bg-white/95 shadow-[0_10px_30px_-14px_rgb(0_0_0/0.6)]',
         className,
       )}
     >
       <img
         src={src}
         alt={`${name} logo`}
-        className="size-full object-contain"
+        className="size-[76%] object-contain"
         loading="lazy"
         decoding="async"
         onError={() => setFailed(true)}
