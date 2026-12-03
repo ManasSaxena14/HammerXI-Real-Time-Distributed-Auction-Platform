@@ -164,6 +164,7 @@ export const players = pgTable('players', {
       'defender',
       'midfielder',
       'forward',
+      'coach',
     ],
   }).notNull(),
   country: text('country').notNull(),
@@ -181,6 +182,15 @@ export const players = pgTable('players', {
   franchiseId: uuid('franchise_id'),
   soldPrice: bigint('sold_price', { mode: 'number' }),
   createdAt: timestamptz('created_at').notNull().defaultNow(),
+  updatedAt: timestamptz('updated_at').notNull().defaultNow(),
+});
+
+export const teamSheets = pgTable('team_sheets', {
+  franchiseId: uuid('franchise_id').primaryKey(),
+  auctionId: uuid('auction_id').notNull(),
+  organizationId: uuid('organization_id').notNull(),
+  sheet: jsonb('sheet').$type<Record<string, unknown>>().notNull(),
+  updatedBy: uuid('updated_by'),
   updatedAt: timestamptz('updated_at').notNull().defaultNow(),
 });
 

@@ -1,0 +1,152 @@
+import { Injectable } from '@nestjs/common';
+import {
+  can,
+  type TeamSheet,
+  type TeamSheetView,
+  type teamSheetRequestSchema,
+} from '@hammerxi/shared';
+import { and, asc, eq } from 'drizzle-orm';
+import type { z } from 'zod';
+import { AppError, notFound } from '../common/app-error.js';
+import { DatabaseService } from '../database/database.service.js';
+import { auctions, franchises, players, teamSheets } from '../database/schema.js';
+import { type Actor, toPlayerSummary } from './auctions.service.js';
+
+const empty = (franchiseId: string): TeamSheet => ({
+  franchiseId,
+  battingOrder: [],
+  formation: null,
+  slots: {},
+  headCoachId: null,
+  updatedAt: null,
+});
+
+// What each team does with the players it bought. Anyone in the league can read a team sheet;
+// only the team's owner, or those running the auction, can change it, and only with players the
+// team actually owns.
+@Injectable()
+export class TeamSheetsService {
+  constructor(private readonly database: DatabaseService) {}
+
+  async get(actor: Actor, auctionId: string, franchiseId: string): Promise<TeamSheetView> {
+    return this.database.withTenant({ userId: actor.userId, orgId: actor.orgId }, async (tx) => {
+      const team = await this.team(tx, actor.orgId, auctionId, franchiseId);
+      const squad = await tx
+        .select()
+        .from(players)
+        .where(and(eq(players.franchiseId, franchiseId), eq(players.status, 'sold')))
+        .orderBy(asc(players.lot));
+      const [saved] = await tx
+        .select()
+        .from(teamSheets)
+        .where(eq(teamSheets.franchiseId, franchiseId));
+      const sheet = saved
+        ? { ...(saved.sheet as unknown as TeamSheet), updatedAt: saved.updatedAt.toISOString() }
+        : empty(franchiseId);
+      // Players sold since the sheet was saved join at the end; players since undone drop out
+      const owned = new Set(squad.map((row) => row.id));
+      sheet.battingOrder = [
+        ...sheet.battingOrder.filter((id) => owned.has(id)),
+        ...squad.map((row) => row.id).filter((id) => !sheet.battingOrder.includes(id)),
+      ];
+      return {
+        sheet,
+        squad: squad.map(toPlayerSummary),
+        canEdit: this.canEdit(actor, team.ownerUserId),
+      };
+    });
+  }
+
+  async save(
+    actor: Actor,
+    auctionId: string,
+    franchiseId: string,
+    input: z.output<typeof teamSheetRequestSchema>,
+  ): Promise<TeamSheetView> {
+    await this.database.withTenant({ userId: actor.userId, orgId: actor.orgId }, async (tx) => {
+      const team = await this.team(tx, actor.orgId, auctionId, franchiseId);
+      if (!this.canEdit(actor, team.ownerUserId)) {
+        throw new AppError('forbidden', "Only this team's owner or the organisers can change it");
+      }
+      const squad = await tx
+        .select({ id: players.id, role: players.role })
+        .from(players)
+        .where(and(eq(players.franchiseId, franchiseId), eq(players.status, 'sold')));
+      const roleOf = new Map(squad.map((row) => [row.id, row.role]));
+      const notOurs = (id: string) => !roleOf.has(id);
+
+      if (
+        input.battingOrder.some(notOurs) ||
+        new Set(input.battingOrder).size !== input.battingOrder.length
+      ) {
+        throw new AppError(
+          'validation_failed',
+          'The batting order must list each squad player once',
+        );
+      }
+      const placed = Object.values(input.slots).filter((id): id is string => Boolean(id));
+      if (placed.some(notOurs) || new Set(placed).size !== placed.length) {
+        throw new AppError(
+          'validation_failed',
+          'Each position needs a different player from the squad',
+        );
+      }
+      if (placed.some((id) => roleOf.get(id) === 'coach')) {
+        throw new AppError('validation_failed', 'A head coach cannot play in the side');
+      }
+      if (input.headCoachId && roleOf.get(input.headCoachId) !== 'coach') {
+        throw new AppError('validation_failed', 'The head coach must be a coach this team bought');
+      }
+      if (input.formation === null && placed.length > 0) {
+        throw new AppError('validation_failed', 'Choose a formation first');
+      }
+
+      const sheet = {
+        franchiseId,
+        battingOrder: input.battingOrder,
+        formation: input.formation,
+        slots: input.slots,
+        headCoachId: input.headCoachId,
+      };
+      await tx
+        .insert(teamSheets)
+        .values({
+          franchiseId,
+          auctionId,
+          organizationId: actor.orgId,
+          sheet,
+          updatedBy: actor.userId,
+        })
+        .onConflictDoUpdate({
+          target: teamSheets.franchiseId,
+          set: { sheet, updatedBy: actor.userId, updatedAt: new Date() },
+        });
+    });
+    return this.get(actor, auctionId, franchiseId);
+  }
+
+  private canEdit(actor: Actor, ownerUserId: string | null): boolean {
+    return can(actor.role, 'auctions:manage') || ownerUserId === actor.userId;
+  }
+
+  private async team(
+    tx: Parameters<Parameters<DatabaseService['withTenant']>[1]>[0],
+    orgId: string,
+    auctionId: string,
+    franchiseId: string,
+  ) {
+    const [row] = await tx
+      .select({ id: franchises.id, ownerUserId: franchises.ownerUserId })
+      .from(franchises)
+      .innerJoin(auctions, eq(auctions.id, franchises.auctionId))
+      .where(
+        and(
+          eq(franchises.id, franchiseId),
+          eq(franchises.auctionId, auctionId),
+          eq(auctions.organizationId, orgId),
+        ),
+      );
+    if (!row) throw notFound('Team');
+    return row;
+  }
+}

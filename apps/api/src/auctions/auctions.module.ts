@@ -6,10 +6,18 @@ import { PresetsController } from './presets.controller.js';
 import { AuctionsService } from './auctions.service.js';
 import { PresetsService } from './presets.service.js';
 import { ReportsService } from './reports.service.js';
+import { TeamSheetsService } from './team-sheets.service.js';
 
 @Module({
   controllers: [AuctionsController, PresetsController],
-  providers: [AuctionsService, AuctionCache, PresetsService, ReportsService, OrganizationGuard],
+  providers: [
+    AuctionsService,
+    AuctionCache,
+    PresetsService,
+    ReportsService,
+    TeamSheetsService,
+    OrganizationGuard,
+  ],
   exports: [AuctionCache],
 })
 export class AuctionsModule {}

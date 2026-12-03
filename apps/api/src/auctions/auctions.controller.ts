@@ -7,6 +7,7 @@ import {
   Param,
   Patch,
   Post,
+  Put,
   Query,
   Res,
   UseGuards,
@@ -19,6 +20,7 @@ import {
   playerInputSchema,
   playerListQuerySchema,
   updateAuctionRequestSchema,
+  teamSheetRequestSchema,
   updateFranchiseRequestSchema,
   updatePlayerRequestSchema,
 } from '@hammerxi/shared';
@@ -29,6 +31,7 @@ import { OrganizationGuard, RequirePermission } from '../organizations/organizat
 import type { FastifyReply } from 'fastify';
 import { type Actor, AuctionsService } from './auctions.service.js';
 import { ReportsService } from './reports.service.js';
+import { TeamSheetsService } from './team-sheets.service.js';
 
 const actorOf = (auth: AuthContext, membership: MembershipContext): Actor => ({
   userId: auth.userId,
@@ -41,6 +44,7 @@ export class AuctionsController {
   constructor(
     private readonly auctions: AuctionsService,
     private readonly reports: ReportsService,
+    private readonly sheets: TeamSheetsService,
   ) {}
 
   @Get('auction-presets')
@@ -200,6 +204,39 @@ export class AuctionsController {
         client,
       ),
     };
+  }
+
+  @Get('auctions/:auctionId/franchises/:franchiseId/sheet')
+  @RequirePermission('auctions:read')
+  async teamSheet(
+    @Auth() auth: AuthContext,
+    @Membership() membership: MembershipContext,
+    @Param('auctionId') auctionId: string,
+    @Param('franchiseId') franchiseId: string,
+  ) {
+    return this.sheets.get(
+      actorOf(auth, membership),
+      parseId(auctionId, 'Auction'),
+      parseId(franchiseId, 'Team'),
+    );
+  }
+
+  // Readers may call this; the service lets through only the team's owner and the organisers
+  @Put('auctions/:auctionId/franchises/:franchiseId/sheet')
+  @RequirePermission('auctions:read')
+  async saveTeamSheet(
+    @Auth() auth: AuthContext,
+    @Membership() membership: MembershipContext,
+    @Param('auctionId') auctionId: string,
+    @Param('franchiseId') franchiseId: string,
+    @Body() body: unknown,
+  ) {
+    return this.sheets.save(
+      actorOf(auth, membership),
+      parseId(auctionId, 'Auction'),
+      parseId(franchiseId, 'Team'),
+      parseInput(teamSheetRequestSchema, body),
+    );
   }
 
   @Delete('auctions/:auctionId/franchises/:franchiseId')

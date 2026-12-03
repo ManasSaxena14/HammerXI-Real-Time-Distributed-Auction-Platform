@@ -51,6 +51,10 @@ export function parseCsv(text: string): string[][] {
 }
 
 const roleAliases: Record<string, PlayerRole> = {
+  coach: 'coach',
+  headcoach: 'coach',
+  manager: 'coach',
+  hc: 'coach',
   goalkeeper: 'goalkeeper',
   goalie: 'goalkeeper',
   gk: 'goalkeeper',

@@ -881,21 +881,23 @@ export class AuctionsService {
   }
 
   private toPlayer(row: typeof players.$inferSelect): PlayerSummary {
-    return {
-      id: row.id,
-      lot: row.lot,
-      name: row.name,
-      role: row.role,
-      country: row.country,
-      overseas: row.overseas,
-      capped: row.capped,
-      basePrice: row.basePrice,
-      setName: row.setName,
-      imageUrl: row.imageUrl,
-      rating: row.rating,
-      style: row.style,
-      stats: row.stats as PlayerStats | null,
-      status: row.status,
-    };
+    return toPlayerSummary(row);
   }
 }
+
+export const toPlayerSummary = (row: typeof players.$inferSelect): PlayerSummary => ({
+  id: row.id,
+  lot: row.lot,
+  name: row.name,
+  role: row.role,
+  country: row.country,
+  overseas: row.overseas,
+  capped: row.capped,
+  basePrice: row.basePrice,
+  setName: row.setName,
+  imageUrl: row.imageUrl,
+  rating: row.rating,
+  style: row.style,
+  stats: row.stats as PlayerStats | null,
+  status: row.status,
+});
