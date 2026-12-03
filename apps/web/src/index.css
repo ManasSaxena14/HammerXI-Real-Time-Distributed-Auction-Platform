@@ -7,8 +7,8 @@
 */
 @theme {
   --font-display: 'Unbounded Variable', 'Arial Black', sans-serif;
-  --font-sans: 'Space Grotesk Variable', ui-sans-serif, system-ui, sans-serif;
-  --font-mono: 'JetBrains Mono Variable', ui-monospace, Menlo, monospace;
+  --font-sans: 'Geist Variable', ui-sans-serif, system-ui, sans-serif;
+  --font-mono: 'Geist Mono Variable', ui-monospace, Menlo, monospace;
 
   /* Stands: one cool near-black hue, a few points lighter per level */
   --color-void: #07070b;
@@ -71,6 +71,10 @@
 
   body {
     @apply bg-void font-sans text-body text-chalk;
+    /* Geist reads a touch loose at UI sizes; a hair of negative tracking tightens it */
+    letter-spacing: -0.006em;
+    font-optical-sizing: auto;
+    text-rendering: optimizeLegibility;
   }
 
   /* Film grain over everything, so the flat blacks read as a broadcast feed rather than a screen */
@@ -122,8 +126,10 @@
   font-family: var(--font-mono);
   font-size: var(--text-caption);
   line-height: var(--text-caption--line-height);
-  letter-spacing: 0.1em;
+  font-weight: 500;
+  letter-spacing: 0.12em;
   text-transform: uppercase;
+  font-variant-numeric: tabular-nums;
 }
 
 /* Frosted panel over the stands */
