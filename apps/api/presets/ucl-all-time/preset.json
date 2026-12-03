@@ -1,0 +1,133 @@
+{
+  "name": "Champions League all-time",
+  "description": "Nine of Europe's biggest clubs bid for 465 of the greatest footballers ever, rated within their position from career records and honours.",
+  "logoUrl": "https://upload.wikimedia.org/wikipedia/en/f/f5/UEFA_Champions_League.svg",
+  "sport": "football",
+  "featured": {
+    "sport": "Football",
+    "tagline": "465 of the greatest footballers ever. Nine of Europe's biggest clubs.",
+    "accent": "#5ab0ff",
+    "order": 2
+  },
+  "rules": {
+    "purse": 1000000000,
+    "squadMin": 18,
+    "squadMax": 25,
+    "overseasMax": 25,
+    "homeCountry": "Europe",
+    "format": "open",
+    "currency": "EUR",
+    "increments": [
+      {
+        "upTo": 10000000,
+        "step": 500000
+      },
+      {
+        "upTo": 30000000,
+        "step": 1000000
+      },
+      {
+        "upTo": 75000000,
+        "step": 2500000
+      },
+      {
+        "upTo": null,
+        "step": 5000000
+      }
+    ]
+  },
+  "franchises": [
+    {
+      "name": "Real Madrid",
+      "code": "RMA",
+      "primaryColor": "#f2f2f2",
+      "secondaryColor": "#00529f",
+      "logoUrl": "https://upload.wikimedia.org/wikipedia/en/5/56/Real_Madrid_CF.svg"
+    },
+    {
+      "name": "Barcelona",
+      "code": "BAR",
+      "primaryColor": "#a50044",
+      "secondaryColor": "#004d98",
+      "logoUrl": "https://upload.wikimedia.org/wikipedia/en/4/47/FC_Barcelona_%28crest%29.svg"
+    },
+    {
+      "name": "Bayern Munich",
+      "code": "BAY",
+      "primaryColor": "#dc052d",
+      "secondaryColor": "#0066b2",
+      "logoUrl": "https://commons.wikimedia.org/wiki/Special:FilePath/FC%20Bayern%20München%20logo%20(2024).svg?width=256"
+    },
+    {
+      "name": "Liverpool",
+      "code": "LIV",
+      "primaryColor": "#c8102e",
+      "secondaryColor": "#00b2a9",
+      "logoUrl": "https://upload.wikimedia.org/wikipedia/en/0/0c/Liverpool_FC.svg"
+    },
+    {
+      "name": "Manchester United",
+      "code": "MUN",
+      "primaryColor": "#da291c",
+      "secondaryColor": "#fbe122",
+      "logoUrl": "https://upload.wikimedia.org/wikipedia/en/7/7a/Manchester_United_FC_crest.svg"
+    },
+    {
+      "name": "AC Milan",
+      "code": "MIL",
+      "primaryColor": "#fb090b",
+      "secondaryColor": "#1a1a1a",
+      "logoUrl": "https://commons.wikimedia.org/wiki/Special:FilePath/Logo%20of%20AC%20Milan.svg?width=256"
+    },
+    {
+      "name": "Inter Milan",
+      "code": "INT",
+      "primaryColor": "#0068a8",
+      "secondaryColor": "#1a1a1a",
+      "logoUrl": "https://commons.wikimedia.org/wiki/Special:FilePath/FC%20Internazionale%20Milano%202021.svg?width=256"
+    },
+    {
+      "name": "Manchester City",
+      "code": "MCI",
+      "primaryColor": "#6cabdd",
+      "secondaryColor": "#1c2c5b",
+      "logoUrl": "https://upload.wikimedia.org/wikipedia/en/e/eb/Manchester_City_FC_badge.svg"
+    },
+    {
+      "name": "Arsenal",
+      "code": "ARS",
+      "primaryColor": "#ef0107",
+      "secondaryColor": "#063672",
+      "logoUrl": "https://upload.wikimedia.org/wikipedia/en/5/53/Arsenal_FC.svg"
+    }
+  ],
+  "modes": [
+    {
+      "mode": "mega",
+      "label": "Mega auction",
+      "purse": 1000000000,
+      "squadMin": 18,
+      "squadMax": 25,
+      "overseasMax": 25,
+      "poolSize": null
+    },
+    {
+      "mode": "mini",
+      "label": "11-player mini",
+      "purse": 800000000,
+      "squadMin": 11,
+      "squadMax": 11,
+      "overseasMax": 11,
+      "poolSize": 200
+    },
+    {
+      "mode": "small",
+      "label": "5-a-side sprint",
+      "purse": 300000000,
+      "squadMin": 5,
+      "squadMax": 5,
+      "overseasMax": 5,
+      "poolSize": 60
+    }
+  ]
+}
