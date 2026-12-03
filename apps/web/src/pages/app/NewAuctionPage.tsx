@@ -22,6 +22,7 @@ import { cn } from '../../lib/cn';
 import { useOrganizations } from '../../lib/organizations';
 import { keys } from '../../lib/query';
 import { useTitle } from '../../lib/useTitle';
+import { CompetitionLogo } from '../../components/ui/CompetitionLogo';
 
 const NEW_LEAGUE = 'new';
 
@@ -127,6 +128,7 @@ export function NewAuctionPage() {
       body: item.featured?.tagline ?? item.description,
       crests: item.crests.slice(0, 4),
       accent: item.featured?.accent ?? null,
+      logoUrl: item.logoUrl,
     })),
   ];
   // With nothing ready-made installed, an empty auction is the only way to begin
@@ -138,6 +140,7 @@ export function NewAuctionPage() {
       body: 'Default rules. Add your own teams, import your own players.',
       crests: [],
       accent: null,
+      logoUrl: null,
     });
   }
 
@@ -186,7 +189,14 @@ export function NewAuctionPage() {
                     className="sr-only"
                   />
                   <span className="flex items-center justify-between gap-2">
-                    <span className="shout text-body">{option.title}</span>
+                    <span className="flex min-w-0 items-center gap-2.5">
+                      <CompetitionLogo
+                        src={option.logoUrl}
+                        name={option.title}
+                        className="size-9"
+                      />
+                      <span className="shout text-body">{option.title}</span>
+                    </span>
                     <span
                       className={cn(
                         'flex size-6 items-center justify-center rounded-full transition-[transform,background-color] duration-200 ease-spring',

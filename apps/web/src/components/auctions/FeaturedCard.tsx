@@ -3,6 +3,7 @@ import { ArrowUpRight, Lock } from 'lucide-react';
 import { Link } from 'react-router';
 import { Tilt } from '../motion/Tilt';
 import { Crest } from '../ui/Crest';
+import { CompetitionLogo } from '../ui/CompetitionLogo';
 
 // A ready-made auction on the home page: its teams, its size and one click to start it
 export function FeaturedCard({ preset }: { preset: AuctionPreset }) {
@@ -18,12 +19,15 @@ export function FeaturedCard({ preset }: { preset: AuctionPreset }) {
         }}
       >
         <div className="flex items-start justify-between gap-3">
-          <span
-            className="tag rounded-full px-3 py-1.5 font-bold text-void"
-            style={{ background: accent }}
-          >
-            {preset.featured?.sport ?? 'Auction'}
-          </span>
+          <div className="flex items-center gap-3">
+            <CompetitionLogo src={preset.logoUrl} name={preset.name} className="size-14" />
+            <span
+              className="tag rounded-full px-3 py-1.5 font-bold text-void"
+              style={{ background: accent }}
+            >
+              {preset.featured?.sport ?? 'Auction'}
+            </span>
+          </div>
           <span className="flex size-11 items-center justify-center rounded-full bg-stand transition-transform duration-200 ease-spring group-hover:rotate-45">
             <ArrowUpRight aria-hidden className="size-5" />
           </span>
