@@ -431,9 +431,12 @@ Every endpoint except health needs `Authorization: Bearer <Neon Auth JWT>`. Erro
 ## Auction presets
 
 Presets live in `apps/api/presets/<id>/` as a `preset.json` (rules and franchises) and a
-`players.csv`. The repository ships `sample-league`, with made-up teams and players. Private presets
-go in `apps/api/presets/local/`, and their logos in `apps/web/public/presets/<id>/`; both folders are
-git-ignored. A player photo is an `Image` column in `players.csv` (an https URL, or a file name
+`players.csv`, with an optional `stats.json` of ratings and figures. The repository ships five
+leagues (IPL, Champions League, Pro Kabaddi, Big Bash and ISL, all-time squads) and `sample-league`,
+a made-up league used only when no other preset is present. Private presets go in
+`apps/api/presets/local/`, and their files in `apps/web/public/presets/<id>/`; both folders are
+git-ignored. Shipped presets link their images, so a deployment shows them without any local files.
+A player photo is an `Image` column in `players.csv` (an https URL, or a file name
 in `apps/web/public/presets/<id>/players/`), or simply a file in that folder named after the player,
 such as `virat-kohli.jpg`, or after the player's `Ref`. Players without a photo get an initials
 badge. The competition's own emblem is a top-level `logo` (a file in that same folder) or
@@ -442,6 +445,16 @@ and the projector view. An optional `modes` list in `preset.json` sets each form
 size, overseas limit and pool size (`null` for the whole list); a league without one gets formats
 worked out from its rules. A `sold.mp3` in the preset folder plays when a player is sold; without one, the room
 synthesises its own fanfare.
+
+### Data sources
+
+- Cricket match data from [Cricsheet](https://cricsheet.org), under the Open Data Commons
+  Attribution licence
+- Player details from [Wikidata](https://www.wikidata.org), under CC0
+- Player photos are linked from [Wikimedia Commons](https://commons.wikimedia.org); each preset's
+  `photo-credits.json` lists the author and licence of every photo
+- Team and league logos are linked from Wikipedia and belong to their owners. HammerXI is not
+  affiliated with any league or team
 
 ## Scripts
 
