@@ -265,12 +265,17 @@ possible:
 - The API ships as one bundled file with a compile cache written at build time, so it answers about
   0.35 seconds after the process starts, against 0.95 seconds for the unbundled build (measured
   locally, from process start to the first answered request)
+- The list of ready-made auctions, which the first page asks for, is read in the background as
+  soon as the server answers, so the first visitor does not wait for it
 - The first database connection opens while the server starts, and may take up to 10 seconds, the
   time a suspended free database needs to wake, so the first request does not fail
 - The web app repeats a read through the few seconds a waking or redeploying server answers 502 to
   504, and never repeats a write
-- `.github/workflows/keep-warm.yml` pings the service every 10 minutes once the `HAMMERXI_URL`
-  repository variable is set, so it rarely sleeps at all; one always-on service fits the free hours.
+- `.github/workflows/keep-warm.yml` pings the service every 5 minutes once the `HAMMERXI_URL`
+  repository variable is set (Settings, Secrets and variables, Actions, Variables), so it does not
+  sleep; one always-on service fits the free hours. GitHub can run a scheduled job late, so for a
+  second safety net point a free uptime monitor such as UptimeRobot at `/api/health/live` every 5
+  minutes.
   The ping and Render's health check use the liveness endpoint, which leaves the database free to
   sleep between real visits
 - A running auction is rebuilt from PostgreSQL on its first request after a restart
