@@ -12,3 +12,4 @@ apps/api/presets/local/
 apps/web/public/presets/
 .cluster/
 load-results/
+dist-bundle/
