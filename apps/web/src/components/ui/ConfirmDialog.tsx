@@ -40,7 +40,7 @@ export function ConfirmDialog({
             event.preventDefault();
             opener.current?.focus();
           }}
-          className="fixed top-1/2 left-1/2 z-50 w-[calc(100vw-2rem)] max-w-md -translate-x-1/2 -translate-y-1/2 animate-[rise_260ms_var(--ease-spring)] rounded-sheet bg-deck p-7 shadow-[inset_0_0_0_1px_var(--color-rail-strong),0_30px_80px_rgb(0_0_0/0.7)]"
+          className="fixed top-1/2 left-1/2 z-50 w-[calc(100vw-2rem)] max-w-md -translate-x-1/2 -translate-y-1/2 animate-[rise_220ms_var(--ease-snap)] rounded-sheet bg-deck p-7 shadow-[inset_0_0_0_1px_var(--color-rail-strong),0_30px_80px_rgb(0_0_0/0.7)]"
         >
           <Dialog.Title className="shout text-h3">{title}</Dialog.Title>
           <Dialog.Description className="mt-3 text-body text-mist">

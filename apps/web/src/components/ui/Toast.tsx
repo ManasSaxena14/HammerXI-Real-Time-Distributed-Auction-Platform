@@ -26,7 +26,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
         {toasts.map((toast) => (
           <div
             key={toast.id}
-            className="flex animate-[rise_260ms_var(--ease-spring)] items-center gap-2.5 rounded-full bg-chalk px-5 py-3 text-body font-semibold text-void shadow-[0_12px_40px_rgb(0_0_0/0.5)]"
+            className="flex animate-[rise_220ms_var(--ease-snap)] items-center gap-2.5 rounded-full bg-chalk px-5 py-3 text-body font-semibold text-void shadow-[0_12px_40px_rgb(0_0_0/0.5)]"
           >
             <Check aria-hidden className="size-4 rounded-full bg-lime p-0.5 text-lime-ink" />
             {toast.message}

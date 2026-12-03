@@ -20,7 +20,7 @@ export function Sheet({
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
       <Dialog.Portal>
         <Dialog.Overlay className="fixed inset-0 z-40 bg-pit/80 backdrop-blur-sm animate-[pop_160ms_var(--ease-snap)]" />
-        <Dialog.Content className="fixed inset-x-0 bottom-0 z-50 max-h-[92dvh] overflow-y-auto rounded-t-sheet bg-deck p-6 shadow-[inset_0_0_0_1px_var(--color-rail-strong),0_30px_80px_rgb(0_0_0/0.7)] animate-[rise_280ms_var(--ease-snap)] sm:inset-auto sm:top-1/2 sm:left-1/2 sm:w-[calc(100vw-2rem)] sm:max-w-xl sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-sheet sm:p-8">
+        <Dialog.Content className="fixed inset-x-0 bottom-0 z-50 max-h-[92dvh] overflow-y-auto rounded-t-sheet bg-deck p-6 shadow-[inset_0_0_0_1px_var(--color-rail-strong),0_30px_80px_rgb(0_0_0/0.7)] animate-[rise_220ms_var(--ease-snap)] sm:inset-auto sm:top-1/2 sm:left-1/2 sm:w-[calc(100vw-2rem)] sm:max-w-xl sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-sheet sm:p-8">
           <div className="flex items-start justify-between gap-4">
             <Dialog.Title className="shout text-h3">{title}</Dialog.Title>
             <Dialog.Close
