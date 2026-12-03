@@ -197,8 +197,10 @@ export class LiveGateway implements OnApplicationBootstrap, OnApplicationShutdow
 
       const canRun = can(found.role, 'auctions:run');
       // Those running the room can take floor bids for any team; team owners bid for their own
+      // A team the person runs comes first, so the room bids for it unless they pick another
       const biddable = found.teams
         .filter((team) => canRun || team.owner === userId)
+        .sort((a, b) => Number(b.owner === userId) - Number(a.owner === userId))
         .map((team) => team.id);
       socket.data.access.set(auctionId, { orgId, teams: new Set(biddable) });
       await socket.join(roomOf(auctionId));
