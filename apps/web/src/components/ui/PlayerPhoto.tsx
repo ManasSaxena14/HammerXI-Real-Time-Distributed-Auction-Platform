@@ -10,6 +10,16 @@ const initials = (name: string) =>
     .join('')
     .toUpperCase();
 
+// Action shots carry where the face is as `#focus=x,y,zoom` (percentages and a scale), so the
+// badge can frame the face rather than the whole field. The fragment never reaches the server.
+function focusOf(url: string) {
+  const match = /#focus=([\d.]+),([\d.]+),([\d.]+)$/.exec(url);
+  if (!match) return undefined;
+  const [x, y, zoom] = match.slice(1).map(Number) as [number, number, number];
+  const origin = `${x}% ${y}%`;
+  return { objectPosition: origin, transformOrigin: origin, transform: `scale(${zoom})` };
+}
+
 // A player's photo, or an initials badge when there is none or it fails to load
 export function PlayerPhoto({
   name,
@@ -45,6 +55,7 @@ export function PlayerPhoto({
           decoding="async"
           referrerPolicy="no-referrer"
           onError={() => setFailed(imageUrl)}
+          style={focusOf(imageUrl)}
           className="size-full object-cover object-top"
         />
       ) : (
