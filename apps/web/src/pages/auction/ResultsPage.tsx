@@ -127,7 +127,7 @@ export function ResultsPage() {
           <h2 id="top-heading" className="shout text-h3">
             Biggest buys
           </h2>
-          <ol className="stagger grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
+          <ol className="stagger grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-5">
             {data.topBuys.map((player, index) => {
               const team = teamsById.get(player.franchiseId);
               return (
@@ -162,7 +162,7 @@ export function ResultsPage() {
         <h2 id="squads-heading" className="shout text-h3">
           Squads
         </h2>
-        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
           {data.teams.map((team) => (
             <SquadCard key={team.id} team={team} />
           ))}

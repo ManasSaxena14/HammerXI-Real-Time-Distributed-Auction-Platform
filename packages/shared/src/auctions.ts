@@ -347,9 +347,20 @@ export interface UpcomingAuction {
   accent: string;
 }
 
+// A few of the best-rated players from the leading featured auction, for the home page
+export interface ShowcasePlayer {
+  name: string;
+  role: PlayerRole;
+  country: string;
+  imageUrl: string;
+  rating: number;
+  basePrice: number;
+}
+
 export interface PresetCatalogue {
   presets: AuctionPreset[];
   upcoming: UpcomingAuction[];
+  showcase: ShowcasePlayer[];
 }
 
 // ₹2 Cr, ₹75 L, ₹1.25 Cr

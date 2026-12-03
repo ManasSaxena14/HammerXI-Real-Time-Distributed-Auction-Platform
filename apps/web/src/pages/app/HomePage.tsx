@@ -1,9 +1,12 @@
 import { createOrganizationRequestSchema, type OrganizationDetail } from '@hammerxi/shared';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { ArrowUpRight, Plus } from 'lucide-react';
+import { ArrowUpRight, Gavel, Plus } from 'lucide-react';
 import { type FormEvent, lazy, Suspense, useEffect, useRef } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
 import { FeaturedCard, UpcomingCard } from '../../components/auctions/FeaturedCard';
+import { LiveLotTeaser } from '../../components/home/LiveLotTeaser';
+import { CountUp } from '../../components/motion/CountUp';
+import { Ticker } from '../../components/motion/Ticker';
 import { Headline, Word } from '../../components/motion/Headline';
 import { Tilt } from '../../components/motion/Tilt';
 import { Button } from '../../components/ui/Button';
@@ -104,24 +107,86 @@ export function HomePage() {
   const empty = list.length === 0;
 
   const featured = catalogue.data?.presets.filter((preset) => preset.featured) ?? [];
+  const lead = featured[0];
+  const showcase = catalogue.data?.showcase ?? [];
   const upcoming = catalogue.data?.upcoming ?? [];
 
   return (
     <div className="flex flex-col gap-16">
-      <header className="relative">
-        <div className="pointer-events-none absolute -top-10 right-0 size-40 sm:size-56 lg:-top-16 lg:size-72">
-          <Suspense fallback={null}>
-            <StadiumBall />
-          </Suspense>
+      <header className="relative grid items-center gap-10 overflow-x-clip lg:overflow-x-visible lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] lg:gap-14">
+        <div className="relative z-10">
+          <p className="tag text-pink">Hey {firstName}</p>
+          <Headline className="mt-4 max-w-3xl text-[clamp(2.5rem,7vw,5.25rem)] leading-[0.9]">
+            <Word>Pick</Word> <Word>an</Word> <Word>auction.</Word>{' '}
+            <Word className="text-lime">Bring</Word> <Word className="text-lime">the</Word>{' '}
+            <Word className="text-lime">hammer.</Word>
+          </Headline>
+          <p className="mt-5 max-w-xl text-lead text-mist">
+            Run a live player auction where every bid lands on every screen at once. Start a
+            ready-made league in one click, or build your own.
+          </p>
+          <div className="mt-8 flex flex-wrap items-center gap-3">
+            {lead && (
+              <Link
+                to={`/auctions/new?preset=${lead.id}`}
+                className="sheen shout group inline-flex h-13 items-center gap-3 rounded-control bg-lime px-6 text-body text-lime-ink shadow-[0_6px_0_var(--color-lime-deep)] transition-[transform,box-shadow,background-color] duration-150 ease-snap hover:bg-lime-bright focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-lime active:translate-y-[5px] active:shadow-[0_1px_0_var(--color-lime-deep)]"
+              >
+                <Gavel
+                  aria-hidden
+                  className="size-5 transition-transform duration-200 ease-spring group-hover:-rotate-12"
+                />
+                Start {lead.name}
+              </Link>
+            )}
+            <Link
+              to="/auctions/new"
+              className="inline-flex h-13 items-center gap-2 rounded-control px-5 text-body font-semibold text-chalk shadow-[inset_0_0_0_1px_var(--color-rail-strong)] transition-[background-color,box-shadow] duration-150 hover:bg-stand focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-lime"
+            >
+              <Plus aria-hidden className="size-5" /> Build your own
+            </Link>
+          </div>
+          {lead && (
+            <dl className="stagger mt-10 grid max-w-md grid-cols-3 gap-4">
+              {[
+                ['Players', lead.playerCount],
+                ['Teams', lead.franchiseCount],
+                ['Formats', 2],
+              ].map(([label, value]) => (
+                <div key={label} className="border-l-2 border-[var(--color-rail-strong)] pl-3">
+                  <dt className="tag text-haze">{label}</dt>
+                  <dd className="shout mt-1 text-h2 text-chalk tabular">
+                    <CountUp value={Number(value)} />
+                  </dd>
+                </div>
+              ))}
+            </dl>
+          )}
         </div>
-        <p className="tag text-pink">Hey {firstName}</p>
-        <Headline className="relative z-10 mt-4 max-w-3xl text-[clamp(2.5rem,7vw,5.5rem)] leading-[0.9] sm:max-lg:pr-52">
-          <Word>Pick</Word> <Word>an</Word> <Word className="text-lime">auction.</Word>
-        </Headline>
-        <p className="relative mt-5 max-w-xl text-lead text-mist">
-          Start a ready-made league in one click, or build your own with the button at the top.
-        </p>
+
+        <div className="relative">
+          <div className="pointer-events-none absolute -top-16 -right-8 z-0 size-36 opacity-90 sm:size-44 lg:-top-20 lg:-right-12 lg:size-52">
+            <Suspense fallback={null}>
+              <StadiumBall />
+            </Suspense>
+          </div>
+          <div className="relative z-10">
+            {lead && showcase.length > 1 ? (
+              <LiveLotTeaser
+                players={showcase}
+                teams={lead.crests}
+                accent={lead.featured?.accent ?? '#d4ff3a'}
+              />
+            ) : null}
+          </div>
+        </div>
       </header>
+
+      {showcase.length > 0 && (
+        <Ticker
+          className="-mx-3 -rotate-1 sm:-mx-5 lg:-mx-8"
+          items={showcase.map((player) => `${player.name} ${player.rating}`)}
+        />
+      )}
 
       <section aria-labelledby="featured-heading">
         <h2 id="featured-heading" className="tag text-haze">

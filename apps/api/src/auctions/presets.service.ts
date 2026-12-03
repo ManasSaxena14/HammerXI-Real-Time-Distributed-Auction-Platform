@@ -6,6 +6,7 @@ import {
   type AuctionPreset,
   auctionRulesSchema,
   type PresetCatalogue,
+  type ShowcasePlayer,
   type UpcomingAuction,
   franchiseInputSchema,
   type AuctionRules,
@@ -135,7 +136,38 @@ export class PresetsService {
         }
       }
     }
-    return { presets, upcoming };
+    return { presets, upcoming, showcase: this.showcase(presets[0]?.id) };
+  }
+
+  // The best-rated players with photos, one per profile in turn so the reel mixes batters,
+  // keepers, all-rounders and bowlers
+  private showcase(presetId: string | undefined): ShowcasePlayer[] {
+    const preset = presetId ? this.get(presetId) : undefined;
+    if (!preset) return [];
+    const rated = preset.players
+      .map(({ input }) => input)
+      .filter((player) => player.imageUrl && player.rating != null)
+      .sort((a, b) => b.rating! - a.rating!);
+    const picked: ShowcasePlayer[] = [];
+    const byRole = new Map<string, typeof rated>();
+    for (const player of rated)
+      byRole.set(player.role, [...(byRole.get(player.role) ?? []), player]);
+    for (let round = 0; picked.length < 8 && round < 8; round++) {
+      for (const players of byRole.values()) {
+        const player = players[round];
+        if (player && picked.length < 8) {
+          picked.push({
+            name: player.name,
+            role: player.role,
+            country: player.country,
+            imageUrl: player.imageUrl!,
+            rating: player.rating!,
+            basePrice: player.basePrice,
+          });
+        }
+      }
+    }
+    return picked;
   }
 
   get(id: string): LoadedPreset | undefined {

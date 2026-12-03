@@ -4,9 +4,6 @@ Real-time cricket player auction platform built with TypeScript, React, NestJS, 
 
 [![CI](https://github.com/ManasSaxena14/HammerXI-Real-Time-Distributed-Cricket-Auction-Platform/actions/workflows/ci.yml/badge.svg)](https://github.com/ManasSaxena14/HammerXI-Real-Time-Distributed-Cricket-Auction-Platform/actions/workflows/ci.yml)
 
-> In active development. Accounts, organisations, auction setup, live bidding in two formats with
-> auto-bid, crash recovery, multi-node deployment behind Nginx and reports are in place.
-
 ## Features
 
 **Accounts**
@@ -139,6 +136,9 @@ Real-time cricket player auction platform built with TypeScript, React, NestJS, 
 
 - Dark, high-contrast design built for a live event, with a 3D cricket ball rendered in Three.js
 - GSAP headline and ticker motion, sliding tabs, pointer-lit cards and staggered lists
+- The home page plays a lot under the hammer with real top-rated players from the featured auction:
+  bids roll the price, the clock drains between them, and the hammer falls, on a loop that pauses
+  off screen
 - Heavy pieces load on demand, pause when off-screen and respect reduced-motion settings
 
 ## Tech stack
@@ -151,7 +151,97 @@ Real-time cricket player auction platform built with TypeScript, React, NestJS, 
 | Identity | Neon Auth (Better Auth), Ed25519 JWTs                                          |
 | Quality  | TypeScript, ESLint, Prettier, Vitest                                           |
 | Scale    | Nginx, Socket.IO Redis Streams adapter                                         |
+| Observe  | Prometheus metrics (prom-client), Grafana dashboard, alert rules, k6           |
 | Delivery | GitHub Actions                                                                 |
+
+## Measured results
+
+Measured on 3 December 2026 on one laptop (Apple M3, 8 cores, 8 GB) running everything at once:
+the API, PostgreSQL 15, Redis 8 and the load generator. These are local results; the free hosted
+services are never load tested. Raw output is written to `load-results/`.
+
+**Bids** (`npm run load:bids -- --clients 100 --lots 5 --seconds 6`): 100 live connections, 8
+teams, everyone bidding as fast as the per-connection limit allows.
+
+| Setup                    | Bid attempts | Accepted/s | Bid answered p50 / p95 / p99 | Bid reaches all screens p50 / p95 / p99 | Record correct |
+| ------------------------ | -----------: | ---------: | ---------------------------- | --------------------------------------- | -------------- |
+| One node                 |       13,758 |        192 | 1.7 / 20 / 84 ms             | 2.6 / 7.7 / 16 ms                       | Yes            |
+| Three nodes behind Nginx |       12,521 |        131 | 3.4 / 112 / 261 ms           | 4.1 / 24 / 61 ms                        | Yes            |
+
+"Record correct" is checked after each run from PostgreSQL: every sequence number once and in
+order, bids within a lot strictly rising, and every sale to the last accepted bid at its price.
+Most rejected attempts are `stale_amount`: two teams bid the same step and the script lets exactly
+one through, which is the point.
+
+**Reads** (`npm run load:http -- --rate 800`, k6): the live snapshot, auction detail and player list
+in a 60/25/15 mix, ramping to the target rate.
+
+| Setup                    | Target rate | Snapshot p95 / p99 | Failed | Objectives |
+| ------------------------ | ----------: | ------------------ | -----: | ---------- |
+| One node, before tuning  |       800/s | 907 ms / 1.2 s     |     0% | Missed     |
+| One node                 |       800/s | 2.4 ms / 42 ms     |     0% | Met        |
+| One node                 |     1,500/s | 204 ms / 917 ms    |     0% | Missed     |
+| Three nodes behind Nginx |     1,500/s | 614 ms / 1.2 s     |     0% | Missed     |
+
+What the numbers showed, and what changed because of them:
+
+- The first read run saturated at about 550 requests a second. Every snapshot opened a database
+  transaction to count the players left, and every request another to check membership. The count
+  now lives in Redis, kept exact by the same scripts that close and undo lots, and each node reuses
+  a membership for three seconds. The same load then ran at 2.4 ms p95.
+- One node now holds the read objectives to about 1,000 requests a second on this machine.
+- Three nodes on one laptop are slower than one: they share the same 8 cores with the database,
+  Redis, Nginx and the load generator, and a bid takes an extra hop through the Redis stream to
+  reach screens on other nodes. More nodes add capacity only on more machines. On one machine they
+  add availability: stopping a node mid-lot loses nothing (see the cluster job in CI).
+
+**Objectives** used for the alerts: 99% of bids judged within 50 ms, fewer than 1% of API requests
+failing, and the event backlog between Redis and PostgreSQL under 500 events.
+
+## Operations
+
+- **Metrics:** `GET /api/metrics` in Prometheus format, with bid latency by format and outcome,
+  request latency by route template, live connections, lots closed, events persisted and dead
+  lettered, and the event backlog. Labels are bounded sets, never IDs. In production it needs
+  `METRICS_TOKEN` as a bearer token, and is off without one
+- **Dashboard and alerts:** `deploy/grafana/hammerxi-dashboard.json` imports into Grafana (Grafana
+  Cloud Free works); `deploy/prometheus/alerts.yml` has the alert rules, each with what to check first
+- **Logs:** JSON from Pino, each line with the node and request ID; the same ID is returned in the
+  `X-Request-ID` header and in every error body
+- **Failure drills,** each an automated test: Redis losing everything mid-lot (the room rebuilds from
+  PostgreSQL and waits for the auctioneer), a node crashing after reading an event but before
+  writing it (another node picks it up), an event that keeps failing (dead-lettered, the rest carry
+  on), and a node shutting down mid-lot (its connections move, another node closes the lot)
+- **Checking an auction:** `GET …/live/reconcile` compares the live room, the replayed log and the
+  ledger and lists any difference
+
+## Deployment
+
+`render.yaml` deploys the whole app as one free Render web service: the API serves the built web
+app from the same origin, so there is no cross-origin setup and the live socket shares the page's
+address. PostgreSQL runs on Neon and Redis on Redis Cloud, both free. To deploy:
+
+1. Create a Neon project with Auth enabled, and a Redis Cloud database with eviction set to
+   `noeviction` (streams must never be evicted).
+2. In Render, create a Blueprint from this repository.
+3. Enter `DATABASE_URL`, `REDIS_URL`, `NEON_AUTH_URL` (and the same as `VITE_NEON_AUTH_URL`),
+   `APP_ORIGIN` (the Render URL), and `SMTP_URL` and `EMAIL_FROM` for a free SMTP provider.
+
+The free service runs one node and sleeps when idle; the first request after a sleep takes a few
+seconds while it starts and reloads any running auction from PostgreSQL.
+
+## Demo
+
+With the local stack running and an account created in the web app:
+
+```bash
+npm run demo
+```
+
+It creates an auction from the first preset in your league, prints links to the room, the projector
+and the results, and runs it: an auctioneer opens each lot and one bidder per team bids with its own
+budget and temper, through the same live channel and rules as a browser. `--lots 20`,
+`--format sealed` and `--email` change the run.
 
 ## Getting started
 
@@ -235,26 +325,28 @@ in, so the sign-in provider accepts it.
 
 ## Configuration
 
-| Variable                                         | Required  | Default                 | Description                                                             |
-| ------------------------------------------------ | --------- | ----------------------- | ----------------------------------------------------------------------- |
-| `DATABASE_URL`                                   | Yes       |                         | PostgreSQL connection string                                            |
-| `REDIS_URL`                                      | Yes       |                         | `redis://` or `rediss://` URL                                           |
-| `NEON_AUTH_URL`                                  | Yes       |                         | Neon Auth URL; issues the API's tokens                                  |
-| `VITE_NEON_AUTH_URL`                             | Web       |                         | The same URL, read by the web app                                       |
-| `APP_ORIGIN`                                     | No        | `http://localhost:5173` | Origin of the web app                                                   |
-| `EMAIL_TRANSPORT`                                | No        | `log`                   | `log` or `smtp` (`smtp` in production)                                  |
-| `SMTP_URL`                                       | With smtp |                         | `smtp://` or `smtps://` URL                                             |
-| `EMAIL_FROM`                                     | No        | `HammerXI <no-reply@…>` | Sender address                                                          |
-| `REDIS_KEY_PREFIX`                               | No        | `hx:`                   | Namespace for keys on a shared Redis                                    |
-| `TRUST_PROXY`                                    | No        | `false`                 | Read client IPs from `X-Forwarded-For`                                  |
-| `HOST` / `PORT`                                  | No        | `127.0.0.1` / `4000`    | API address                                                             |
-| `LOG_LEVEL`                                      | No        | `info`                  | Pino log level                                                          |
-| `DEPENDENCY_TIMEOUT_MS`                          | No        | `2000`                  | Limit for database and Redis calls                                      |
-| `LIVE_OPEN_MS` / `LIVE_EXTEND_MS`                | No        | `15000` / `10000`       | Lot clock, and time left after a bid                                    |
-| `LIVE_WORKER_INTERVAL_MS` / `LIVE_RETRY_IDLE_MS` | No        | `100` / `3000`          | How often the event writer polls, and the wait before retrying an event |
-| `LIVE_MAX_DELIVERIES` / `LIVE_SNAPSHOT_EVERY`    | No        | `5` / `50`              | Attempts before an event is set aside, and events between snapshots     |
-| `NODE_ID`                                        | No        | host name and PID       | Names the node in logs and the `X-Served-By` header                     |
-| `SHUTDOWN_DRAIN_MS` / `SHUTDOWN_TIMEOUT_MS`      | No        | `1000` / `15000`        | Pause for the load balancer on shutdown, and the hard limit             |
+| Variable                                         | Required  | Default                 | Description                                                                |
+| ------------------------------------------------ | --------- | ----------------------- | -------------------------------------------------------------------------- |
+| `DATABASE_URL`                                   | Yes       |                         | PostgreSQL connection string                                               |
+| `REDIS_URL`                                      | Yes       |                         | `redis://` or `rediss://` URL                                              |
+| `NEON_AUTH_URL`                                  | Yes       |                         | Neon Auth URL; issues the API's tokens                                     |
+| `VITE_NEON_AUTH_URL`                             | Web       |                         | The same URL, read by the web app                                          |
+| `APP_ORIGIN`                                     | No        | `http://localhost:5173` | Origin of the web app                                                      |
+| `EMAIL_TRANSPORT`                                | No        | `log`                   | `log` or `smtp` (`smtp` in production)                                     |
+| `SMTP_URL`                                       | With smtp |                         | `smtp://` or `smtps://` URL                                                |
+| `EMAIL_FROM`                                     | No        | `HammerXI <no-reply@…>` | Sender address                                                             |
+| `REDIS_KEY_PREFIX`                               | No        | `hx:`                   | Namespace for keys on a shared Redis                                       |
+| `TRUST_PROXY`                                    | No        | `false`                 | Read client IPs from `X-Forwarded-For`                                     |
+| `HOST` / `PORT`                                  | No        | `127.0.0.1` / `4000`    | API address                                                                |
+| `LOG_LEVEL`                                      | No        | `info`                  | Pino log level                                                             |
+| `DEPENDENCY_TIMEOUT_MS`                          | No        | `2000`                  | Limit for database and Redis calls                                         |
+| `LIVE_OPEN_MS` / `LIVE_EXTEND_MS`                | No        | `15000` / `10000`       | Lot clock, and time left after a bid                                       |
+| `LIVE_WORKER_INTERVAL_MS` / `LIVE_RETRY_IDLE_MS` | No        | `100` / `3000`          | How often the event writer polls, and the wait before retrying an event    |
+| `LIVE_MAX_DELIVERIES` / `LIVE_SNAPSHOT_EVERY`    | No        | `5` / `50`              | Attempts before an event is set aside, and events between snapshots        |
+| `NODE_ID`                                        | No        | host name and PID       | Names the node in logs and the `X-Served-By` header                        |
+| `METRICS_TOKEN`                                  | No        |                         | Bearer token for `/api/metrics`; without it, metrics are off in production |
+| `WEB_DIST`                                       | No        |                         | Built web app to serve from the API's origin (single-service deployment)   |
+| `SHUTDOWN_DRAIN_MS` / `SHUTDOWN_TIMEOUT_MS`      | No        | `1000` / `15000`        | Pause for the load balancer on shutdown, and the hard limit                |
 
 The API refuses to start if the configuration is invalid or unsafe for production.
 
@@ -308,5 +400,7 @@ packages/
   shared/     Validation schemas, roles and types used by both apps
 deploy/
   nginx/      Load balancer configuration
-scripts/      Local cluster runner and its smoke test
+  grafana/    Dashboard
+  prometheus/ Alert rules
+scripts/      Cluster runner, load tests and the demo
 ```

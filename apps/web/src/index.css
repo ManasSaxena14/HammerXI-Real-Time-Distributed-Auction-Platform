@@ -250,6 +250,12 @@
   }
 }
 
+@keyframes grow-up {
+  from {
+    transform: scaleY(0);
+  }
+}
+
 @keyframes grow {
   from {
     transform: scaleX(0);

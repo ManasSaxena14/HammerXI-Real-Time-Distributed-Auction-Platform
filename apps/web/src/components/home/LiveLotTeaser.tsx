@@ -1,0 +1,274 @@
+import {
+  defaultAuctionRules,
+  formatRupees,
+  nextBid,
+  playerRoleLabels,
+  type PresetCrest,
+  type ShowcasePlayer,
+} from '@hammerxi/shared';
+import gsap from 'gsap';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { cn } from '../../lib/cn';
+import { prefersReducedMotion } from '../motion/motion';
+import { RollingPrice } from '../room/RollingPrice';
+import { Crest } from '../ui/Crest';
+import { PlayerPhoto } from '../ui/PlayerPhoto';
+import { RatingBadge } from '../ui/RatingBadge';
+
+const RADIUS = 22;
+const CIRCUMFERENCE = 2 * Math.PI * RADIUS;
+const BID_GAP_MS = 760;
+const HOLD_SOLD_MS = 1900;
+
+interface Lot {
+  player: ShowcasePlayer;
+  // Who bids, in order, and at what price; the last one wins
+  bids: { team: PresetCrest; price: number }[];
+}
+
+// Each player draws a short, plausible run of bids: better players draw more of them
+function planLot(player: ShowcasePlayer, teams: PresetCrest[]): Lot {
+  const count = 3 + Math.round((player.rating / 100) * 3 + Math.random() * 2);
+  const bids: Lot['bids'] = [];
+  let price = player.basePrice;
+  let last: PresetCrest | undefined;
+  for (let i = 0; i < count; i++) {
+    const rivals = teams.filter((team) => team !== last);
+    const team = rivals[Math.floor(Math.random() * rivals.length)]!;
+    bids.push({ team, price });
+    last = team;
+    // Jump a few steps at a time so the price moves visibly
+    for (let step = 0; step < 2 + Math.floor(Math.random() * 3); step++) {
+      price = nextBid(price, defaultAuctionRules.increments);
+    }
+  }
+  return { player, bids };
+}
+
+// A lot going under the hammer, played on a loop with real players from the featured auction.
+// It shows what the product does rather than decorating the page: the price rolls with each bid,
+// the clock drains between them, and the hammer falls. It pauses off screen and stands still for
+// anyone who prefers reduced motion.
+export function LiveLotTeaser({
+  players,
+  teams,
+  accent,
+}: {
+  players: ShowcasePlayer[];
+  teams: PresetCrest[];
+  accent: string;
+}) {
+  const [index, setIndex] = useState(0);
+  const [lot, setLot] = useState<Lot>(() => planLot(players[0]!, teams));
+  const [step, setStep] = useState(0);
+  const [visible, setVisible] = useState(true);
+  const reduced = useRef(prefersReducedMotion());
+  const root = useRef<HTMLDivElement>(null);
+  const card = useRef<HTMLDivElement>(null);
+  const ring = useRef<SVGCircleElement>(null);
+  const stamp = useRef<HTMLDivElement>(null);
+
+  const sold = step >= lot.bids.length;
+  // The latest bid placed so far; none before the first
+  const current = step > 0 ? lot.bids[step - 1] : undefined;
+  const price = current?.price ?? lot.player.basePrice;
+
+  // Only run while someone can see it
+  useEffect(() => {
+    const element = root.current;
+    if (!element) return;
+    const observer = new IntersectionObserver(([entry]) =>
+      setVisible(Boolean(entry?.isIntersecting) && !document.hidden),
+    );
+    observer.observe(element);
+    const onVisibility = () => setVisible(!document.hidden);
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => {
+      observer.disconnect();
+      document.removeEventListener('visibilitychange', onVisibility);
+    };
+  }, []);
+
+  // The script: one bid per beat, then the hammer, then the next player
+  useEffect(() => {
+    if (!visible || reduced.current) return;
+    const timer = setTimeout(
+      () => {
+        if (!sold) {
+          setStep((value) => value + 1);
+          return;
+        }
+        const next = (index + 1) % players.length;
+        setIndex(next);
+        setLot(planLot(players[next]!, teams));
+        setStep(0);
+      },
+      sold ? HOLD_SOLD_MS : step === 0 ? 1100 : BID_GAP_MS,
+    );
+    return () => clearTimeout(timer);
+  }, [visible, sold, step, index, players, teams]);
+
+  // A new player swings in on its own axis, as in the live room
+  useLayoutEffect(() => {
+    const element = card.current;
+    if (!element || reduced.current) return;
+    const tween = gsap.fromTo(
+      element,
+      { rotateY: -55, z: -180, opacity: 0, transformPerspective: 900 },
+      { rotateY: 0, z: 0, opacity: 1, duration: 0.65, ease: 'expo.out' },
+    );
+    return () => {
+      tween.kill();
+    };
+  }, [lot]);
+
+  // The clock refills on every bid and drains toward the next
+  useLayoutEffect(() => {
+    const element = ring.current;
+    if (!element || reduced.current) return;
+    const tween = gsap.fromTo(
+      element,
+      { strokeDashoffset: 0 },
+      {
+        strokeDashoffset: sold ? CIRCUMFERENCE : CIRCUMFERENCE * 0.55,
+        duration: sold ? 0.3 : BID_GAP_MS / 1000,
+        ease: 'none',
+      },
+    );
+    return () => {
+      tween.kill();
+    };
+  }, [step, sold, lot]);
+
+  useLayoutEffect(() => {
+    const element = stamp.current;
+    if (!element || !sold || reduced.current) return;
+    const tween = gsap.fromTo(
+      element,
+      { scale: 1.7, rotate: -16, opacity: 0 },
+      { scale: 1, rotate: -7, opacity: 1, duration: 0.42, ease: 'back.out(2.4)' },
+    );
+    return () => {
+      tween.kill();
+    };
+  }, [sold]);
+
+  const leader = current?.team;
+  const tint = leader?.primaryColor ?? accent;
+
+  return (
+    <div ref={root} className="[perspective:1100px]">
+      <p className="sr-only">An example of a live lot: {lot.player.name} going under the hammer.</p>
+      <div
+        ref={card}
+        aria-hidden
+        className="relative overflow-hidden rounded-sheet bg-deck p-5 shadow-[inset_0_0_0_1px_var(--color-rail-strong),0_50px_90px_-40px_rgb(0_0_0/0.95)] [transform-style:preserve-3d] sm:p-6"
+        style={{
+          backgroundImage: `radial-gradient(90% 110% at 100% 0%, ${tint}33, transparent 60%)`,
+          transition: 'background-image 400ms',
+        }}
+      >
+        <div className="flex items-center justify-between gap-3">
+          <span className="tag inline-flex items-center gap-2 rounded-full bg-lime px-3 py-1 font-bold text-lime-ink">
+            <span className="relative flex size-2">
+              <span className="absolute inset-0 animate-ping rounded-full bg-lime-ink/60" />
+              <span className="relative size-2 rounded-full bg-lime-ink" />
+            </span>
+            Live
+          </span>
+          <span className="tag text-haze tabular">Lot {String(index + 1).padStart(3, '0')}</span>
+        </div>
+
+        <div className="mt-5 flex items-center gap-4 sm:gap-5">
+          <PlayerPhoto
+            name={lot.player.name}
+            imageUrl={lot.player.imageUrl}
+            accent={tint}
+            className="size-24 shrink-0 rounded-card sm:size-28"
+          />
+          <div className="min-w-0">
+            <p className="shout truncate text-h2 leading-none sm:text-[2rem]">{lot.player.name}</p>
+            <p className="mt-2 text-small text-mist">
+              {playerRoleLabels[lot.player.role]} · {lot.player.country}
+            </p>
+            <div className="mt-3 flex items-center gap-2">
+              <RatingBadge rating={lot.player.rating} className="size-9 text-body" />
+              <span className="tag text-haze">Base {formatRupees(lot.player.basePrice)}</span>
+            </div>
+          </div>
+        </div>
+
+        <div className="mt-6 flex items-center gap-4 rounded-card bg-pit/70 p-4 shadow-[inset_0_0_0_1px_var(--color-rail)]">
+          <svg viewBox="0 0 52 52" className="size-12 shrink-0 -rotate-90">
+            <circle
+              cx="26"
+              cy="26"
+              r={RADIUS}
+              fill="none"
+              stroke="var(--color-stand)"
+              strokeWidth="5"
+            />
+            <circle
+              ref={ring}
+              cx="26"
+              cy="26"
+              r={RADIUS}
+              fill="none"
+              stroke={sold ? 'var(--color-pink)' : 'var(--color-lime)'}
+              strokeWidth="5"
+              strokeLinecap="round"
+              strokeDasharray={CIRCUMFERENCE}
+            />
+          </svg>
+          <div className="min-w-0 flex-1">
+            <p className="tag text-haze">
+              {sold ? 'Sold for' : leader ? 'Highest bid' : 'Opening at'}
+            </p>
+            <RollingPrice
+              value={price}
+              className="shout mt-0.5 text-[clamp(1.75rem,4vw,2.5rem)] leading-none text-lime tabular"
+            />
+          </div>
+          <div className="flex h-12 items-center gap-2">
+            {leader && (
+              <>
+                <Crest
+                  key={`${step}-${leader.code}`}
+                  franchise={leader}
+                  className="size-11 animate-[pop_300ms_var(--ease-spring)]"
+                />
+                <span className="shout hidden text-body sm:inline">{leader.code}</span>
+              </>
+            )}
+          </div>
+        </div>
+
+        {/* Each bid as a paddle in a row, so the run of bidding reads at a glance */}
+        <div className="mt-4 flex h-7 items-center gap-1.5">
+          {lot.bids.slice(0, sold ? lot.bids.length : step).map((bid, i) => (
+            <span
+              key={i}
+              className={cn(
+                'h-full flex-1 origin-bottom animate-[grow-up_260ms_var(--ease-spring)] rounded-[4px]',
+                i === step - 1 ? 'opacity-100' : 'opacity-45',
+              )}
+              style={{ backgroundColor: bid.team.primaryColor }}
+            />
+          ))}
+        </div>
+
+        {sold && leader && (
+          <div className="pointer-events-none absolute inset-0 flex items-center justify-center bg-void/40">
+            <div
+              ref={stamp}
+              className="flex items-center gap-3 rounded-card border-4 border-pink bg-void/85 px-6 py-3 text-pink shadow-[0_20px_60px_-20px_rgb(255_62_165/0.7)]"
+            >
+              <span className="shout text-[clamp(2rem,5vw,3rem)] leading-none">Sold</span>
+              <Crest franchise={leader} className="size-10" />
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
