@@ -1,4 +1,5 @@
 import {
+  bidClockOptions,
   type AuctionFormat,
   type AuctionDetail,
   type AuctionRules,
@@ -10,6 +11,7 @@ import {
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Plus, RotateCcw, X } from 'lucide-react';
 import { type FormEvent, useState } from 'react';
+import { Switch } from '../../components/auctions/ControlRoom';
 import { Button } from '../../components/ui/Button';
 import { SelectField, TextField } from '../../components/ui/Field';
 import { Notice } from '../../components/ui/Notice';
@@ -31,6 +33,10 @@ interface Draft {
   format: AuctionFormat;
   currency: Currency;
   bands: { upTo: string; step: string }[];
+  // Empty for the server's default clock
+  bidSeconds: string;
+  unsoldReturn: boolean;
+  hideUpcoming: boolean;
 }
 
 const toDraft = (rules: AuctionRules): Draft => {
@@ -47,6 +53,9 @@ const toDraft = (rules: AuctionRules): Draft => {
       upTo: band.upTo === null ? '' : String(band.upTo / large.value),
       step: String(band.step / small.value),
     })),
+    bidSeconds: rules.bidSeconds === null ? '' : String(rules.bidSeconds),
+    unsoldReturn: rules.unsoldReturn,
+    hideUpcoming: rules.hideUpcoming,
   };
 };
 
@@ -69,6 +78,9 @@ const fromDraft = (draft: Draft) => {
       step: amount(band.step, small.value),
     })),
     currency: draft.currency,
+    bidSeconds: draft.bidSeconds ? Number(draft.bidSeconds) : null,
+    unsoldReturn: draft.unsoldReturn,
+    hideUpcoming: draft.hideUpcoming,
   };
 };
 
@@ -243,6 +255,32 @@ export function RulesPage() {
             <option value="open">Open bidding</option>
             <option value="sealed">Sealed bids</option>
           </SelectField>
+          <SelectField
+            label="Time per bid"
+            value={draft.bidSeconds}
+            onChange={(e) => set('bidSeconds')(e.target.value)}
+            hint="Every bid restarts the clock at this many seconds"
+            error={fields.bidSeconds}
+          >
+            <option value="">Server default</option>
+            {bidClockOptions.map((seconds) => (
+              <option key={seconds} value={String(seconds)}>
+                {seconds} seconds
+              </option>
+            ))}
+          </SelectField>
+          <Switch
+            label="Unsold come back"
+            hint="Unsold players return for another round once the list runs out."
+            checked={draft.unsoldReturn}
+            onChange={(unsoldReturn) => setDraft((current) => ({ ...current, unsoldReturn }))}
+          />
+          <Switch
+            label="Hide upcoming players"
+            hint="Players are called at random; bidders see only who has been called."
+            checked={draft.hideUpcoming}
+            onChange={(hideUpcoming) => setDraft((current) => ({ ...current, hideUpcoming }))}
+          />
           <SelectField
             label="Currency"
             value={draft.currency}
