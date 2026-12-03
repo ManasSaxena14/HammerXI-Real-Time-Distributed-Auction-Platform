@@ -419,7 +419,9 @@ go in `apps/api/presets/local/`, and their logos in `apps/web/public/presets/<id
 git-ignored. A player photo is an `Image` column in `players.csv` (an https URL, or a file name
 in `apps/web/public/presets/<id>/players/`), or simply a file in that folder named after the player,
 such as `virat-kohli.jpg`, or after the player's `Ref`. Players without a photo get an initials
-badge. A `sold.mp3` in the preset folder plays when a player is sold; without one, the room
+badge. The competition's own emblem is a top-level `logo` (a file in that same folder) or
+`logoUrl` in `preset.json`; it shows on the preset's card, in the auction header, the live room
+and the projector view. A `sold.mp3` in the preset folder plays when a player is sold; without one, the room
 synthesises its own fanfare.
 
 ## Scripts
