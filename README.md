@@ -35,7 +35,7 @@ Redis. Cricket and football are built in; the engine, rules and formats are the 
   all-rounders) are built in; a player's position must belong to
   the auction's sport, and CSV imports accept the usual short forms such as GK, DF, MF and FW
 - Purses and bids are counted in the auction's currency: rupees in crores and lakhs, or euros,
-  pounds and dollars in millions. Everything on screen, from the bid button to the reports, follows it
+  pounds, US and Australian dollars in millions and thousands. Everything on screen, from the bid button to the reports, follows it
 - The auction engine, rules, formats, auto-bid, recovery and reports are the same for every sport;
   adding one is a list of positions and a stats card
 - A kabaddi player's card shows matches, points, points per match, raid points and Super 10s for
@@ -416,6 +416,18 @@ The API refuses to start if the configuration is invalid or unsafe for productio
 Every endpoint except health needs `Authorization: Bearer <Neon Auth JWT>`. Errors share one shape:
 `{ "error": { "code", "message", "fields"?, "requestId" } }`.
 
+**Control room**
+
+- Picking a league opens its own control room: choose the franchise you will run, a format, and the
+  rules of the room before it is created
+- Three formats per league: a mega auction with the whole player list, an 11-player mini and a
+  5-player sprint. Mini and sprint pools are drawn at random but keep the league's mix of roles, so
+  every team can still build a whole side
+- Room rules set up front: time per bid (3 to 30 seconds, and every bid restarts the clock),
+  unsold players coming back for another round, hidden upcoming players called at random, and the
+  overseas limit per squad or no limit at all
+- The creator becomes the owner of the franchise they picked, and bids for it by default
+
 ## Auction presets
 
 Presets live in `apps/api/presets/<id>/` as a `preset.json` (rules and franchises) and a
@@ -426,7 +438,9 @@ in `apps/web/public/presets/<id>/players/`), or simply a file in that folder nam
 such as `virat-kohli.jpg`, or after the player's `Ref`. Players without a photo get an initials
 badge. The competition's own emblem is a top-level `logo` (a file in that same folder) or
 `logoUrl` in `preset.json`; it shows on the preset's card, in the auction header, the live room
-and the projector view. A `sold.mp3` in the preset folder plays when a player is sold; without one, the room
+and the projector view. An optional `modes` list in `preset.json` sets each format's purse, squad
+size, overseas limit and pool size (`null` for the whole list); a league without one gets formats
+worked out from its rules. A `sold.mp3` in the preset folder plays when a player is sold; without one, the room
 synthesises its own fanfare.
 
 ## Scripts
