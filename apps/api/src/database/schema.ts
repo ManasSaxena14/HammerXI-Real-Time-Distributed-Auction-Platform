@@ -124,7 +124,7 @@ export const auctions = pgTable('auctions', {
   sport: text('sport', { enum: ['cricket', 'football', 'kabaddi'] })
     .notNull()
     .default('cricket'),
-  currency: text('currency', { enum: ['INR', 'EUR', 'GBP', 'USD'] })
+  currency: text('currency', { enum: ['INR', 'EUR', 'GBP', 'USD', 'AUD'] })
     .notNull()
     .default('INR'),
   presetId: text('preset_id'),

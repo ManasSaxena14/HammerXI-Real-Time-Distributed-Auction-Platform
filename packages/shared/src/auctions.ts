@@ -151,7 +151,7 @@ export const sportOfRole = (role: PlayerRole): Sport =>
   sports.find((sport) => (rolesBySport[sport] as readonly string[]).includes(role)) ?? 'cricket';
 
 // Money is kept in whole units of the auction's currency
-export const currencies = ['INR', 'EUR', 'GBP', 'USD'] as const;
+export const currencies = ['INR', 'EUR', 'GBP', 'USD', 'AUD'] as const;
 export type Currency = (typeof currencies)[number];
 
 export const playerStatuses = ['available', 'sold', 'unsold'] as const;
@@ -500,7 +500,7 @@ export interface PresetCatalogue {
   showcase: ShowcasePlayer[];
 }
 
-const symbols: Record<Currency, string> = { INR: '₹', EUR: '€', GBP: '£', USD: '$' };
+const symbols: Record<Currency, string> = { INR: '₹', EUR: '€', GBP: '£', USD: '$', AUD: 'A$' };
 
 // ₹2 Cr and ₹75 L in rupees; €12.5M, €750K and €1.2bn elsewhere
 export function formatMoney(amount: number, currency: Currency = 'INR'): string {

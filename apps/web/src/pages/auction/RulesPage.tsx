@@ -258,6 +258,7 @@ export function RulesPage() {
             <option value="EUR">Euro (€)</option>
             <option value="GBP">Pound sterling (£)</option>
             <option value="USD">US dollar ($)</option>
+            <option value="AUD">Australian dollar (A$)</option>
           </SelectField>
         </section>
 
