@@ -127,6 +127,9 @@ export interface TeamSheet {
   formation: FormationId | null;
   slots: Record<string, string | null>;
   headCoachId: string | null;
+  // Every sport: who leads the side on the field, and who stands in
+  captainId: string | null;
+  viceCaptainId: string | null;
   updatedAt: string | null;
 }
 
@@ -148,4 +151,6 @@ export const teamSheetRequestSchema = z.object({
     .refine((value) => Object.keys(value).length <= 11, 'A side has eleven places')
     .default({}),
   headCoachId: id.nullable().default(null),
+  captainId: id.nullable().default(null),
+  viceCaptainId: id.nullable().default(null),
 });
