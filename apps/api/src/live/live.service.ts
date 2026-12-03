@@ -85,28 +85,55 @@ export class LiveService {
     return this.broadcastSnapshot(actor.orgId, auctionId);
   }
 
-  // Puts the next available player under the hammer, in lot order, wrapping round once the end
-  // of the list is reached
+  // Puts the next available player under the hammer: in lot order, wrapping round once the end of
+  // the list is reached, or at random when the room hides who is coming. Once the list runs out, a
+  // room that brings unsold players back starts another round with them.
   async nextLot(actor: Actor, auctionId: string): Promise<LiveSnapshot> {
     await this.requireRunning(actor.orgId, auctionId);
     const after = await this.store.lastLot(auctionId);
-    const player = await this.database.withTenant({ orgId: actor.orgId }, async (tx) => {
-      const pick = (from: number) =>
-        tx
-          .select()
-          .from(players)
-          .where(
-            and(
-              eq(players.auctionId, auctionId),
-              eq(players.status, 'available'),
-              gt(players.lot, from),
-            ),
-          )
-          .orderBy(asc(players.lot))
-          .limit(1);
-      return (await pick(after))[0] ?? (await pick(0))[0];
-    });
+    const { player, returned } = await this.database.withTenant(
+      { orgId: actor.orgId },
+      async (tx) => {
+        const [room] = await tx
+          .select({ hideUpcoming: auctions.hideUpcoming, unsoldReturn: auctions.unsoldReturn })
+          .from(auctions)
+          .where(eq(auctions.id, auctionId));
+        const available = and(eq(players.auctionId, auctionId), eq(players.status, 'available'));
+        const pick = async () => {
+          if (room?.hideUpcoming) {
+            return (
+              await tx
+                .select()
+                .from(players)
+                .where(available)
+                .orderBy(sql`random()`)
+                .limit(1)
+            )[0];
+          }
+          const from = (lot: number) =>
+            tx
+              .select()
+              .from(players)
+              .where(and(available, gt(players.lot, lot)))
+              .orderBy(asc(players.lot))
+              .limit(1);
+          return (await from(after))[0] ?? (await from(0))[0];
+        };
+        const first = await pick();
+        if (first || !room?.unsoldReturn) return { player: first, returned: 0 };
+        const back = await tx
+          .update(players)
+          .set({ status: 'available', updatedAt: new Date() })
+          .where(and(eq(players.auctionId, auctionId), eq(players.status, 'unsold')))
+          .returning({ id: players.id });
+        return { player: back.length > 0 ? await pick() : undefined, returned: back.length };
+      },
+    );
     if (!player) throw new AppError('conflict', 'Every player has been through the hammer');
+    if (returned > 0) {
+      await this.store.addRemainingLots(auctionId, returned);
+      await this.cache.invalidate(actor.orgId, auctionId);
+    }
 
     const seq = await this.store.open(auctionId, lotDetails(player), this.env.LIVE_OPEN_MS);
     if (seq === null) throw new AppError('conflict', 'Close the current lot first');

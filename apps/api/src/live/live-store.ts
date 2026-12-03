@@ -232,6 +232,11 @@ export class LiveStore {
     await this.redis.hsetnx(keys(auctionId).live, 'remainingLots', count);
   }
 
+  // Unsold players brought back for another round
+  async addRemainingLots(auctionId: string, count: number): Promise<void> {
+    await this.redis.hincrby(keys(auctionId).live, 'remainingLots', count);
+  }
+
   async snapshot(auctionId: string, fallbackRemaining = 0): Promise<LiveSnapshot | null> {
     const k = keys(auctionId);
     const [[, live], [, teams], [, time]] = (await this.redis
