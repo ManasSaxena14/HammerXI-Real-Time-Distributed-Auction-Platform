@@ -740,7 +740,7 @@
   "name": "JC Archer",
   "file": "5574750c.jpg",
   "licence": "CC BY 3.0",
-  "artist": "BBC News \u0627\u0631\u062f\u0648",
+  "artist": "BBC News اردو",
   "source": "https://commons.wikimedia.org/wiki/File:Jofra_Archer_(3).jpg"
  },
  {
@@ -1012,7 +1012,7 @@
   "name": "TM Dilshan",
   "file": "5bdcdb72.jpg",
   "licence": "CC BY-SA 2.0",
-  "artist": "TM_Dlshan_and_Kumar_Sangakkara.jpg: paddynapper\nderivative work: \u2248\u00a0Chamal\u00a0talk \u00a4",
+  "artist": "TM_Dlshan_and_Kumar_Sangakkara.jpg: paddynapper\nderivative work: ≈ Chamal talk ¤",
   "source": "https://commons.wikimedia.org/wiki/File:Tillakaratne_Dilshan_portrait.jpg"
  },
  {
@@ -2886,5 +2886,47 @@
   "licence": "GFDL 1.2",
   "artist": "Avenue",
   "source": "https://commons.wikimedia.org/wiki/File:Scott_Styris_11.jpg"
+ },
+ {
+  "ref": "f088b960",
+  "name": "Sarfaraz Khan",
+  "licence": "CC BY-NC-SA 2.0",
+  "artist": "Royal Challengers Bangalore",
+  "source": "https://www.flickr.com/photos/40971818@N02/17312581512"
+ },
+ {
+  "ref": "d84378a4",
+  "name": "Mohammad Kaif",
+  "licence": "CC BY-NC-SA 2.0",
+  "artist": "Royal Challengers Bangalore",
+  "source": "https://www.flickr.com/photos/40971818@N02/5729532742"
+ },
+ {
+  "ref": "f986ca1a",
+  "name": "Harshal Patel",
+  "licence": "CC BY-NC-SA 2.0",
+  "artist": "Royal Challengers Bangalore",
+  "source": "https://www.flickr.com/photos/40971818@N02/17589177468"
+ },
+ {
+  "ref": "66b30f71",
+  "name": "Ashok Dinda",
+  "licence": "CC BY-NC-SA 2.0",
+  "artist": "Royal Challengers Bangalore",
+  "source": "https://www.flickr.com/photos/40971818@N02/17507895670"
+ },
+ {
+  "ref": "c3d1402f",
+  "name": "RP Singh",
+  "licence": "CC BY-NC-SA 2.0",
+  "artist": "Royal Challengers Bangalore",
+  "source": "https://www.flickr.com/photos/40971818@N02/8640265351"
+ },
+ {
+  "ref": "d2a989fc",
+  "name": "Dhawal Kulkarni",
+  "licence": "CC BY 2.0",
+  "artist": "public.resource.org",
+  "source": "https://www.flickr.com/photos/8212496@N06/27356813512"
  }
 ]
