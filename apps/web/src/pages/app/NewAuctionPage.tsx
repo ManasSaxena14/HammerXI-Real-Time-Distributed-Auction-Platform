@@ -37,7 +37,7 @@ export function NewAuctionPage() {
   const catalogue = usePresetCatalogue();
   const { fields, formError, validate, fromError, setFormError } = useFieldErrors();
 
-  const [presetId, setPresetId] = useState<string | null>(params.get('preset'));
+  const [chosen, setPresetId] = useState<string | null>(params.get('preset'));
   const [name, setName] = useState<string | null>(null);
   const [leagueId, setLeagueId] = useState<string | null>(null);
   const [leagueName, setLeagueName] = useState('');
@@ -46,6 +46,8 @@ export function NewAuctionPage() {
   const createdLeague = useRef(true);
 
   const presets = catalogue.data?.presets ?? [];
+  // The first ready-made auction is picked until the user picks another
+  const presetId = chosen ?? presets[0]?.id ?? null;
   const leagues = (organizations.data ?? []).filter((org) => can(org.role, 'auctions:manage'));
   const preset = presets.find((item) => item.id === presetId);
   const league = leagueId ?? leagues[0]?.id ?? NEW_LEAGUE;
@@ -126,15 +128,18 @@ export function NewAuctionPage() {
       crests: item.crests.slice(0, 4),
       accent: item.featured?.accent ?? null,
     })),
-    {
-      id: null as string | null,
+  ];
+  // With nothing ready-made installed, an empty auction is the only way to begin
+  if (options.length === 0) {
+    options.push({
+      id: '',
       title: 'Start from scratch',
       meta: 'Blank',
       body: 'Default rules. Add your own teams, import your own players.',
       crests: [],
       accent: null,
-    },
-  ];
+    });
+  }
 
   return (
     <div className="mx-auto flex max-w-3xl flex-col gap-10">
@@ -158,10 +163,10 @@ export function NewAuctionPage() {
           <legend className="tag text-mist">1 · Start from</legend>
           <div className="stagger mt-4 grid gap-3 sm:grid-cols-2">
             {options.map((option) => {
-              const selected = presetId === option.id;
+              const selected = (presetId ?? '') === option.id;
               return (
                 <label
-                  key={option.id ?? 'blank'}
+                  key={option.id || 'blank'}
                   className={cn(
                     'spotlight relative flex cursor-pointer flex-col gap-2 rounded-card p-5 transition-[box-shadow,background-color] duration-200 ease-snap',
                     'has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-3 has-[:focus-visible]:outline-lime',
@@ -175,7 +180,7 @@ export function NewAuctionPage() {
                     name="preset"
                     checked={selected}
                     onChange={() => {
-                      setPresetId(option.id);
+                      setPresetId(option.id || null);
                       setName(null);
                     }}
                     className="sr-only"

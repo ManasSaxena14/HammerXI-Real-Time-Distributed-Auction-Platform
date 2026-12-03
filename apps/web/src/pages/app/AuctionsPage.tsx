@@ -28,8 +28,8 @@ function CreateAuction({ orgId }: { orgId: string }) {
   const { notify } = useToast();
   const presets = usePresets(orgId, true);
   const { fields, formError, validate, fromError } = useFieldErrors();
-  const [presetId, setPresetId] = useState<string>('');
-  const [name, setName] = useState('');
+  const [chosen, setPresetId] = useState<string | null>(null);
+  const [typed, setName] = useState('');
   const [nameTouched, setNameTouched] = useState(false);
 
   const create = useMutation({
@@ -42,6 +42,11 @@ function CreateAuction({ orgId }: { orgId: string }) {
     },
     onError: fromError,
   });
+
+  // Until the user picks, the first ready-made auction is selected and names the new one
+  const first = presets.data?.[0];
+  const presetId = chosen ?? first?.id ?? '';
+  const name = nameTouched || chosen !== null ? typed : (first?.name ?? '');
 
   function pick(id: string, label: string) {
     setPresetId(id);
@@ -64,13 +69,15 @@ function CreateAuction({ orgId }: { orgId: string }) {
       detail: `${preset.franchiseCount} teams · ${preset.playerCount} players`,
       description: preset.description,
     })),
-    {
+  ];
+  if (options.length === 0) {
+    options.push({
       id: '',
       label: 'Blank',
       detail: 'Start empty',
       description: 'Default rules; add teams and import players yourself.',
-    },
-  ];
+    });
+  }
 
   return (
     <form noValidate onSubmit={submit} className="flex flex-col gap-5">

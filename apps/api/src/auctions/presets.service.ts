@@ -43,6 +43,8 @@ const presetFileSchema = z.object({
       order: z.number().int().min(0).max(1000).optional(),
     })
     .optional(),
+  // A stand-in for a fresh clone: listed only while no other preset is installed
+  fallback: z.boolean().optional(),
   rules: auctionRulesSchema,
   franchises: z
     .array(
@@ -86,6 +88,7 @@ function photosFor(id: string): Map<string, string> {
 }
 
 export interface LoadedPreset extends AuctionPreset {
+  fallback: boolean;
   rules: AuctionRules;
   franchises: (z.output<typeof franchiseInputSchema> & { logoUrl: string | null })[];
   players: PlayerRow[];
@@ -96,8 +99,13 @@ export class PresetsService {
   private readonly logger = new Logger(PresetsService.name);
   private cache: Map<string, LoadedPreset> | null = null;
 
+  // Every preset can still be created by id; the list only hides fallbacks once real ones exist
   list(): AuctionPreset[] {
-    return [...this.load().values()].map(
+    const all = [...this.load().values()];
+    const shown = all.some((preset) => !preset.fallback)
+      ? all.filter((preset) => !preset.fallback)
+      : all;
+    return shown.map(
       ({ id, name, description, franchiseCount, playerCount, featured, crests }) => ({
         id,
         name,
@@ -186,6 +194,7 @@ export class PresetsService {
       id,
       name: file.name,
       description: file.description,
+      fallback: file.fallback ?? false,
       rules: file.rules,
       franchiseCount: file.franchises.length,
       playerCount: rows.length,

@@ -1,6 +1,7 @@
 {
   "name": "Sample league",
   "description": "Eight city franchises and a 168-player pool with made-up names, for trying out an auction end to end.",
+  "fallback": true,
   "featured": {
     "sport": "Cricket",
     "tagline": "Eight city teams and 168 players. Try a full auction end to end.",
