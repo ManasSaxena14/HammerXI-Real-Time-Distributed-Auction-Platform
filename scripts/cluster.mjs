@@ -24,7 +24,7 @@ const port = Number(values.port);
 const basePort = Number(values['base-port']);
 if (!Number.isInteger(count) || count < 1 || count > 16) fail('--nodes must be 1 to 16');
 
-const api = join(root, 'apps/api/dist/main.js');
+const api = join(root, 'apps/api/dist-bundle/main.mjs');
 const web = join(root, 'apps/web/dist');
 if (!existsSync(api) || !existsSync(join(web, 'index.html'))) fail('Build first: npm run build');
 if (spawnSync('nginx', ['-v']).error) fail('nginx is not on the PATH');
@@ -59,6 +59,7 @@ function startNode(index) {
     cwd: root,
     env: {
       ...process.env,
+      NODE_COMPILE_CACHE: join(root, 'apps/api/dist-bundle/.cache'),
       PORT: String(basePort + index),
       HOST: '127.0.0.1',
       NODE_ID: id,
