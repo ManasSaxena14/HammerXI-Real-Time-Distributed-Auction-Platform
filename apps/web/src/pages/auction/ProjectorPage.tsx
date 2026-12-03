@@ -16,6 +16,7 @@ import { cn } from '../../lib/cn';
 import { useLiveRoom } from '../../lib/live';
 import { MoneyContext } from '../../lib/money';
 import { useTitle } from '../../lib/useTitle';
+import { CompetitionLogo } from '../../components/ui/CompetitionLogo';
 
 // The room on a big screen: read-only, no controls, type sized to be read from the back of a hall.
 // It follows the same live channel as every other screen, so it is never ahead of the server.
@@ -66,7 +67,14 @@ export function ProjectorPage() {
         <header className="flex items-center justify-between gap-6">
           <div className="flex items-center gap-5">
             <Wordmark className="h-[2.4vh] min-h-5" />
-            <span className="shout text-[1.6vw] text-haze">{auction.data?.name}</span>
+            <span className="flex items-center gap-[0.8vw]">
+              <CompetitionLogo
+                src={auction.data?.competitionLogoUrl}
+                name={auction.data?.name ?? ''}
+                className="size-[3vw]"
+              />
+              <span className="shout text-[1.6vw] text-haze">{auction.data?.name}</span>
+            </span>
           </div>
           <div className="flex items-center gap-4">
             <span

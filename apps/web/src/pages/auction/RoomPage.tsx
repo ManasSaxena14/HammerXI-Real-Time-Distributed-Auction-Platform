@@ -38,6 +38,7 @@ import { type Connection, useLiveRoom } from '../../lib/live';
 import { keys } from '../../lib/query';
 import { RoomSound } from '../../lib/room-sound';
 import { useTitle } from '../../lib/useTitle';
+import { CompetitionLogo } from '../../components/ui/CompetitionLogo';
 
 const connectionLabel: Record<Connection, [string, string]> = {
   connecting: ['Connecting', 'bg-stand text-mist'],
@@ -224,9 +225,16 @@ export function RoomPage() {
             >
               <ArrowLeft className="size-4" aria-hidden /> Setup
             </Link>
-            <h1 className="shout mt-2 truncate text-[clamp(1.75rem,4vw,2.75rem)] leading-none">
-              {auction.name}
-            </h1>
+            <div className="mt-2 flex items-center gap-3">
+              <CompetitionLogo
+                src={auction.competitionLogoUrl}
+                name={auction.name}
+                className="size-11"
+              />
+              <h1 className="shout min-w-0 truncate text-[clamp(1.75rem,4vw,2.75rem)] leading-none">
+                {auction.name}
+              </h1>
+            </div>
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <ConnectionPill connection={connection} />
