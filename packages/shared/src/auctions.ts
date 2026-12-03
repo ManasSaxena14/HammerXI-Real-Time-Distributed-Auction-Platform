@@ -51,6 +51,14 @@ export interface PlayerProfile {
   bowlingApproach?: 'wicket-taker' | 'economical' | 'balanced';
 }
 
+// A manager's record: the clubs and national teams they coached, and when
+export interface CoachingRecord {
+  teams: string[];
+  from: string;
+  to: string;
+  europeanCups: number;
+}
+
 // A football career: league appearances and goals across clubs, and senior international caps
 export interface FootballStats {
   leagueApps: number;
@@ -61,6 +69,7 @@ export interface FootballStats {
   clubs: string[];
   honours: { ballonDor: number; majorAwards: number };
   foot?: 'left' | 'right' | 'both';
+  coaching?: CoachingRecord;
 }
 
 // Career figures. Cricket careers are counted from the ball-by-ball record (super overs
@@ -87,7 +96,7 @@ export const sportLabels: Record<Sport, string> = { cricket: 'Cricket', football
 
 export const rolesBySport = {
   cricket: ['batter', 'wicket_keeper', 'all_rounder', 'bowler'],
-  football: ['goalkeeper', 'defender', 'midfielder', 'forward'],
+  football: ['goalkeeper', 'defender', 'midfielder', 'forward', 'coach'],
 } as const satisfies Record<Sport, readonly string[]>;
 
 export const playerRoles = [...rolesBySport.cricket, ...rolesBySport.football] as const;
@@ -102,6 +111,7 @@ export const playerRoleLabels: Record<PlayerRole, string> = {
   defender: 'Defender',
   midfielder: 'Midfielder',
   forward: 'Forward',
+  coach: 'Head coach',
 };
 
 export const sportOfRole = (role: PlayerRole): Sport =>
