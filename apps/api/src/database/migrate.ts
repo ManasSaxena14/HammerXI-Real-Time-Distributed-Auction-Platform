@@ -1,10 +1,10 @@
-import { fileURLToPath } from 'node:url';
+import { apiPath } from '../common/paths.js';
 import { drizzle } from 'drizzle-orm/node-postgres';
 import { migrate } from 'drizzle-orm/node-postgres/migrator';
 import pg from 'pg';
 import { databaseEnvSchema, parseEnv } from '../config/env.js';
 
-const migrationsFolder = fileURLToPath(new URL('../../drizzle', import.meta.url));
+const migrationsFolder = apiPath('drizzle');
 
 async function main(): Promise<void> {
   const { DATABASE_URL } = parseEnv(databaseEnvSchema, process.env);

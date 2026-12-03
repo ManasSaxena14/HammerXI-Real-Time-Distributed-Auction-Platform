@@ -1,7 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { basename, extname } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { apiPath } from '../common/paths.js';
 import {
   type AuctionPreset,
   auctionRulesSchema,
@@ -19,10 +19,7 @@ import { type PlayerRow, parsePlayers } from './player-csv.js';
 
 // Presets ship with the repository; presets/local holds private ones that are never committed,
 // such as a league using real team names, with logos placed in the web app's public/presets.
-const ROOTS = [
-  fileURLToPath(new URL('../../presets/', import.meta.url)),
-  fileURLToPath(new URL('../../presets/local/', import.meta.url)),
-];
+const ROOTS = [`${apiPath('presets')}/`, `${apiPath('presets', 'local')}/`];
 
 const upcomingSchema = z.array(
   z.object({
@@ -72,7 +69,7 @@ const presetFileSchema = z.object({
 // Photos dropped into the web app's public folder are picked up by name: <player-name>.jpg or
 // <player-ref>.png, for example virat-kohli.jpg. The folder is git-ignored with the rest of a
 // private preset.
-const PHOTO_ROOT = fileURLToPath(new URL('../../../web/public/presets/', import.meta.url));
+const PHOTO_ROOT = `${apiPath('..', 'web', 'public', 'presets')}/`;
 const PHOTO_TYPES = new Set(['.jpg', '.jpeg', '.png', '.webp', '.avif']);
 
 const nameSlug = (value: string) =>
