@@ -439,7 +439,8 @@ git-ignored. Shipped presets link their images, so a deployment shows them witho
 A player photo is an `Image` column in `players.csv` (an https URL, or a file name
 in `apps/web/public/presets/<id>/players/`), or simply a file in that folder named after the player,
 such as `virat-kohli.jpg`, or after the player's `Ref`. Players without a photo get an initials
-badge. The competition's own emblem is a top-level `logo` (a file in that same folder) or
+badge. An action shot can end in `#focus=x,y,zoom` (the face's position in
+percent and a zoom) so the badge frames the face. The competition's own emblem is a top-level `logo` (a file in that same folder) or
 `logoUrl` in `preset.json`; it shows on the preset's card, in the auction header, the live room
 and the projector view. An optional `modes` list in `preset.json` sets each format's purse, squad
 size, overseas limit and pool size (`null` for the whole list); a league without one gets formats
