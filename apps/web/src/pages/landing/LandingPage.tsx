@@ -25,6 +25,7 @@ import { Wordmark } from '../../components/ui/Wordmark';
 import { usePresetCatalogue } from '../../lib/auctions';
 import { cn } from '../../lib/cn';
 import { useTitle } from '../../lib/useTitle';
+import { CompetitionLogo } from '../../components/ui/CompetitionLogo';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -423,15 +424,24 @@ function LeagueCard({
           }}
         >
           <div className="flex items-start justify-between gap-4">
-            <span className="text-small font-bold" style={{ color: accent }}>
-              {preset.featured?.sport ?? 'Auction'}
-            </span>
+            <div className="flex items-center gap-4">
+              <CompetitionLogo src={preset.logoUrl} name={preset.name} className="size-16" />
+              <span className="text-small font-bold" style={{ color: accent }}>
+                {preset.featured?.sport ?? 'Auction'}
+              </span>
+            </div>
             <span className="flex size-12 items-center justify-center rounded-full bg-stand transition-transform duration-200 ease-spring group-hover:rotate-45 group-hover:bg-lime group-hover:text-lime-ink">
               <ArrowUpRight aria-hidden className="size-5" />
             </span>
           </div>
           <div className="min-w-0">
-            <h3 className="shout text-[clamp(2.25rem,5vw,4rem)] leading-[0.9] [overflow-wrap:break-word]">
+            <h3
+              className={cn(
+                'shout leading-[0.9] [overflow-wrap:break-word]',
+                // Half-width cards get smaller letters so long names break between words
+                wide ? 'text-[clamp(2.25rem,5vw,4rem)]' : 'text-[clamp(1.75rem,3.6vw,3.25rem)]',
+              )}
+            >
               {preset.name}
             </h3>
             <p className="mt-4 max-w-lg text-body text-mist">
