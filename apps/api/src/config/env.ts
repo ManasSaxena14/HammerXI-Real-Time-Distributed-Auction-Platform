@@ -28,6 +28,8 @@ const envSchema = databaseEnvSchema
       .enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent'])
       .default('info'),
     DEPENDENCY_TIMEOUT_MS: z.coerce.number().int().min(100).max(30_000).default(2000),
+    // How long the first database connection may take; a suspended free database wakes slowly
+    DB_CONNECT_TIMEOUT_MS: z.coerce.number().int().min(500).max(60_000).default(10_000),
     TRUST_PROXY: booleanFlag.default(false),
     // Names this process in logs and response headers, so a request can be traced to the node
     // that served it when several run behind a load balancer

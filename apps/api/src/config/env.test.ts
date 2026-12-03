@@ -17,6 +17,7 @@ describe('loadEnv', () => {
       REDIS_KEY_PREFIX: 'hx:',
       LOG_LEVEL: 'info',
       DEPENDENCY_TIMEOUT_MS: 2000,
+      DB_CONNECT_TIMEOUT_MS: 10_000,
       TRUST_PROXY: false,
       NODE_ID: expect.stringMatching(/^[A-Za-z0-9._-]+-\d+$/) as string,
       SHUTDOWN_DRAIN_MS: 1000,
