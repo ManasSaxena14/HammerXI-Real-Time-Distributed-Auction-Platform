@@ -38,6 +38,7 @@ const roleShort: Record<PlayerRole, string> = {
   defender: 'DEF',
   midfielder: 'MID',
   forward: 'FWD',
+  coach: 'HC',
 };
 
 const roleTint: Record<PlayerRole, string> = {
@@ -49,6 +50,7 @@ const roleTint: Record<PlayerRole, string> = {
   defender: 'bg-[#5ab0ff]/15 text-[#8cc8ff]',
   midfielder: 'bg-chalk/10 text-chalk',
   forward: 'bg-lime/15 text-lime',
+  coach: 'bg-chalk/10 text-mist',
 };
 
 const SAMPLE_CSV: Record<Sport, string> = {

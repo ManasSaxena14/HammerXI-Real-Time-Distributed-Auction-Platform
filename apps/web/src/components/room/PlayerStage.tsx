@@ -91,7 +91,9 @@ export function PlayerStage({ lot, accent }: { lot: LiveLot; accent: string | nu
                     ? 'Spinners'
                     : lot.style === 'pace'
                       ? 'Fast bowlers'
-                      : `${playerRoleLabels[lot.role]}s`}
+                      : lot.role === 'coach'
+                        ? 'Head coaches'
+                        : `${playerRoleLabels[lot.role]}s`}
                 </span>
               </span>
             </span>

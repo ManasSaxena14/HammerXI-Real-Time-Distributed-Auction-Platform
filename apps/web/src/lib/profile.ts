@@ -21,6 +21,12 @@ export function profileTags(role: PlayerRole, stats: PlayerStats | null): string
             : 'Right-footed',
       );
     }
+    if (role === 'coach') {
+      const cups = football.coaching?.europeanCups ?? 0;
+      if (cups > 0) tags.push(cups > 1 ? `${cups} European Cups` : 'European Cup winner');
+      if ((football.coaching?.teams.length ?? 0) >= 6) tags.push('Well travelled');
+      return tags;
+    }
     if (football.honours.ballonDor > 0) tags.push("Ballon d'Or winner");
     else if (football.honours.majorAwards >= 3) tags.push('Decorated');
     if (role !== 'goalkeeper' && football.leagueApps >= 100) {

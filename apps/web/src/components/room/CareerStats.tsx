@@ -58,6 +58,24 @@ export function CareerStats({ role, stats }: { role: PlayerRole; stats: PlayerSt
 
 function FootballCareer({ role, stats }: { role: PlayerRole; stats: PlayerStats }) {
   const career = stats.football!;
+  const coaching = career.coaching;
+  if (role === 'coach' && coaching) {
+    const years = Number(coaching.to.slice(0, 4)) - Number(coaching.from.slice(0, 4));
+    return (
+      <div className="relative mt-6 flex flex-col gap-5 border-t border-rail pt-5">
+        <dl className="grid grid-cols-3 gap-x-4 gap-y-4 sm:grid-cols-6">
+          <Stat label="European Cups" value={coaching.europeanCups} />
+          <Stat label="Teams" value={coaching.teams.length} />
+          <Stat label="Years" value={years} />
+          {career.caps > 0 && <Stat label="Caps" value={career.caps} />}
+        </dl>
+        <p className="tag text-smoke">
+          Coaching {coaching.from.slice(0, 4)}–{coaching.to.slice(0, 4)} ·{' '}
+          {coaching.teams.slice(0, 4).join(', ')}
+        </p>
+      </div>
+    );
+  }
   const keeper = role === 'goalkeeper';
   const perGame = career.leagueApps > 0 ? career.leagueGoals / career.leagueApps : 0;
   return (
