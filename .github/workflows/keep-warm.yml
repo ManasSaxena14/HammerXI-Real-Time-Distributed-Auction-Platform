@@ -1,0 +1,23 @@
+name: Keep warm
+
+# A free Render service sleeps after 15 idle minutes, and the next visitor waits for it to wake.
+# Pinging it every 10 minutes keeps it awake; one service awake all month fits the free hours.
+# The ping uses the liveness check, which does not touch the database, so the free database can
+# still sleep between real visits. Set the HAMMERXI_URL repository variable to turn it on.
+on:
+  schedule:
+    - cron: '*/10 * * * *'
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  ping:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    if: vars.HAMMERXI_URL != ''
+    steps:
+      - name: Ping the API
+        run: |
+          curl --fail --silent --show-error --max-time 60 --retry 3 --retry-delay 5 \
+            "${{ vars.HAMMERXI_URL }}/api/health/live"

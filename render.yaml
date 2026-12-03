@@ -10,7 +10,9 @@ services:
     # Dev dependencies are needed to build; NODE_ENV=production would otherwise skip them
     buildCommand: npm ci --include=dev && npm run build && npm run db:migrate
     startCommand: npm start
-    healthCheckPath: /api/health/ready
+    # Liveness, not readiness: Render checks often, and readiness queries the database, which would
+    # keep the free database from ever sleeping
+    healthCheckPath: /api/health/live
     envVars:
       - key: NODE_ENV
         value: production
