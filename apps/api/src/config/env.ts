@@ -38,6 +38,11 @@ const envSchema = databaseEnvSchema
     // On shutdown: how long to keep serving while the load balancer moves traffic away, and the
     // hard limit after which the process exits whatever is still running
     SHUTDOWN_DRAIN_MS: z.coerce.number().int().min(0).max(60_000).default(1000),
+    // The built web app (apps/web/dist) to serve from the same origin; unset in development,
+    // where Vite serves it
+    WEB_DIST: z.string().min(1).optional(),
+    // Bearer token Prometheus sends to /api/metrics; without it the endpoint is off in production
+    METRICS_TOKEN: z.string().min(16, 'must be at least 16 characters').optional(),
     SHUTDOWN_TIMEOUT_MS: z.coerce.number().int().min(1000).max(120_000).default(15_000),
 
     APP_ORIGIN: connectionUrl(['http', 'https'])

@@ -1,0 +1,48 @@
+# Alerts on the service level objectives, for Prometheus or Grafana Cloud alerting
+groups:
+  - name: hammerxi
+    rules:
+      - alert: BidLatencyHigh
+        # Objective: 99% of bids judged within 50 ms
+        expr: |
+          histogram_quantile(0.99, sum by (le) (rate(hx_bid_duration_seconds_bucket[5m]))) > 0.05
+        for: 5m
+        labels: { severity: page }
+        annotations:
+          summary: Bids are slow to be judged (p99 over 50 ms)
+          runbook: Check Redis latency and CPU first; the bid path is one Lua script per bid
+
+      - alert: ApiErrorRate
+        # Objective: under 1% of API requests fail with a server error
+        expr: |
+          sum(rate(hx_http_request_duration_seconds_count{status="5xx"}[5m]))
+            / sum(rate(hx_http_request_duration_seconds_count[5m])) > 0.01
+        for: 5m
+        labels: { severity: page }
+        annotations:
+          summary: More than 1% of API requests are failing
+          runbook: Look up a failing request ID in the logs; check /api/health/ready on each node
+
+      - alert: EventBacklogGrowing
+        # Events wait in Redis until written to PostgreSQL; a growing backlog widens what a Redis loss could take
+        expr: max(hx_event_backlog) > 500
+        for: 2m
+        labels: { severity: page }
+        annotations:
+          summary: Auction events are not reaching PostgreSQL
+          runbook: Check database connectivity, then GET …/live/reconcile for the affected auction
+
+      - alert: EventsDeadLettered
+        expr: increase(hx_events_dead_lettered_total[15m]) > 0
+        labels: { severity: ticket }
+        annotations:
+          summary: An auction event was set aside after repeated failures
+          runbook: Inspect the dead-letter stream for the auction and replay it after fixing the cause
+
+      - alert: NodeNotReady
+        expr: up{job="hammerxi"} == 0
+        for: 1m
+        labels: { severity: page }
+        annotations:
+          summary: An API node stopped answering scrapes
+          runbook: Nginx routes around it; restart it, and confirm the others carry the room

@@ -26,6 +26,7 @@ import { ENV } from '../config/config.module.js';
 import type { Env } from '../config/env.js';
 import { DatabaseService } from '../database/database.service.js';
 import { Lifecycle } from '../lifecycle/lifecycle.service.js';
+import { MetricsService } from '../metrics/metrics.service.js';
 import { RedisService } from '../redis/redis.service.js';
 import { auctions, franchises, memberships } from '../database/schema.js';
 import { UserSyncService } from '../users/user-sync.service.js';
@@ -80,6 +81,7 @@ export class LiveGateway implements OnApplicationBootstrap, OnApplicationShutdow
     private readonly store: LiveStore,
     private readonly redis: RedisService,
     private readonly lifecycle: Lifecycle,
+    private readonly metrics: MetricsService,
     @Inject(ENV) private readonly env: Env,
   ) {}
 
@@ -146,9 +148,15 @@ export class LiveGateway implements OnApplicationBootstrap, OnApplicationShutdow
 
     this.io = io;
     this.hub.attach(io);
+    this.metrics.gaugeOnScrape(
+      'hx_live_connections',
+      'Open live connections on this node',
+      () => io.of('/').sockets.size,
+    );
     // Clients reconnect on their own after a server-side disconnect, with jitter so a node's
     // whole audience does not land on the next one in the same instant
     this.lifecycle.onDrain(() => {
+      this.metrics.draining.set(1);
       const count = io.of('/').sockets.size;
       io.local.emit('live:moving');
       io.local.disconnectSockets(true);

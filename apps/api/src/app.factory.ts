@@ -4,6 +4,8 @@ import { NestFactory } from '@nestjs/core';
 import { FastifyAdapter, type NestFastifyApplication } from '@nestjs/platform-fastify';
 import { Logger } from 'nestjs-pino';
 import { AppModule } from './app.module.js';
+import { MetricsService } from './metrics/metrics.service.js';
+import { serveWebApp } from './web-app.js';
 import type { Env } from './config/env.js';
 import { REQUEST_ID_HEADER, resolveRequestId } from './logging/request-id.js';
 
@@ -28,6 +30,20 @@ export async function createApp(env: Env): Promise<NestFastifyApplication> {
     bufferLogs: true,
   });
   app.useLogger(app.get(Logger));
+
+  // Timed by route template rather than path, so IDs in URLs never become metric labels
+  const metrics = app.get(MetricsService);
+  adapter.getInstance().addHook('onResponse', (request, reply, done) => {
+    metrics.httpDuration.observe(
+      {
+        method: request.method,
+        route: request.routeOptions.url ?? 'unmatched',
+        status: `${Math.floor(reply.statusCode / 100)}xx`,
+      },
+      reply.elapsedTime / 1000,
+    );
+    done();
+  });
   app.setGlobalPrefix('api');
 
   // The API only returns JSON, so it can forbid everything a page would need
@@ -36,5 +52,6 @@ export async function createApp(env: Env): Promise<NestFastifyApplication> {
     crossOriginResourcePolicy: { policy: 'same-origin' },
     referrerPolicy: { policy: 'no-referrer' },
   });
+  await serveWebApp(app, env);
   return app;
 }
