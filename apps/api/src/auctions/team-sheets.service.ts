@@ -19,6 +19,8 @@ const empty = (franchiseId: string): TeamSheet => ({
   formation: null,
   slots: {},
   headCoachId: null,
+  captainId: null,
+  viceCaptainId: null,
   updatedAt: null,
 });
 
@@ -41,8 +43,13 @@ export class TeamSheetsService {
         .select()
         .from(teamSheets)
         .where(eq(teamSheets.franchiseId, franchiseId));
-      const sheet = saved
-        ? { ...(saved.sheet as unknown as TeamSheet), updatedAt: saved.updatedAt.toISOString() }
+      // Sheets saved before captains existed read as having none
+      const sheet: TeamSheet = saved
+        ? {
+            ...empty(franchiseId),
+            ...(saved.sheet as unknown as Partial<TeamSheet>),
+            updatedAt: saved.updatedAt.toISOString(),
+          }
         : empty(franchiseId);
       // Players sold since the sheet was saved join at the end; players since undone drop out
       const owned = new Set(squad.map((row) => row.id));
@@ -50,6 +57,9 @@ export class TeamSheetsService {
         ...sheet.battingOrder.filter((id) => owned.has(id)),
         ...squad.map((row) => row.id).filter((id) => !sheet.battingOrder.includes(id)),
       ];
+      // A captain whose sale was undone no longer leads the side
+      if (sheet.captainId && !owned.has(sheet.captainId)) sheet.captainId = null;
+      if (sheet.viceCaptainId && !owned.has(sheet.viceCaptainId)) sheet.viceCaptainId = null;
       return {
         sheet,
         squad: squad.map(toPlayerSummary),
@@ -95,6 +105,17 @@ export class TeamSheetsService {
       if (placed.some((id) => roleOf.get(id) === 'coach')) {
         throw new AppError('validation_failed', 'A head coach cannot play in the side');
       }
+      for (const [label, id] of [
+        ['captain', input.captainId],
+        ['vice-captain', input.viceCaptainId],
+      ] as const) {
+        if (id && (notOurs(id) || roleOf.get(id) === 'coach')) {
+          throw new AppError('validation_failed', `The ${label} must be a player in this squad`);
+        }
+      }
+      if (input.captainId && input.captainId === input.viceCaptainId) {
+        throw new AppError('validation_failed', 'The captain and vice-captain must be different');
+      }
       if (input.headCoachId && roleOf.get(input.headCoachId) !== 'coach') {
         throw new AppError('validation_failed', 'The head coach must be a coach this team bought');
       }
@@ -115,6 +136,8 @@ export class TeamSheetsService {
         formation: input.formation,
         slots: input.slots,
         headCoachId: input.headCoachId,
+        captainId: input.captainId,
+        viceCaptainId: input.viceCaptainId,
       };
       await tx
         .insert(teamSheets)
