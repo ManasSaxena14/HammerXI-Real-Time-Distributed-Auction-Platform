@@ -97,6 +97,35 @@ describe('cricket team sheets', () => {
     expect(twice.statusCode).toBe(400);
   });
 
+  it('appoints a captain and vice-captain from the squad only', async () => {
+    const owner = await signUp(t);
+    const { auction, base } = await started(owner, { presetId: 'sample-league' });
+    await begin(owner, base);
+    const [a, b] = auction.franchises;
+    const ours = await sellTo(owner, auction, base, a!.id, 2);
+    const theirs = await sellTo(owner, auction, base, b!.id, 1);
+    const path = `${base}/franchises/${a!.id}/sheet`;
+    expect((await owner.browser.get(path)).json<TeamSheetView>().sheet.captainId).toBeNull();
+
+    const saved = await owner.browser.request('PUT', path, {
+      captainId: ours[1],
+      viceCaptainId: ours[0],
+    });
+    expect(saved.statusCode, saved.body).toBe(200);
+    expect(saved.json<TeamSheetView>().sheet).toMatchObject({
+      captainId: ours[1],
+      viceCaptainId: ours[0],
+    });
+
+    const outsider = await owner.browser.request('PUT', path, { captainId: theirs[0] });
+    expect(outsider.statusCode).toBe(400);
+    const same = await owner.browser.request('PUT', path, {
+      captainId: ours[0],
+      viceCaptainId: ours[0],
+    });
+    expect(same.statusCode).toBe(400);
+  });
+
   it('lets league members read a sheet but not change one that is not theirs', async () => {
     const owner = await signUp(t);
     const { orgId, auction, base } = await started(owner, { presetId: 'sample-league' });
