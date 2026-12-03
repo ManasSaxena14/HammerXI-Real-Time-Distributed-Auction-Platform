@@ -4,7 +4,7 @@ import { Headline, Word } from '../motion/Headline';
 import { Ticker } from '../motion/Ticker';
 import { Wordmark } from '../ui/Wordmark';
 
-const StadiumBall = lazy(() => import('../motion/StadiumBall'));
+const SportBall = lazy(() => import('../motion/SportBall'));
 
 const tickerItems = [
   'Bid loud',
@@ -61,12 +61,12 @@ export function AuthLayout({
           <div className="relative mt-6 flex flex-1 flex-col justify-center lg:mt-0">
             <div className="pointer-events-none absolute -top-6 right-0 aspect-square w-[min(34vw,22rem)] translate-x-[18%] max-lg:hidden">
               <Suspense fallback={null}>
-                <StadiumBall />
+                <SportBall />
               </Suspense>
             </div>
             <div className="pointer-events-none mx-auto aspect-square w-40 lg:hidden">
               <Suspense fallback={null}>
-                <StadiumBall />
+                <SportBall />
               </Suspense>
             </div>
             <Headline className="relative z-10 mt-40 text-[clamp(2.75rem,7vw,6rem)] leading-[0.9] max-lg:hidden">
@@ -75,8 +75,8 @@ export function AuthLayout({
               <Word>Build</Word> <Word>your</Word> <Word className="text-pink">XI.</Word>
             </Headline>
             <p className="relative z-10 mt-6 max-w-md text-lead text-mist max-lg:hidden">
-              Run live player auctions with your league, in cricket, football or any sport. Real
-              paddles, real purses, real drama.
+              Run live player auctions with your league, in cricket, football, kabaddi or any sport.
+              Real paddles, real purses, real drama.
             </p>
           </div>
         </section>

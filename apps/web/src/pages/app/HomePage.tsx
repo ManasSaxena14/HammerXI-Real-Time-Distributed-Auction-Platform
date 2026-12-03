@@ -24,7 +24,7 @@ import { useOrganizations } from '../../lib/organizations';
 import { keys } from '../../lib/query';
 import { useTitle } from '../../lib/useTitle';
 
-const StadiumBall = lazy(() => import('../../components/motion/StadiumBall'));
+const SportBall = lazy(() => import('../../components/motion/SportBall'));
 
 // Cards cycle through three looks so a grid of leagues never reads as one repeated tile
 const finishes = [
@@ -166,7 +166,7 @@ export function HomePage() {
         <div className="relative">
           <div className="pointer-events-none absolute -top-16 -right-8 z-0 size-36 opacity-90 sm:size-44 lg:-top-20 lg:-right-12 lg:size-52">
             <Suspense fallback={null}>
-              <StadiumBall />
+              <SportBall />
             </Suspense>
           </div>
           <div className="relative z-10">

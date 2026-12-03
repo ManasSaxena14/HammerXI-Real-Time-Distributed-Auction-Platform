@@ -29,7 +29,7 @@ import { CompetitionLogo } from '../../components/ui/CompetitionLogo';
 
 gsap.registerPlugin(ScrollTrigger);
 
-const StadiumBall = lazy(() => import('../../components/motion/StadiumBall'));
+const SportBall = lazy(() => import('../../components/motion/SportBall'));
 const REPO = 'https://github.com/ManasSaxena14/HammerXI-Realtime-Multi-Sport-Auction-Platform';
 
 const primary =
@@ -215,7 +215,7 @@ function Landing() {
                 className="pointer-events-none absolute -top-16 -right-6 z-0 size-36 sm:size-48 lg:-top-24 lg:-right-14 lg:size-60"
               >
                 <Suspense fallback={null}>
-                  <StadiumBall />
+                  <SportBall />
                 </Suspense>
               </div>
               <div className="relative z-10">
