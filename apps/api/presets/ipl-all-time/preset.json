@@ -1,0 +1,137 @@
+{
+  "name": "IPL all-time",
+  "description": "The greatest players in IPL history, 2008 to 2026, from retired legends to current stars, for the ten franchises.",
+  "logoUrl": "https://upload.wikimedia.org/wikipedia/en/8/84/Indian_Premier_League_Official_Logo.svg",
+  "rules": {
+    "purse": 1200000000,
+    "squadMin": 18,
+    "squadMax": 25,
+    "overseasMax": 8,
+    "homeCountry": "India",
+    "increments": [
+      {
+        "upTo": 10000000,
+        "step": 500000
+      },
+      {
+        "upTo": 20000000,
+        "step": 1000000
+      },
+      {
+        "upTo": 50000000,
+        "step": 2000000
+      },
+      {
+        "upTo": null,
+        "step": 2500000
+      }
+    ]
+  },
+  "franchises": [
+    {
+      "name": "Chennai Super Kings",
+      "code": "CSK",
+      "primaryColor": "#fdb913",
+      "secondaryColor": "#0081e9",
+      "logoUrl": "https://upload.wikimedia.org/wikipedia/en/2/2b/Chennai_Super_Kings_Logo.svg"
+    },
+    {
+      "name": "Delhi Capitals",
+      "code": "DC",
+      "primaryColor": "#17479e",
+      "secondaryColor": "#ef1b23",
+      "logoUrl": "https://upload.wikimedia.org/wikipedia/en/2/2f/Delhi_Capitals.svg"
+    },
+    {
+      "name": "Gujarat Titans",
+      "code": "GT",
+      "primaryColor": "#1b2133",
+      "secondaryColor": "#dbbe6e",
+      "logoUrl": "https://upload.wikimedia.org/wikipedia/en/0/09/Gujarat_Titans_Logo.svg"
+    },
+    {
+      "name": "Kolkata Knight Riders",
+      "code": "KKR",
+      "primaryColor": "#3a225d",
+      "secondaryColor": "#f2c14e",
+      "logoUrl": "https://upload.wikimedia.org/wikipedia/en/4/4c/Kolkata_Knight_Riders_Logo.svg"
+    },
+    {
+      "name": "Lucknow Super Giants",
+      "code": "LSG",
+      "primaryColor": "#0057e2",
+      "secondaryColor": "#f28b00",
+      "logoUrl": "https://upload.wikimedia.org/wikipedia/en/3/34/Lucknow_Super_Giants_Logo.svg"
+    },
+    {
+      "name": "Mumbai Indians",
+      "code": "MI",
+      "primaryColor": "#004ba0",
+      "secondaryColor": "#d1ab3e",
+      "logoUrl": "https://upload.wikimedia.org/wikipedia/en/c/cd/Mumbai_Indians_Logo.svg"
+    },
+    {
+      "name": "Punjab Kings",
+      "code": "PBKS",
+      "primaryColor": "#ed1b24",
+      "secondaryColor": "#dcdddf",
+      "logoUrl": "https://upload.wikimedia.org/wikipedia/en/d/d4/Punjab_Kings_Logo.svg"
+    },
+    {
+      "name": "Rajasthan Royals",
+      "code": "RR",
+      "primaryColor": "#ea1a85",
+      "secondaryColor": "#254aa5",
+      "logoUrl": "https://upload.wikimedia.org/wikipedia/en/5/5c/This_is_the_logo_for_Rajasthan_Royals%2C_a_cricket_team_playing_in_the_Indian_Premier_League_%28IPL%29.svg"
+    },
+    {
+      "name": "Royal Challengers Bengaluru",
+      "code": "RCB",
+      "primaryColor": "#d1171b",
+      "secondaryColor": "#c9a13f",
+      "logoUrl": "https://upload.wikimedia.org/wikipedia/en/d/d4/Royal_Challengers_Bengaluru_Logo.svg"
+    },
+    {
+      "name": "Sunrisers Hyderabad",
+      "code": "SRH",
+      "primaryColor": "#ff822a",
+      "secondaryColor": "#1a1a1a",
+      "logoUrl": "https://upload.wikimedia.org/wikipedia/en/5/51/Sunrisers_Hyderabad_Logo.svg"
+    }
+  ],
+  "featured": {
+    "sport": "Cricket",
+    "tagline": "400 players from Tendulkar and Kohli to Bumrah and Rinku. Ten franchises, one auction.",
+    "accent": "#ff3ea5",
+    "order": 1
+  },
+  "modes": [
+    {
+      "mode": "mega",
+      "label": "Mega auction",
+      "purse": 1500000000,
+      "squadMin": 18,
+      "squadMax": 25,
+      "overseasMax": 8,
+      "poolSize": null
+    },
+    {
+      "mode": "mini",
+      "label": "11-player mini",
+      "purse": 1200000000,
+      "squadMin": 11,
+      "squadMax": 11,
+      "overseasMax": 4,
+      "poolSize": 200
+    },
+    {
+      "mode": "small",
+      "label": "5-player sprint",
+      "purse": 400000000,
+      "squadMin": 5,
+      "squadMax": 5,
+      "overseasMax": 2,
+      "poolSize": 60
+    }
+  ]
+}
