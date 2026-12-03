@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import {
+  can,
   playerRoleLabels,
   rolesBySport,
   type Sport,
@@ -474,8 +475,12 @@ export class AuctionsService {
   ): Promise<PlayerPage> {
     const after = decodeCursor(query.cursor);
     return this.tenant(actor, async (tx) => {
-      await this.requireAuction(tx, auctionId);
+      const auction = await this.requireAuction(tx, auctionId);
       const filters: SQL[] = [eq(players.auctionId, auctionId), gt(players.lot, after)];
+      // A room that hides who is coming shows bidders only the players already called
+      if (auction.hideUpcoming && auction.status !== 'draft' && !can(actor.role, 'auctions:run')) {
+        filters.push(ne(players.status, 'available'));
+      }
       if (query.role) filters.push(eq(players.role, query.role));
       if (query.status) filters.push(eq(players.status, query.status));
       if (query.q) filters.push(ilike(players.name, `%${query.q.replace(/[%_\\]/g, '\\$&')}%`));
@@ -707,12 +712,13 @@ export class AuctionsService {
     return result;
   }
 
-  private async requireAuction(tx: Transaction, auctionId: string): Promise<void> {
+  private async requireAuction(tx: Transaction, auctionId: string) {
     const [row] = await tx
-      .select({ id: auctions.id })
+      .select({ id: auctions.id, status: auctions.status, hideUpcoming: auctions.hideUpcoming })
       .from(auctions)
       .where(eq(auctions.id, auctionId));
     if (!row) throw notFound('Auction');
+    return row;
   }
 
   private requireVersion(auction: AuctionRow, expected: number): void {
