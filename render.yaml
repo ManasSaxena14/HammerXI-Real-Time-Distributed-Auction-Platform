@@ -1,0 +1,44 @@
+# One free Render web service runs the API and serves the web app from the same origin.
+# PostgreSQL comes from Neon and Redis from Redis Cloud, both on free plans; their URLs and the
+# Neon Auth URL are entered in the Render dashboard (sync: false keeps them out of this file).
+services:
+  - type: web
+    name: hammerxi
+    runtime: node
+    plan: free
+    region: singapore
+    # Dev dependencies are needed to build; NODE_ENV=production would otherwise skip them
+    buildCommand: npm ci --include=dev && npm run build && npm run db:migrate
+    startCommand: npm start
+    healthCheckPath: /api/health/ready
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: NODE_VERSION
+        value: '24'
+      - key: HOST
+        value: 0.0.0.0
+      - key: TRUST_PROXY
+        value: 'true'
+      - key: WEB_DIST
+        value: ../web/dist
+      - key: SHUTDOWN_DRAIN_MS
+        value: '0'
+      - key: EMAIL_TRANSPORT
+        value: smtp
+      - key: METRICS_TOKEN
+        generateValue: true
+      - key: DATABASE_URL
+        sync: false
+      - key: REDIS_URL
+        sync: false
+      - key: NEON_AUTH_URL
+        sync: false
+      - key: VITE_NEON_AUTH_URL
+        sync: false
+      - key: APP_ORIGIN
+        sync: false
+      - key: SMTP_URL
+        sync: false
+      - key: EMAIL_FROM
+        sync: false
