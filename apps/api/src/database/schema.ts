@@ -128,6 +128,10 @@ export const auctions = pgTable('auctions', {
     .notNull()
     .default('INR'),
   presetId: text('preset_id'),
+  bidSeconds: integer('bid_seconds'),
+  unsoldReturn: boolean('unsold_return').notNull().default(false),
+  hideUpcoming: boolean('hide_upcoming').notNull().default(false),
+  mode: text('mode', { enum: ['mega', 'mini', 'small'] }),
   version: integer('version').notNull().default(1),
   createdBy: uuid('created_by').references(() => users.id, { onDelete: 'set null' }),
   createdAt: timestamptz('created_at').notNull().defaultNow(),

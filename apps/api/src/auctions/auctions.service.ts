@@ -70,6 +70,9 @@ const rulesOf = (row: AuctionRow): AuctionRules => ({
   increments: row.increments,
   format: row.format,
   currency: row.currency,
+  bidSeconds: row.bidSeconds,
+  unsoldReturn: row.unsoldReturn,
+  hideUpcoming: row.hideUpcoming,
 });
 
 const rulesColumns = (rules: AuctionRules) => ({
@@ -81,6 +84,9 @@ const rulesColumns = (rules: AuctionRules) => ({
   increments: rules.increments,
   format: rules.format ?? 'open',
   currency: rules.currency ?? 'INR',
+  bidSeconds: rules.bidSeconds ?? null,
+  unsoldReturn: rules.unsoldReturn ?? false,
+  hideUpcoming: rules.hideUpcoming ?? false,
 });
 
 // Keyset cursor over the lot number: stable while players are added, unlike OFFSET
@@ -876,6 +882,7 @@ export class AuctionsService {
       franchiseCount,
       playerCount,
       presetId: row.presetId,
+      mode: row.mode,
       competitionLogoUrl: row.presetId ? (this.presets.get(row.presetId)?.logoUrl ?? null) : null,
       createdAt: row.createdAt.toISOString(),
     };
