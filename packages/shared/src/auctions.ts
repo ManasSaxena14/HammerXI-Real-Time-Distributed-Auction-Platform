@@ -13,6 +13,14 @@ export type AuctionStatus = (typeof auctionStatuses)[number];
 export const auctionFormats = ['open', 'sealed'] as const;
 export type AuctionFormat = (typeof auctionFormats)[number];
 
+// How big an auction is: every player in the league, a team of eleven from a random two hundred,
+// or a team of five from sixty
+export const auctionModes = ['mega', 'mini', 'small'] as const;
+export type AuctionMode = (typeof auctionModes)[number];
+
+// Seconds the clock gives after each bid; the auction can be set to any of these
+export const bidClockOptions = [3, 5, 10, 15, 20, 30] as const;
+
 export const bowlingStyles = ['pace', 'spin'] as const;
 export type BowlingStyle = (typeof bowlingStyles)[number];
 
@@ -173,6 +181,13 @@ export const auctionRulesSchema = z
     increments: z.array(incrementBandSchema).min(1, 'Add at least one band').max(8),
     format: z.enum(auctionFormats).default('open'),
     currency: z.enum(currencies).default('INR'),
+    // Seconds on the clock after each bid; null keeps the server's default
+    bidSeconds: z.number().int().min(3).max(60).nullable().default(null),
+    // After the last player, unsold players come back in rounds until a round sells nobody
+    unsoldReturn: z.boolean().default(false),
+    // Players not yet called are hidden from everyone but the organisers, and come up in a random
+    // order, so every lot is a surprise
+    hideUpcoming: z.boolean().default(false),
   })
   .superRefine((rules, ctx) => {
     if (rules.squadMax < rules.squadMin) {
@@ -220,6 +235,9 @@ export const defaultAuctionRules: AuctionRules = {
   ],
   format: 'open',
   currency: 'INR',
+  bidSeconds: null,
+  unsoldReturn: false,
+  hideUpcoming: false,
 };
 
 // The smallest valid bid after `current`
@@ -241,6 +259,22 @@ export const createAuctionRequestSchema = z.object({
   presetId: z
     .string()
     .regex(/^[a-z0-9-]{1,60}$/)
+    .optional(),
+  // Only with a preset: which of its modes to play, the team the creator will run, and the rules
+  // chosen in the control room
+  mode: z.enum(auctionModes).optional(),
+  franchiseCode: z
+    .string()
+    .regex(/^[A-Z0-9]{2,5}$/)
+    .optional(),
+  settings: z
+    .object({
+      bidSeconds: z.number().int().min(3).max(60).optional(),
+      unsoldReturn: z.boolean().optional(),
+      hideUpcoming: z.boolean().optional(),
+      // null removes the limit on overseas players
+      overseasMax: z.number().int().min(0).max(40).nullable().optional(),
+    })
     .optional(),
 });
 
@@ -328,6 +362,7 @@ export interface AuctionSummary {
   franchiseCount: number;
   playerCount: number;
   presetId: string | null;
+  mode: AuctionMode | null;
   // The competition's own logo when the auction was started from a preset that has one
   competitionLogoUrl: string | null;
   createdAt: string;
@@ -399,6 +434,18 @@ export interface PresetCrest {
   logoUrl: string | null;
 }
 
+// One way to play a preset: the purse, squad size and how many players go into the pool
+export interface PresetMode {
+  mode: AuctionMode;
+  label: string;
+  purse: number;
+  squadMin: number;
+  squadMax: number;
+  overseasMax: number;
+  // null for the whole player list
+  poolSize: number | null;
+}
+
 // Set on presets that are promoted on the home page
 export interface PresetFeature {
   sport: string;
@@ -421,6 +468,11 @@ export interface AuctionPreset {
   logoUrl: string | null;
   // The first few teams, for showing a row of crests on a card
   crests: PresetCrest[];
+  // Every team, for picking one to run
+  teams: PresetCrest[];
+  modes: PresetMode[];
+  // Players from anywhere else count as overseas
+  homeCountry: string;
 }
 
 // A league that is announced but not available yet
