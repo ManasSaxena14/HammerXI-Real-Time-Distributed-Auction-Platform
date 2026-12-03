@@ -29,8 +29,7 @@ import { useTitle } from '../../lib/useTitle';
 gsap.registerPlugin(ScrollTrigger);
 
 const StadiumBall = lazy(() => import('../../components/motion/StadiumBall'));
-const REPO =
-  'https://github.com/ManasSaxena14/HammerXI-Real-Time-Distributed-Cricket-Auction-Platform';
+const REPO = 'https://github.com/ManasSaxena14/HammerXI-Realtime-Multi-Sport-Auction-Platform';
 
 const primary =
   'sheen shout group inline-flex h-14 items-center gap-3 rounded-control bg-lime px-7 text-body text-lime-ink shadow-[0_6px_0_var(--color-lime-deep)] transition-[transform,box-shadow,background-color] duration-150 ease-snap hover:bg-lime-bright focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-lime active:translate-y-[5px] active:shadow-[0_1px_0_var(--color-lime-deep)] disabled:opacity-60';

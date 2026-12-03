@@ -3,7 +3,7 @@
 Real-time player auction platform for any sport, built with TypeScript, React, NestJS, PostgreSQL and
 Redis. Cricket and football are built in; the engine, rules and formats are the same for every sport.
 
-[![CI](https://github.com/ManasSaxena14/HammerXI-Real-Time-Distributed-Cricket-Auction-Platform/actions/workflows/ci.yml/badge.svg)](https://github.com/ManasSaxena14/HammerXI-Real-Time-Distributed-Cricket-Auction-Platform/actions/workflows/ci.yml)
+[![CI](https://github.com/ManasSaxena14/HammerXI-Realtime-Multi-Sport-Auction-Platform/actions/workflows/ci.yml/badge.svg)](https://github.com/ManasSaxena14/HammerXI-Realtime-Multi-Sport-Auction-Platform/actions/workflows/ci.yml)
 
 ## Features
 
