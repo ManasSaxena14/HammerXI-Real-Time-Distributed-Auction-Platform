@@ -1,12 +1,5 @@
-import { MoneyContext, useMoney } from '../../lib/money';
-import {
-  type AuctionDetail,
-  formatMoney,
-  type LiveResult,
-  type LiveSnapshot,
-  liveTiming,
-  nextBid,
-} from '@hammerxi/shared';
+import { MoneyContext } from '../../lib/money';
+import { formatMoney, type LiveResult, liveTiming, nextBid } from '@hammerxi/shared';
 import { useQueryClient } from '@tanstack/react-query';
 import {
   ArrowLeft,
@@ -32,6 +25,7 @@ import { SealedBid } from '../../components/room/SealedBid';
 import { PlayerStage } from '../../components/room/PlayerStage';
 import { RollingPrice } from '../../components/room/RollingPrice';
 import { SoldOverlay } from '../../components/room/SoldOverlay';
+import { TeamsPanel } from '../../components/room/TeamsPanel';
 import { Button } from '../../components/ui/Button';
 import { Crest } from '../../components/ui/Crest';
 import { Notice } from '../../components/ui/Notice';
@@ -64,62 +58,6 @@ function ConnectionPill({ connection }: { connection: Connection }) {
       />
       {label}
     </span>
-  );
-}
-
-function TeamBoard({
-  auction,
-  snapshot,
-  biddable,
-}: {
-  auction: AuctionDetail;
-  snapshot: LiveSnapshot | null;
-  biddable: Set<string>;
-}) {
-  const { format: money } = useMoney();
-  const leader = snapshot?.lot?.leaderId;
-  return (
-    <ol className="flex flex-col gap-2">
-      {auction.franchises.map((team) => {
-        const live = snapshot?.teams[team.id];
-        const purse = live?.purse ?? team.purseRemaining;
-        const leading = leader === team.id;
-        return (
-          <li
-            key={team.id}
-            className={cn(
-              'relative flex items-center gap-3 overflow-hidden rounded-card bg-deck px-3 py-2.5 transition-[box-shadow,transform] duration-300 ease-snap',
-              leading ? 'scale-[1.02]' : 'shadow-[inset_0_0_0_1px_var(--color-rail)]',
-            )}
-            style={
-              leading
-                ? {
-                    boxShadow: `inset 0 0 0 2px ${team.primaryColor}, 0 10px 40px -12px ${team.primaryColor}`,
-                  }
-                : undefined
-            }
-          >
-            <Crest franchise={team} className="size-10" />
-            <div className="min-w-0 flex-1">
-              <p className="flex items-center gap-2 text-small font-semibold text-chalk">
-                <span className="truncate">{team.code}</span>
-                {biddable.has(team.id) && biddable.size === 1 && (
-                  <span className="tag rounded-full bg-pink px-1.5 text-pink-ink">You</span>
-                )}
-                {leading && <span className="tag text-lime">Leading</span>}
-              </p>
-              <p className="text-small text-haze tabular">
-                {live?.squad ?? team.squadSize}/{auction.rules.squadMax}
-                {/* An overseas cap as large as the squad is no cap at all */}
-                {auction.rules.overseasMax < auction.rules.squadMax &&
-                  ` · OS ${live?.overseas ?? team.overseasCount}/${auction.rules.overseasMax}`}
-              </p>
-            </div>
-            <span className="shout text-body text-lime tabular">{money(purse)}</span>
-          </li>
-        );
-      })}
-    </ol>
   );
 }
 
@@ -360,7 +298,7 @@ export function RoomPage() {
           </Notice>
         )}
 
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-[21rem_minmax(0,1fr)]">
           <section aria-label="Auction floor" className="flex min-w-0 flex-col gap-6">
             {!snapshot ? (
               <div className="glass flex flex-col items-start gap-4 rounded-sheet p-8">
@@ -653,9 +591,10 @@ export function RoomPage() {
             )}
           </section>
 
-          <aside aria-label="Teams" className="flex min-w-0 flex-col gap-3">
-            <h2 className="tag text-haze">Purses</h2>
-            <TeamBoard auction={auction} snapshot={snapshot} biddable={biddable} />
+          {/* After the floor for screen readers and phones; the left column on wide screens */}
+          <aside aria-label="Teams" className="flex min-w-0 flex-col gap-3 lg:order-first">
+            <h2 className="tag text-haze">Teams, purses and squads</h2>
+            <TeamsPanel orgId={orgId} auction={auction} snapshot={snapshot} biddable={biddable} />
           </aside>
         </div>
 

@@ -1,0 +1,149 @@
+import {
+  type AuctionDetail,
+  type AuctionReport,
+  type LiveSnapshot,
+  type PlayerRole,
+  playerRoleLabels,
+  rolesBySport,
+} from '@hammerxi/shared';
+import { useQuery } from '@tanstack/react-query';
+import { ChevronDown } from 'lucide-react';
+import { api } from '../../lib/api';
+import { auctionPath } from '../../lib/auctions';
+import { cn } from '../../lib/cn';
+import { useMoney } from '../../lib/money';
+import { Crest } from '../ui/Crest';
+
+const short: Record<PlayerRole, string> = {
+  batter: 'BAT',
+  wicket_keeper: 'WK',
+  all_rounder: 'AR',
+  bowler: 'BOWL',
+  goalkeeper: 'GK',
+  defender: 'DEF',
+  midfielder: 'MID',
+  forward: 'FWD',
+  coach: 'HC',
+};
+
+// Every team in the room at a glance: what it has left to spend and the squad it has built so
+// far, by role. Purses come live from the room; squads are read again after each sale.
+export function TeamsPanel({
+  orgId,
+  auction,
+  snapshot,
+  biddable,
+}: {
+  orgId: string;
+  auction: AuctionDetail;
+  snapshot: LiveSnapshot | null;
+  biddable: Set<string>;
+}) {
+  const { format: money } = useMoney();
+  const lastSale = snapshot?.lastResult?.seq ?? 0;
+  const report = useQuery({
+    queryKey: ['report', orgId, auction.id, lastSale],
+    queryFn: async () =>
+      (await api<{ report: AuctionReport }>('GET', `${auctionPath(orgId, auction.id)}/report`))
+        .report,
+    placeholderData: (previous) => previous,
+  });
+  const squads = new Map(report.data?.teams.map((team) => [team.id, team]) ?? []);
+  const roles = rolesBySport[auction.sport];
+  const leader = snapshot?.lot?.leaderId;
+
+  return (
+    <ol className="flex flex-col gap-2">
+      {auction.franchises.map((team) => {
+        const live = snapshot?.teams[team.id];
+        const purse = live?.purse ?? team.purseRemaining;
+        const squad = squads.get(team.id);
+        const size = live?.squad ?? team.squadSize;
+        const leading = leader === team.id;
+        const yours = biddable.has(team.id) && biddable.size === 1;
+        return (
+          <li
+            key={team.id}
+            className={cn(
+              'overflow-hidden rounded-card bg-deck transition-[box-shadow,transform] duration-300 ease-snap',
+              leading ? 'scale-[1.02]' : 'shadow-[inset_0_0_0_1px_var(--color-rail)]',
+            )}
+            style={
+              leading
+                ? {
+                    boxShadow: `inset 0 0 0 2px ${team.primaryColor}, 0 10px 40px -12px ${team.primaryColor}`,
+                  }
+                : undefined
+            }
+          >
+            <details className="group" open={yours}>
+              <summary className="flex cursor-pointer list-none items-center gap-3 px-3 py-2.5 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-lime [&::-webkit-details-marker]:hidden">
+                <Crest franchise={team} className="size-10 shrink-0" />
+                <div className="min-w-0 flex-1">
+                  <p className="flex items-center gap-2 text-small font-semibold text-chalk">
+                    <span className="truncate">{team.name}</span>
+                    {yours && (
+                      <span className="tag rounded-full bg-pink px-1.5 text-pink-ink">You</span>
+                    )}
+                    {leading && <span className="tag text-lime">Leading</span>}
+                  </p>
+                  <p className="text-small text-haze tabular">
+                    {size}/{auction.rules.squadMax} players
+                  </p>
+                </div>
+                <span className="shout shrink-0 text-body text-lime tabular">{money(purse)}</span>
+                <ChevronDown
+                  aria-hidden
+                  className="size-4 shrink-0 text-haze transition-transform duration-200 group-open:rotate-180"
+                />
+              </summary>
+              <div className="flex flex-col gap-3 border-t border-rail px-3 py-3">
+                <dl className="flex flex-wrap gap-1.5">
+                  {roles.map((role) => (
+                    <div
+                      key={role}
+                      title={playerRoleLabels[role]}
+                      className={cn(
+                        'flex items-center gap-1 rounded-full px-2 py-0.5 text-small tabular',
+                        squad?.byRole[role] ? 'bg-stand text-chalk' : 'text-smoke',
+                      )}
+                    >
+                      <dt className="font-bold">{short[role]}</dt>
+                      <dd>{squad?.byRole[role] ?? 0}</dd>
+                    </div>
+                  ))}
+                </dl>
+                {squad && squad.squad.length > 0 ? (
+                  roles.map((role) => {
+                    const players = squad.squad.filter((player) => player.role === role);
+                    if (players.length === 0) return null;
+                    return (
+                      <div key={role}>
+                        <p className="text-small text-haze">{playerRoleLabels[role]}s</p>
+                        <ul className="mt-1 flex flex-col">
+                          {players.map((player) => (
+                            <li
+                              key={player.id}
+                              className="flex items-center justify-between gap-2 py-0.5 text-small"
+                            >
+                              <span className="min-w-0 truncate text-chalk">{player.name}</span>
+                              <span className="shrink-0 text-mist tabular">
+                                {money(player.price ?? 0)}
+                              </span>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    );
+                  })
+                ) : (
+                  <p className="text-small text-haze">No players bought yet.</p>
+                )}
+              </div>
+            </details>
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
