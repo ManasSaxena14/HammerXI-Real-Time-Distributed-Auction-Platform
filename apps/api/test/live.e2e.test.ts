@@ -148,6 +148,50 @@ describe('live auction', () => {
     expect([...codes].sort()).toEqual(['already_leading', 'stale_amount']);
   });
 
+  it('keeps a long bidding war consistent when every team bids at once, round after round', async () => {
+    const { owner, auction, base } = await runningAuction();
+    await start(owner.browser, base, auction.version);
+    const { lot, seq } = await openLot(owner.browser, base);
+    const teams = auction.franchises.map((team) => team.id);
+
+    let price = lot!.basePrice;
+    let leader: string | null = null;
+    const accepted: Extract<BidAck, { ok: true }>[] = [];
+    for (let round = 0; round < 40; round++) {
+      const amount: number = leader === null ? price : nextBid(price, auction.rules.increments);
+      // Every team fires three bids at the same amount, as a burst of taps from many phones would
+      const burst = teams.flatMap((team) =>
+        [0, 1, 2].map(async () => ({
+          team,
+          ack: await bid(owner.userId, auction.id, team, amount),
+        })),
+      );
+      const results = await Promise.all(burst);
+      const won = results.filter((r) => r.ack.ok);
+      expect(won).toHaveLength(1);
+      const winner = won[0]!;
+      expect((winner.ack as Extract<BidAck, { ok: true }>).price).toBe(amount);
+      expect(winner.team).not.toBe(leader);
+      accepted.push(winner.ack as Extract<BidAck, { ok: true }>);
+      price = amount;
+      leader = winner.team;
+    }
+
+    // One sequence number per accepted bid, with no gaps and none reused
+    expect(accepted.map((ack) => ack.seq)).toEqual(
+      Array.from({ length: 40 }, (_, i) => seq + 1 + i),
+    );
+    const snapshot = await live.snapshot(orgOf(base), auction.id);
+    expect(snapshot!.lot).toMatchObject({ price, leaderId: leader });
+    expect(snapshot!.seq).toBe(seq + 40);
+
+    const sold = await owner.browser.post(`${base}/live/sold`);
+    expect(sold.statusCode, sold.body).toBe(200);
+    const after = sold.json<{ snapshot: LiveSnapshot }>().snapshot;
+    expect(after.teams[leader!]!.purse).toBe(auction.rules.purse - price);
+    expect(after.teams[leader!]!.squad).toBe(1);
+  });
+
   it('answers a retried bid from its first result instead of applying it twice', async () => {
     const { owner, auction, base } = await runningAuction();
     await start(owner.browser, base, auction.version);
@@ -335,6 +379,72 @@ describe('live auction', () => {
     } finally {
       for (const socket of sockets) socket.disconnect();
     }
+  });
+
+  it('builds a room from a mode and the control room choices', async () => {
+    const { owner, auction, base } = await runningAuction({
+      presetId: 'sample-league',
+      mode: 'small',
+      franchiseCode: 'HWK',
+      settings: { bidSeconds: 5, unsoldReturn: true, hideUpcoming: true, overseasMax: null },
+    });
+    expect(auction.mode).toBe('small');
+    expect(auction.rules).toMatchObject({
+      squadMin: 5,
+      squadMax: 5,
+      overseasMax: 5,
+      bidSeconds: 5,
+      unsoldReturn: true,
+      hideUpcoming: true,
+    });
+    expect(auction.playerCount).toBe(60);
+    expect(auction.franchises.find((team) => team.code === 'HWK')!.owner?.userId).toBe(
+      owner.userId,
+    );
+
+    await start(owner.browser, base, auction.version);
+    const opened = await openLot(owner.browser, base);
+    const team = auction.franchises[0]!.id;
+    // A new lot gives five seconds to read the player on top of the room's five-second clock
+    expect(opened.lot!.deadline! - Date.now()).toBeGreaterThan(8000);
+    const ack = await bid(owner.userId, auction.id, team, opened.lot!.basePrice);
+    expect(ack.ok).toBe(true);
+
+    // Bidders see only players already called when upcoming players are hidden
+    const member = await addMember(owner.browser, orgOf(base), 'viewer');
+    const seen = await member.browser.get(`${base}/players?limit=100`);
+    expect(seen.statusCode, seen.body).toBe(200);
+    const listed = seen.json<{ players: { status: string }[] }>().players;
+    expect(listed.every((player) => player.status !== 'available')).toBe(true);
+  });
+
+  it('brings unsold players back for another round once the list runs out', async () => {
+    const { owner, auction, base } = await runningAuction({
+      presetId: 'sample-league',
+      mode: 'small',
+      settings: { unsoldReturn: true },
+    });
+    await start(owner.browser, base, auction.version);
+    for (let lot = 0; lot < auction.playerCount; lot++) {
+      await openLot(owner.browser, base);
+      expect((await owner.browser.post(`${base}/live/unsold`)).statusCode).toBe(200);
+    }
+    const again = await openLot(owner.browser, base);
+    expect(again.lot!.lot).toBeGreaterThan(0);
+    expect(again.remainingLots).toBe(auction.playerCount);
+  });
+
+  it('refuses a team the league does not have', async () => {
+    const owner = await signUp(t);
+    const org = await owner.browser.post('/api/orgs', { name: 'Mode Test League' });
+    const orgId = org.json<{ organization: { id: string } }>().organization.id;
+    const created = await owner.browser.post(`/api/orgs/${orgId}/auctions`, {
+      name: 'Wrong team',
+      presetId: 'sample-league',
+      mode: 'mini',
+      franchiseCode: 'ZZZ',
+    });
+    expect(created.statusCode).toBe(400);
   });
 
   it('rebuilds a running auction from PostgreSQL after Redis loses it', async () => {
