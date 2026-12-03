@@ -1,7 +1,8 @@
 import { useMoney } from '../../lib/money';
 import { type AuctionDetail, type FranchiseSummary, franchiseInputSchema } from '@hammerxi/shared';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { Plus, Trash2 } from 'lucide-react';
+import { ClipboardList, Plus, Trash2 } from 'lucide-react';
+import { Link } from 'react-router';
 import { type FormEvent, useState } from 'react';
 import { Tilt } from '../../components/motion/Tilt';
 import { Button } from '../../components/ui/Button';
@@ -155,6 +156,16 @@ function TeamCard({ team }: { team: FranchiseSummary }) {
             {spent > 0 && <span>Spent {money(spent)}</span>}
           </p>
         </div>
+
+        {team.squadSize > 0 && (
+          <Link
+            to={`teams/${team.id}`}
+            className="inline-flex h-10 items-center justify-center gap-2 rounded-control text-small font-bold text-chalk shadow-[inset_0_0_0_1px_var(--color-rail-strong)] transition-colors hover:bg-stand focus-visible:outline-2 focus-visible:outline-lime"
+          >
+            <ClipboardList className="size-4" aria-hidden />
+            {auction.sport === 'cricket' ? 'Batting order' : 'Formation and coach'}
+          </Link>
+        )}
 
         <div className="mt-auto">
           <OwnerSelect
