@@ -83,6 +83,39 @@ describe('auctions for any sport', () => {
     ]);
   });
 
+  it('reads defenders and all-rounders as kabaddi positions in a kabaddi auction', async () => {
+    const owner = await signUp(t);
+    const org = await owner.browser.post('/api/orgs', { name: 'Kabaddi League' });
+    const orgId = org.json<{ organization: { id: string } }>().organization.id;
+    const created = await owner.browser.post(`/api/orgs/${orgId}/auctions`, {
+      name: 'Mat draft',
+      sport: 'kabaddi',
+    });
+    const auction = created.json<{ auction: AuctionDetail }>().auction;
+    expect(auction.sport).toBe('kabaddi');
+    const base = `/api/orgs/${orgId}/auctions/${auction.id}`;
+    const csv = [
+      'Name,Role,Country,Capped,Base Price',
+      'Asha Raider,Raider,India,yes,20 L',
+      'Reza Wall,Defender,Iran,yes,13 L',
+      'Vikas Both,All-rounder,India,no,9 L',
+      'Wrong Sport,Bowler,India,no,9 L',
+    ].join('\n');
+    const result = (
+      await owner.browser.post(`${base}/players/import`, { csv })
+    ).json<ImportResult>();
+    expect(result.created).toBe(3);
+    expect(result.errors).toHaveLength(1);
+    const listed = (await owner.browser.get(`${base}/players`)).json<{
+      players: PlayerSummary[];
+    }>();
+    expect(listed.players.map((p) => p.role).sort()).toEqual([
+      'kabaddi_all_rounder',
+      'kabaddi_defender',
+      'raider',
+    ]);
+  });
+
   it('keeps cricket as the default for an auction created without a sport', async () => {
     const owner = await signUp(t);
     const org = await owner.browser.post('/api/orgs', { name: 'Cricket League' });

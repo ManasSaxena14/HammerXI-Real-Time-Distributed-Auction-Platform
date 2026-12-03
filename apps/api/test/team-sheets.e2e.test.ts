@@ -181,6 +181,8 @@ describe('football team sheets', () => {
       headCoachId: byRole('forward'),
     });
     expect(playerAsCoach.statusCode).toBe(400);
+    const wrongSport = await owner.browser.request('PUT', path, { formation: 'K 4-1-2' });
+    expect(wrongSport.statusCode).toBe(400);
     const noShape = await owner.browser.request('PUT', path, {
       slots: { gk: byRole('goalkeeper') },
     });
