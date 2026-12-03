@@ -374,6 +374,7 @@ export class LiveService {
       orgId,
       squadMax: auction.squadMax,
       overseasMax: auction.overseasMax,
+      bidMs: auction.bidSeconds ? auction.bidSeconds * 1000 : null,
       increments: auction.increments,
       teams: await this.teamsFromDatabase(tx, auctionId),
       lastLot: Number(last?.lot ?? 0),

@@ -23,7 +23,7 @@ local cached = redis.call('GET', KEYS[3])
 if cached then return cached end
 
 local s = redis.call('HMGET', KEYS[1], 'phase', 'playerId', 'price', 'leader', 'deadline', 'seq',
-  'overseas', 'squadMax', 'overseasMax', 'increments', 'format')
+  'overseas', 'squadMax', 'overseasMax', 'increments', 'format', 'bidMs')
 local function reply(body)
   local encoded = cjson.encode(body)
   redis.call('SET', KEYS[3], encoded, 'EX', 120)
@@ -62,7 +62,9 @@ end
 if amount > tonumber(purse) then return reject('insufficient_purse') end
 
 local seq = tonumber(s[6]) + 1
-local deadline = math.max(tonumber(s[5]), now + tonumber(ARGV[4]))
+-- A room with its own bid clock gives every bid that much time; otherwise the server default
+local extend = tonumber(s[12]) or tonumber(ARGV[4])
+local deadline = math.max(tonumber(s[5]), now + extend)
 redis.call('HSET', KEYS[1], 'price', amount, 'leader', team, 'seq', seq, 'deadline', deadline)
 redis.call('ZADD', KEYS[5], deadline, ARGV[3])
 redis.call('XADD', KEYS[4], '*', 'type', 'bid', 'seq', seq,
@@ -117,11 +119,13 @@ return reply({ ok = true, seq = seq, price = amount, count = count, playerId = s
 // KEYS: live, events, deadlines, sealed, proxy
 // ARGV: auctionId, lotJson, playerId, basePrice, overseas (1/0), openMs
 export const OPEN = `${clock}
-local s = redis.call('HMGET', KEYS[1], 'phase', 'seq')
+local s = redis.call('HMGET', KEYS[1], 'phase', 'seq', 'bidMs')
 if s[1] ~= 'idle' then return cjson.encode({ ok = false, phase = s[1] }) end
 redis.call('DEL', KEYS[4], KEYS[5])
 local seq = tonumber(s[2]) + 1
-local deadline = now + tonumber(ARGV[6])
+-- With a room bid clock, a new lot gets five seconds to read the player before the clock applies
+local bidMs = tonumber(s[3])
+local deadline = now + (bidMs and (bidMs + 5000) or tonumber(ARGV[6]))
 redis.call('HSET', KEYS[1], 'phase', 'bidding', 'seq', seq, 'lot', ARGV[2], 'playerId', ARGV[3],
   'base', ARGV[4], 'price', ARGV[4], 'leader', '', 'overseas', ARGV[5], 'deadline', deadline,
   'remaining', '', 'recovered', '', 'sealedCount', 0)

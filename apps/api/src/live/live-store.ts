@@ -92,6 +92,8 @@ export interface LoadInput {
   orgId: string;
   squadMax: number;
   overseasMax: number;
+  // The room's own time per bid; null keeps the server default
+  bidMs?: number | null;
   increments: IncrementBand[];
   teams: Record<string, LiveTeam>;
   lastLot: number;
@@ -176,6 +178,7 @@ export class LiveStore {
         orgId: input.orgId,
         squadMax: input.squadMax,
         overseasMax: input.overseasMax,
+        bidMs: input.bidMs ?? '',
         increments: JSON.stringify(input.increments),
         lastLot: input.lastLot,
         remainingLots: input.remainingLots,
