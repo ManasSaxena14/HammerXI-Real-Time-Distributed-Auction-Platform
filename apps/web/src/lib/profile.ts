@@ -9,6 +9,28 @@ const approachLabel = {
 
 // The kind of player: which hand they bat with, how they bat, and how they bowl
 export function profileTags(role: PlayerRole, stats: PlayerStats | null): string[] {
+  const football = stats?.football;
+  if (football) {
+    const tags: string[] = [];
+    if (football.foot) {
+      tags.push(
+        football.foot === 'both'
+          ? 'Two-footed'
+          : football.foot === 'left'
+            ? 'Left-footed'
+            : 'Right-footed',
+      );
+    }
+    if (football.honours.ballonDor > 0) tags.push("Ballon d'Or winner");
+    else if (football.honours.majorAwards >= 3) tags.push('Decorated');
+    if (role !== 'goalkeeper' && football.leagueApps >= 100) {
+      const rate = football.leagueGoals / football.leagueApps;
+      if (rate >= 0.6) tags.push('Prolific');
+      else if (role === 'forward' && rate < 0.3) tags.push('Creator');
+    }
+    if (football.caps >= 100) tags.push('Centurion');
+    return tags;
+  }
   const profile = stats?.profile;
   if (!profile) return [];
   const tags: string[] = [];

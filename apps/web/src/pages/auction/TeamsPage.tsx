@@ -1,9 +1,5 @@
-import {
-  type AuctionDetail,
-  type FranchiseSummary,
-  formatRupees,
-  franchiseInputSchema,
-} from '@hammerxi/shared';
+import { useMoney } from '../../lib/money';
+import { type AuctionDetail, type FranchiseSummary, franchiseInputSchema } from '@hammerxi/shared';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Plus, Trash2 } from 'lucide-react';
 import { type FormEvent, useState } from 'react';
@@ -82,6 +78,7 @@ function OwnerSelect({ team, editable }: { team: FranchiseSummary; editable: boo
 }
 
 function TeamCard({ team }: { team: FranchiseSummary }) {
+  const { format: money } = useMoney();
   const { orgId, auction, canManage } = useAuctionContext();
   const { store, notify } = useAuctionWrite(orgId);
   const [confirming, setConfirming] = useState(false);
@@ -138,9 +135,7 @@ function TeamCard({ team }: { team: FranchiseSummary }) {
         <div>
           <div className="flex items-baseline justify-between gap-2">
             <span className="tag text-haze">Purse left</span>
-            <span className="shout text-h3 text-lime tabular">
-              {formatRupees(team.purseRemaining)}
-            </span>
+            <span className="shout text-h3 text-lime tabular">{money(team.purseRemaining)}</span>
           </div>
           <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-stand">
             <div
@@ -152,10 +147,12 @@ function TeamCard({ team }: { team: FranchiseSummary }) {
             <span>
               Squad {team.squadSize}/{auction.rules.squadMax}
             </span>
-            <span>
-              Overseas {team.overseasCount}/{auction.rules.overseasMax}
-            </span>
-            {spent > 0 && <span>Spent {formatRupees(spent)}</span>}
+            {auction.rules.overseasMax < auction.rules.squadMax && (
+              <span>
+                Overseas {team.overseasCount}/{auction.rules.overseasMax}
+              </span>
+            )}
+            {spent > 0 && <span>Spent {money(spent)}</span>}
           </p>
         </div>
 
@@ -284,6 +281,7 @@ function AddTeam({ onDone }: { onDone: () => void }) {
 }
 
 export function TeamsPage() {
+  const { format: money } = useMoney();
   const { auction, canManage } = useAuctionContext();
   const [adding, setAdding] = useState(false);
   const editable = canManage && auction.status === 'draft';
@@ -294,7 +292,7 @@ export function TeamsPage() {
         <p className="text-body text-mist">
           {auction.franchises.length === 0
             ? 'No teams yet.'
-            : `${auction.franchises.length} teams, ${formatRupees(auction.rules.purse)} each.`}
+            : `${auction.franchises.length} teams, ${money(auction.rules.purse)} each.`}
         </p>
         {editable && (
           <Button

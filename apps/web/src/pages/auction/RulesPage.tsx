@@ -3,9 +3,8 @@ import {
   type AuctionDetail,
   type AuctionRules,
   auctionRulesSchema,
-  CRORE,
-  formatRupees,
-  LAKH,
+  moneyUnits,
+  type Currency,
   nextBid,
 } from '@hammerxi/shared';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
@@ -18,9 +17,11 @@ import { useToast } from '../../components/ui/toast-context';
 import { useFieldErrors } from '../../components/ui/useForm';
 import { api, ApiError } from '../../lib/api';
 import { auctionPath, storeAuction, useAuctionContext } from '../../lib/auctions';
+import { useMoney } from '../../lib/money';
 import { keys } from '../../lib/query';
 
-// The form edits crores and lakhs as text; the API takes whole rupees
+// The form edits amounts as text in the currency's units (crores and lakhs for rupees, millions
+// for the rest); the API takes whole units
 interface Draft {
   purse: string;
   squadMin: string;
@@ -28,39 +29,48 @@ interface Draft {
   overseasMax: string;
   homeCountry: string;
   format: AuctionFormat;
+  currency: Currency;
   bands: { upTo: string; step: string }[];
 }
 
-const toDraft = (rules: AuctionRules): Draft => ({
-  purse: String(rules.purse / CRORE),
-  squadMin: String(rules.squadMin),
-  squadMax: String(rules.squadMax),
-  overseasMax: String(rules.overseasMax),
-  homeCountry: rules.homeCountry,
-  format: rules.format,
-  bands: rules.increments.map((band) => ({
-    upTo: band.upTo === null ? '' : String(band.upTo / CRORE),
-    step: String(band.step / LAKH),
-  })),
-});
+const toDraft = (rules: AuctionRules): Draft => {
+  const { large, small } = moneyUnits(rules.currency);
+  return {
+    purse: String(rules.purse / large.value),
+    squadMin: String(rules.squadMin),
+    squadMax: String(rules.squadMax),
+    overseasMax: String(rules.overseasMax),
+    homeCountry: rules.homeCountry,
+    format: rules.format,
+    currency: rules.currency,
+    bands: rules.increments.map((band) => ({
+      upTo: band.upTo === null ? '' : String(band.upTo / large.value),
+      step: String(band.step / small.value),
+    })),
+  };
+};
 
 const amount = (value: string, unit: number) => {
   const number = Number(value);
   return value.trim() && Number.isFinite(number) ? Math.round(number * unit) : Number.NaN;
 };
 
-const fromDraft = (draft: Draft) => ({
-  purse: amount(draft.purse, CRORE),
-  squadMin: Number(draft.squadMin),
-  squadMax: Number(draft.squadMax),
-  overseasMax: Number(draft.overseasMax),
-  homeCountry: draft.homeCountry,
-  format: draft.format,
-  increments: draft.bands.map((band, index) => ({
-    upTo: index === draft.bands.length - 1 ? null : amount(band.upTo, CRORE),
-    step: amount(band.step, LAKH),
-  })),
-});
+const fromDraft = (draft: Draft) => {
+  const { large, small } = moneyUnits(draft.currency);
+  return {
+    purse: amount(draft.purse, large.value),
+    squadMin: Number(draft.squadMin),
+    squadMax: Number(draft.squadMax),
+    overseasMax: Number(draft.overseasMax),
+    homeCountry: draft.homeCountry,
+    format: draft.format,
+    increments: draft.bands.map((band, index) => ({
+      upTo: index === draft.bands.length - 1 ? null : amount(band.upTo, large.value),
+      step: amount(band.step, small.value),
+    })),
+    currency: draft.currency,
+  };
+};
 
 export function RulesPage() {
   const { orgId, auction, canManage } = useAuctionContext();
@@ -68,6 +78,12 @@ export function RulesPage() {
   const { notify } = useToast();
   const { fields, formError, validate, fromError, setFormError } = useFieldErrors();
   const [draft, setDraft] = useState(() => toDraft(auction.rules));
+  const { format: money } = useMoney();
+  const units = moneyUnits(draft.currency);
+  const unitWord =
+    draft.currency === 'INR'
+      ? { large: 'crore', small: 'lakh' }
+      : { large: 'million', small: 'million' };
   const [conflict, setConflict] = useState(false);
   const editable = canManage && auction.status === 'draft';
 
@@ -141,12 +157,15 @@ export function RulesPage() {
   const preview = (() => {
     const parsed = auctionRulesSchema.safeParse(fromDraft(draft));
     if (!parsed.success) return null;
-    const ladder = [20 * LAKH];
-    while (ladder.length < 6) ladder.push(nextBid(ladder.at(-1)!, parsed.data.increments));
-    const big = [1.95 * CRORE, 4.9 * CRORE, 12 * CRORE].map((price) => [
-      price,
-      nextBid(price, parsed.data.increments),
-    ]);
+    // Starts at the first step and samples just below each band's ceiling, in any currency
+    const bands = parsed.data.increments;
+    const ladder = [bands[0]!.step * 4];
+    while (ladder.length < 6) ladder.push(nextBid(ladder.at(-1)!, bands));
+    const ceilings = bands.flatMap((band) => (band.upTo === null ? [] : [band.upTo]));
+    const samples = ceilings.length
+      ? [...ceilings.map((upTo) => upTo * 0.97), ceilings.at(-1)! * 2.4]
+      : [units.large.value * 2];
+    const big = samples.slice(0, 3).map((price) => [price, nextBid(price, parsed.data.increments)]);
     return { ladder, big };
   })();
 
@@ -167,15 +186,15 @@ export function RulesPage() {
         <section className="glass flex flex-col gap-5 rounded-card p-6">
           <h2 className="shout text-h3">Purse and squads</h2>
           <TextField
-            label="Purse per team (crore)"
+            label={`Purse per team (${unitWord.large})`}
             type="number"
             inputMode="decimal"
             step="any"
             value={draft.purse}
             onChange={(e) => set('purse')(e.target.value)}
             hint={
-              Number.isFinite(amount(draft.purse, CRORE))
-                ? formatRupees(amount(draft.purse, CRORE))
+              Number.isFinite(amount(draft.purse, units.large.value))
+                ? money(amount(draft.purse, units.large.value))
                 : undefined
             }
             error={fields.purse}
@@ -224,6 +243,22 @@ export function RulesPage() {
             <option value="open">Open bidding</option>
             <option value="sealed">Sealed bids</option>
           </SelectField>
+          <SelectField
+            label="Currency"
+            value={draft.currency}
+            onChange={(e) => {
+              // The typed numbers stay as they are and are read in the new currency's units
+              const next = e.target.value as Currency;
+              setDraft((current) => ({ ...current, currency: next }));
+            }}
+            hint="Purses and bids are counted in whole units of this currency"
+            error={fields.currency}
+          >
+            <option value="INR">Indian rupee (₹)</option>
+            <option value="EUR">Euro (€)</option>
+            <option value="GBP">Pound sterling (£)</option>
+            <option value="USD">US dollar ($)</option>
+          </SelectField>
         </section>
 
         <section className="glass flex flex-col gap-4 rounded-card p-6">
@@ -243,14 +278,14 @@ export function RulesPage() {
                 >
                   {last ? (
                     <div className="flex flex-col gap-2">
-                      <span className="tag text-mist">Up to (crore)</span>
+                      <span className="tag text-mist">Up to ({unitWord.large})</span>
                       <span className="flex h-13 items-center rounded-control px-4 text-body text-haze shadow-[inset_0_0_0_1.5px_var(--color-rail)]">
                         No ceiling
                       </span>
                     </div>
                   ) : (
                     <TextField
-                      label="Up to (crore)"
+                      label={`Up to (${unitWord.large})`}
                       type="number"
                       step="any"
                       value={band.upTo}
@@ -259,7 +294,7 @@ export function RulesPage() {
                     />
                   )}
                   <TextField
-                    label="Step (lakh)"
+                    label={`Step (${unitWord.small})`}
                     type="number"
                     step="any"
                     value={band.step}
@@ -338,7 +373,7 @@ export function RulesPage() {
           {preview ? (
             <>
               <p className="shout mt-3 text-h3 leading-snug">
-                {preview.ladder.map((price) => formatRupees(price)).join(' → ')}
+                {preview.ladder.map((price) => money(price)).join(' → ')}
               </p>
               <ul className="mt-5 flex flex-col gap-1.5 text-small font-semibold">
                 {preview.big.map(([from, to]) => (
@@ -346,8 +381,8 @@ export function RulesPage() {
                     key={from}
                     className="flex justify-between gap-4 border-t border-lime-ink/15 pt-1.5 tabular"
                   >
-                    <span>After {formatRupees(from!)}</span>
-                    <span>next {formatRupees(to!)}</span>
+                    <span>After {money(from!)}</span>
+                    <span>next {money(to!)}</span>
                   </li>
                 ))}
               </ul>

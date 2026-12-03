@@ -294,3 +294,47 @@
     -webkit-print-color-adjust: exact;
   }
 }
+
+/* Stadium floodlights sweeping behind the landing hero; still for reduced motion */
+.floodlight {
+  background: linear-gradient(
+    to bottom,
+    color-mix(in oklab, var(--color-lime) 26%, transparent),
+    transparent 72%
+  );
+  filter: blur(48px);
+  opacity: 0.6;
+  transform: rotate(18deg);
+  animation: floodlight 9s ease-in-out infinite alternate;
+}
+.floodlight-late {
+  background: linear-gradient(
+    to bottom,
+    color-mix(in oklab, var(--color-pink) 24%, transparent),
+    transparent 72%
+  );
+  transform: rotate(-18deg);
+  animation-name: floodlight-right;
+  animation-delay: -4.5s;
+}
+@keyframes floodlight {
+  from {
+    transform: rotate(8deg);
+  }
+  to {
+    transform: rotate(28deg);
+  }
+}
+@keyframes floodlight-right {
+  from {
+    transform: rotate(-8deg);
+  }
+  to {
+    transform: rotate(-28deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .floodlight {
+    animation: none;
+  }
+}

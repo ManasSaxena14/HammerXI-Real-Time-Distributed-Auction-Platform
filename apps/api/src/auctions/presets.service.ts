@@ -1,5 +1,5 @@
 import { Injectable, Logger } from '@nestjs/common';
-import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { basename, extname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
@@ -7,6 +7,7 @@ import {
   auctionRulesSchema,
   type PresetCatalogue,
   type ShowcasePlayer,
+  sports,
   type UpcomingAuction,
   franchiseInputSchema,
   type AuctionRules,
@@ -46,13 +47,21 @@ const presetFileSchema = z.object({
     .optional(),
   // A stand-in for a fresh clone: listed only while no other preset is installed
   fallback: z.boolean().optional(),
+  sport: z.enum(sports).default('cricket'),
   rules: auctionRulesSchema,
   franchises: z
     .array(
       franchiseInputSchema.omit({ logoUrl: true }).extend({
+        // A file in the web app's public/presets/<id>/ folder, used when it is there
         logo: z
           .string()
           .regex(/^[A-Za-z0-9._-]+$/)
+          .optional(),
+        // Otherwise a freely licensed image link, such as one on Wikimedia Commons
+        logoUrl: z
+          .string()
+          .regex(/^https:\/\/\S+$/)
+          .max(300)
           .optional(),
       }),
     )
@@ -107,9 +116,11 @@ export class PresetsService {
       ? all.filter((preset) => !preset.fallback)
       : all;
     return shown.map(
-      ({ id, name, description, franchiseCount, playerCount, featured, crests }) => ({
+      ({ id, name, sport, rules, description, franchiseCount, playerCount, featured, crests }) => ({
         id,
         name,
+        sport,
+        currency: rules.currency,
         description,
         franchiseCount,
         playerCount,
@@ -218,14 +229,21 @@ export class PresetsService {
       const found = photos.get(row.ref) ?? photos.get(nameSlug(row.input.name));
       if (found) row.input.imageUrl = `/presets/${id}/players/${found}`;
     }
-    const franchises = file.franchises.map(({ logo, ...franchise }) => ({
+    const franchises = file.franchises.map(({ logo, logoUrl, ...franchise }) => ({
       ...franchise,
-      logoUrl: logo ? `/presets/${id}/${logo}` : null,
+      // A crest file in the web app's folder wins; otherwise the linked one; otherwise none,
+      // and the team shows its colours and code
+      logoUrl:
+        logo && existsSync(`${PHOTO_ROOT}${id}/${logo}`)
+          ? `/presets/${id}/${logo}`
+          : (logoUrl ?? null),
     }));
     return {
       id,
       name: file.name,
       description: file.description,
+      sport: file.sport,
+      currency: file.rules.currency,
       fallback: file.fallback ?? false,
       rules: file.rules,
       franchiseCount: file.franchises.length,
@@ -265,8 +283,9 @@ const extrasSchema = z.record(
 function readExtras(dir: string, logger: Logger) {
   try {
     const parsed = extrasSchema.parse(JSON.parse(readFileSync(`${dir}stats.json`, 'utf8')));
+    // References are compared without case, as the player list stores them
     return new Map(
-      Object.entries(parsed) as [
+      Object.entries(parsed).map(([ref, extra]) => [ref.toLowerCase(), extra]) as [
         string,
         { rating: number; style: 'pace' | 'spin' | null; stats: PlayerStats },
       ][],

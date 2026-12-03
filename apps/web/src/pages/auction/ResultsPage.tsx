@@ -1,6 +1,6 @@
+import { useMoney } from '../../lib/money';
 import {
   type AuctionReport,
-  formatRupees,
   playerRoleLabels,
   playerRoles,
   type ReportTeam,
@@ -27,6 +27,7 @@ const roleShort: Record<string, string> = {
 // The organiser's view of how the auction went: money, squads and the biggest buys, live while
 // the auction runs and final once it ends. It exports to a spreadsheet and prints to PDF.
 export function ResultsPage() {
+  const { format: money } = useMoney();
   const { orgId, auction } = useAuctionContext();
   const path = auctionPath(orgId, auction.id);
   const [exportError, setExportError] = useState<string | null>(null);
@@ -55,7 +56,7 @@ export function ResultsPage() {
     ['Sold', data.totals.sold],
     ['Unsold', data.totals.unsold],
     ['Still in the pool', data.totals.available],
-    ['Total spent', formatRupees(data.totals.spent)],
+    ['Total spent', money(data.totals.spent)],
     ['Bids placed', data.totals.bids],
   ] as const;
 
@@ -146,9 +147,7 @@ export function ResultsPage() {
                   />
                   <div className="relative min-w-0">
                     <p className="truncate font-semibold text-chalk">{player.name}</p>
-                    <p className="shout text-body text-lime tabular">
-                      {formatRupees(player.price ?? 0)}
-                    </p>
+                    <p className="shout text-body text-lime tabular">{money(player.price ?? 0)}</p>
                     {team && <p className="truncate text-small text-haze">{team.name}</p>}
                   </div>
                 </li>
@@ -184,6 +183,7 @@ export function ResultsPage() {
 }
 
 function SpendRow({ team, scale }: { team: ReportTeam; scale: number }) {
+  const { format: money } = useMoney();
   const total = team.spent + team.purseRemaining;
   return (
     <li className="grid grid-cols-[2.5rem_minmax(0,9rem)_minmax(0,1fr)_auto] items-center gap-3 break-inside-avoid">
@@ -193,7 +193,7 @@ function SpendRow({ team, scale }: { team: ReportTeam; scale: number }) {
         className="relative h-3 overflow-hidden rounded-full bg-stand"
         style={{ width: `${(total / scale) * 100}%` }}
         role="img"
-        aria-label={`${formatRupees(team.spent)} of ${formatRupees(total)} used`}
+        aria-label={`${money(team.spent)} of ${money(total)} used`}
       >
         <span
           className="absolute inset-y-0 left-0 origin-left animate-[grow_700ms_var(--ease-snap)] rounded-full"
@@ -204,14 +204,15 @@ function SpendRow({ team, scale }: { team: ReportTeam; scale: number }) {
         />
       </span>
       <span className="text-small whitespace-nowrap text-mist tabular">
-        <span className="font-semibold text-chalk">{formatRupees(team.spent)}</span>
-        <span className="max-sm:hidden"> · {formatRupees(team.purseRemaining)} left</span>
+        <span className="font-semibold text-chalk">{money(team.spent)}</span>
+        <span className="max-sm:hidden"> · {money(team.purseRemaining)} left</span>
       </span>
     </li>
   );
 }
 
 function SquadCard({ team }: { team: ReportTeam }) {
+  const { format: money } = useMoney();
   return (
     <article
       className="flex flex-col gap-4 rounded-card bg-deck p-5 shadow-[inset_0_0_0_1px_var(--color-rail)] break-inside-avoid"
@@ -224,8 +225,8 @@ function SquadCard({ team }: { team: ReportTeam }) {
         <div className="min-w-0 flex-1">
           <h3 className="shout truncate text-body">{team.name}</h3>
           <p className="text-small text-haze tabular">
-            {team.squad.length} players · {team.overseas} overseas ·{' '}
-            {formatRupees(team.purseRemaining)} left
+            {team.squad.length} players · {team.overseas} overseas · {money(team.purseRemaining)}{' '}
+            left
           </p>
         </div>
       </header>
@@ -258,7 +259,7 @@ function SquadCard({ team }: { team: ReportTeam }) {
                   <Plane className="ml-1.5 inline size-3 text-pink" aria-label="Overseas" />
                 )}
               </span>
-              <span className="shrink-0 text-mist tabular">{formatRupees(player.price ?? 0)}</span>
+              <span className="shrink-0 text-mist tabular">{money(player.price ?? 0)}</span>
             </li>
           ))}
         </ul>

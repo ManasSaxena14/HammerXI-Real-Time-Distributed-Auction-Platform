@@ -1,6 +1,7 @@
 import {
   defaultAuctionRules,
-  formatRupees,
+  formatMoney,
+  type Currency,
   nextBid,
   playerRoleLabels,
   type PresetCrest,
@@ -9,6 +10,7 @@ import {
 import gsap from 'gsap';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { cn } from '../../lib/cn';
+import { MoneyContext } from '../../lib/money';
 import { prefersReducedMotion } from '../motion/motion';
 import { RollingPrice } from '../room/RollingPrice';
 import { Crest } from '../ui/Crest';
@@ -53,10 +55,12 @@ export function LiveLotTeaser({
   players,
   teams,
   accent,
+  currency = 'INR',
 }: {
   players: ShowcasePlayer[];
   teams: PresetCrest[];
   accent: string;
+  currency?: Currency;
 }) {
   const [index, setIndex] = useState(0);
   const [lot, setLot] = useState<Lot>(() => planLot(players[0]!, teams));
@@ -157,118 +161,128 @@ export function LiveLotTeaser({
   const tint = leader?.primaryColor ?? accent;
 
   return (
-    <div ref={root} className="[perspective:1100px]">
-      <p className="sr-only">An example of a live lot: {lot.player.name} going under the hammer.</p>
-      <div
-        ref={card}
-        aria-hidden
-        className="relative overflow-hidden rounded-sheet bg-deck p-5 shadow-[inset_0_0_0_1px_var(--color-rail-strong),0_50px_90px_-40px_rgb(0_0_0/0.95)] [transform-style:preserve-3d] sm:p-6"
-        style={{
-          backgroundImage: `radial-gradient(90% 110% at 100% 0%, ${tint}33, transparent 60%)`,
-          transition: 'background-image 400ms',
-        }}
-      >
-        <div className="flex items-center justify-between gap-3">
-          <span className="tag inline-flex items-center gap-2 rounded-full bg-lime px-3 py-1 font-bold text-lime-ink">
-            <span className="relative flex size-2">
-              <span className="absolute inset-0 animate-ping rounded-full bg-lime-ink/60" />
-              <span className="relative size-2 rounded-full bg-lime-ink" />
+    <MoneyContext value={currency}>
+      <div ref={root} className="[perspective:1100px]">
+        <p className="sr-only">
+          An example of a live lot: {lot.player.name} going under the hammer.
+        </p>
+        <div
+          ref={card}
+          aria-hidden
+          className="relative overflow-hidden rounded-sheet bg-deck p-5 shadow-[inset_0_0_0_1px_var(--color-rail-strong),0_50px_90px_-40px_var(--color-pit)] [transform-style:preserve-3d] sm:p-6"
+          style={{
+            backgroundImage: `radial-gradient(90% 110% at 100% 0%, ${tint}33, transparent 60%)`,
+            transition: 'background-image 400ms',
+          }}
+        >
+          <div className="flex items-center justify-between gap-3">
+            <span className="inline-flex items-center gap-2 rounded-full bg-lime px-3 py-1 text-small font-bold text-lime-ink">
+              <span className="relative flex size-2">
+                <span className="absolute inset-0 motion-safe:animate-ping rounded-full bg-lime-ink/60" />
+                <span className="relative size-2 rounded-full bg-lime-ink" />
+              </span>
+              Live
             </span>
-            Live
-          </span>
-          <span className="tag text-haze tabular">Lot {String(index + 1).padStart(3, '0')}</span>
-        </div>
+            <span className="text-small text-haze tabular">
+              Lot {String(index + 1).padStart(3, '0')}
+            </span>
+          </div>
 
-        <div className="mt-5 flex items-center gap-4 sm:gap-5">
-          <PlayerPhoto
-            name={lot.player.name}
-            imageUrl={lot.player.imageUrl}
-            accent={tint}
-            className="size-24 shrink-0 rounded-card sm:size-28"
-          />
-          <div className="min-w-0">
-            <p className="shout truncate text-h2 leading-none sm:text-[2rem]">{lot.player.name}</p>
-            <p className="mt-2 text-small text-mist">
-              {playerRoleLabels[lot.player.role]} · {lot.player.country}
-            </p>
-            <div className="mt-3 flex items-center gap-2">
-              <RatingBadge rating={lot.player.rating} className="size-9 text-body" />
-              <span className="tag text-haze">Base {formatRupees(lot.player.basePrice)}</span>
+          <div className="mt-5 flex items-center gap-4 sm:gap-5">
+            <PlayerPhoto
+              name={lot.player.name}
+              imageUrl={lot.player.imageUrl}
+              accent={tint}
+              className="size-24 shrink-0 rounded-card sm:size-28"
+            />
+            <div className="min-w-0">
+              <p className="shout truncate text-h2 leading-none sm:text-[2rem]">
+                {lot.player.name}
+              </p>
+              <p className="mt-2 text-small text-mist">
+                {playerRoleLabels[lot.player.role]}, {lot.player.country}
+              </p>
+              <div className="mt-3 flex items-center gap-2">
+                <RatingBadge rating={lot.player.rating} className="size-9 text-body" />
+                <span className="text-small text-haze">
+                  Base {formatMoney(lot.player.basePrice, currency)}
+                </span>
+              </div>
             </div>
           </div>
-        </div>
 
-        <div className="mt-6 flex items-center gap-4 rounded-card bg-pit/70 p-4 shadow-[inset_0_0_0_1px_var(--color-rail)]">
-          <svg viewBox="0 0 52 52" className="size-12 shrink-0 -rotate-90">
-            <circle
-              cx="26"
-              cy="26"
-              r={RADIUS}
-              fill="none"
-              stroke="var(--color-stand)"
-              strokeWidth="5"
-            />
-            <circle
-              ref={ring}
-              cx="26"
-              cy="26"
-              r={RADIUS}
-              fill="none"
-              stroke={sold ? 'var(--color-pink)' : 'var(--color-lime)'}
-              strokeWidth="5"
-              strokeLinecap="round"
-              strokeDasharray={CIRCUMFERENCE}
-            />
-          </svg>
-          <div className="min-w-0 flex-1">
-            <p className="tag text-haze">
-              {sold ? 'Sold for' : leader ? 'Highest bid' : 'Opening at'}
-            </p>
-            <RollingPrice
-              value={price}
-              className="shout mt-0.5 text-[clamp(1.75rem,4vw,2.5rem)] leading-none text-lime tabular"
-            />
-          </div>
-          <div className="flex h-12 items-center gap-2">
-            {leader && (
-              <>
-                <Crest
-                  key={`${step}-${leader.code}`}
-                  franchise={leader}
-                  className="size-11 animate-[pop_300ms_var(--ease-spring)]"
-                />
-                <span className="shout hidden text-body sm:inline">{leader.code}</span>
-              </>
-            )}
-          </div>
-        </div>
-
-        {/* Each bid as a paddle in a row, so the run of bidding reads at a glance */}
-        <div className="mt-4 flex h-7 items-center gap-1.5">
-          {lot.bids.slice(0, sold ? lot.bids.length : step).map((bid, i) => (
-            <span
-              key={i}
-              className={cn(
-                'h-full flex-1 origin-bottom animate-[grow-up_260ms_var(--ease-spring)] rounded-[4px]',
-                i === step - 1 ? 'opacity-100' : 'opacity-45',
+          <div className="mt-6 flex items-center gap-4 rounded-card bg-pit/70 p-4 shadow-[inset_0_0_0_1px_var(--color-rail)]">
+            <svg viewBox="0 0 52 52" className="size-12 shrink-0 -rotate-90">
+              <circle
+                cx="26"
+                cy="26"
+                r={RADIUS}
+                fill="none"
+                stroke="var(--color-stand)"
+                strokeWidth="5"
+              />
+              <circle
+                ref={ring}
+                cx="26"
+                cy="26"
+                r={RADIUS}
+                fill="none"
+                stroke={sold ? 'var(--color-pink)' : 'var(--color-lime)'}
+                strokeWidth="5"
+                strokeLinecap="round"
+                strokeDasharray={CIRCUMFERENCE}
+              />
+            </svg>
+            <div className="min-w-0 flex-1">
+              <p className="text-small text-haze">
+                {sold ? 'Sold for' : leader ? 'Highest bid' : 'Opening at'}
+              </p>
+              <RollingPrice
+                value={price}
+                className="shout mt-0.5 text-[clamp(1.75rem,4vw,2.5rem)] leading-none text-lime tabular"
+              />
+            </div>
+            <div className="flex h-12 items-center gap-2">
+              {leader && (
+                <>
+                  <Crest
+                    key={`${step}-${leader.code}`}
+                    franchise={leader}
+                    className="size-11 animate-[pop_300ms_var(--ease-spring)]"
+                  />
+                  <span className="shout hidden text-body sm:inline">{leader.code}</span>
+                </>
               )}
-              style={{ backgroundColor: bid.team.primaryColor }}
-            />
-          ))}
-        </div>
-
-        {sold && leader && (
-          <div className="pointer-events-none absolute inset-0 flex items-center justify-center bg-void/40">
-            <div
-              ref={stamp}
-              className="flex items-center gap-3 rounded-card border-4 border-pink bg-void/85 px-6 py-3 text-pink shadow-[0_20px_60px_-20px_rgb(255_62_165/0.7)]"
-            >
-              <span className="shout text-[clamp(2rem,5vw,3rem)] leading-none">Sold</span>
-              <Crest franchise={leader} className="size-10" />
             </div>
           </div>
-        )}
+
+          {/* Each bid as a paddle in a row, so the run of bidding reads at a glance */}
+          <div className="mt-4 flex h-7 items-center gap-1.5">
+            {lot.bids.slice(0, sold ? lot.bids.length : step).map((bid, i) => (
+              <span
+                key={i}
+                className={cn(
+                  'h-full flex-1 origin-bottom animate-[grow-up_260ms_var(--ease-spring)] rounded-[4px]',
+                  i === step - 1 ? 'opacity-100' : 'opacity-45',
+                )}
+                style={{ backgroundColor: bid.team.primaryColor }}
+              />
+            ))}
+          </div>
+
+          {sold && leader && (
+            <div className="pointer-events-none absolute inset-0 flex items-center justify-center bg-void/40">
+              <div
+                ref={stamp}
+                className="flex items-center gap-3 rounded-card border-4 border-pink bg-void/85 px-6 py-3 text-pink shadow-[0_20px_60px_-20px_color-mix(in_oklab,var(--color-pink)_70%,transparent)]"
+              >
+                <span className="shout text-[clamp(2rem,5vw,3rem)] leading-none">Sold</span>
+                <Crest franchise={leader} className="size-10" />
+              </div>
+            </div>
+          )}
+        </div>
       </div>
-    </div>
+    </MoneyContext>
   );
 }

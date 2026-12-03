@@ -79,6 +79,8 @@ export class ReportsService {
           status: auction.status,
           purse: auction.purse,
           format: auction.format,
+          sport: auction.sport,
+          currency: auction.currency,
         },
         totals: {
           players: pool.length,
@@ -124,7 +126,17 @@ export class ReportsService {
   // One row per player in the pool, grouped by team, for spreadsheets
   async csv(actor: Actor, auctionId: string): Promise<{ name: string; body: string }> {
     const report = await this.report(actor, auctionId);
-    const header = ['Team', 'Lot', 'Player', 'Role', 'Country', 'Overseas', 'Base price', 'Price'];
+    const unit = report.auction.currency;
+    const header = [
+      'Team',
+      'Lot',
+      'Player',
+      'Role',
+      'Country',
+      'Overseas',
+      `Base price (${unit})`,
+      `Price (${unit})`,
+    ];
     const row = (team: string, player: ReportPlayer) =>
       [
         team,

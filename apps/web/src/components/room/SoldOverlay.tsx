@@ -1,4 +1,5 @@
-import { type FranchiseSummary, formatRupees, type LiveResult } from '@hammerxi/shared';
+import { useMoney } from '../../lib/money';
+import { type FranchiseSummary, type LiveResult } from '@hammerxi/shared';
 import gsap from 'gsap';
 import { useEffect, useLayoutEffect, useRef } from 'react';
 import { Crest } from '../ui/Crest';
@@ -84,6 +85,7 @@ export function SoldOverlay({
   team: FranchiseSummary | null;
   onDone: () => void;
 }) {
+  const { format: money } = useMoney();
   const root = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const done = useRef(onDone);
@@ -214,7 +216,7 @@ export function SoldOverlay({
                 data-line
                 className="shout mt-3 text-[clamp(2.25rem,6vw,4rem)] leading-none text-lime tabular"
               >
-                {formatRupees(result.price ?? 0)}
+                {money(result.price ?? 0)}
               </p>
               <p data-line className="mt-3 text-lead text-mist">
                 to <span className="font-semibold text-chalk">{team.name}</span>

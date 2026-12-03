@@ -1,4 +1,4 @@
-import { CRORE, formatRupees } from '@hammerxi/shared';
+import { useMoney } from '../../lib/money';
 import { Bot, X } from 'lucide-react';
 import { type FormEvent, useState } from 'react';
 import { cn } from '../../lib/cn';
@@ -14,15 +14,17 @@ interface AutoBidProps {
 // Proxy bidding: the server answers every rival bid for this team, one step at a time, up to the
 // ceiling. Only this team ever sees the number.
 export function AutoBid({ current, minimum, disabled, onSet }: AutoBidProps) {
+  const { format: money, units } = useMoney();
+  const unit = units.large;
   const [value, setValue] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
   async function submit(event: FormEvent) {
     event.preventDefault();
-    const max = Math.round(Number(value) * CRORE);
+    const max = Math.round(Number(value) * unit.value);
     if (!value.trim() || !Number.isFinite(max) || max < minimum) {
-      setError(`Set at least ${formatRupees(minimum)}`);
+      setError(`Set at least ${money(minimum)}`);
       return;
     }
     setSaving(true);
@@ -47,7 +49,7 @@ export function AutoBid({ current, minimum, disabled, onSet }: AutoBidProps) {
             </span>
             <span className="truncate text-mist">
               Auto-bidding up to{' '}
-              <span className="font-semibold text-chalk tabular">{formatRupees(current)}</span>
+              <span className="font-semibold text-chalk tabular">{money(current)}</span>
             </span>
           </span>
           <button
@@ -81,7 +83,7 @@ export function AutoBid({ current, minimum, disabled, onSet }: AutoBidProps) {
                 setValue(event.target.value);
                 setError(null);
               }}
-              placeholder={`${Number((minimum / CRORE).toFixed(2))}`}
+              placeholder={`${Number((minimum / unit.value).toFixed(2))}`}
               disabled={disabled}
               aria-invalid={error ? true : undefined}
               aria-describedby={error ? 'auto-bid-error' : undefined}
@@ -92,7 +94,7 @@ export function AutoBid({ current, minimum, disabled, onSet }: AutoBidProps) {
               )}
             />
             <span className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-small text-haze">
-              Cr
+              {unit.label}
             </span>
           </div>
           <button

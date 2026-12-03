@@ -51,8 +51,23 @@ export interface PlayerProfile {
   bowlingApproach?: 'wicket-taker' | 'economical' | 'balanced';
 }
 
-// Career figures in the league, counted from the ball-by-ball record (super overs excluded)
+// A football career: league appearances and goals across clubs, and senior international caps
+export interface FootballStats {
+  leagueApps: number;
+  leagueGoals: number;
+  caps: number;
+  intGoals: number;
+  // The clubs played for most, longest first
+  clubs: string[];
+  honours: { ballonDor: number; majorAwards: number };
+  foot?: 'left' | 'right' | 'both';
+}
+
+// Career figures. Cricket careers are counted from the ball-by-ball record (super overs
+// excluded); football careers come from public records of league and international matches.
 export interface PlayerStats {
+  // The competition the figures cover, such as IPL; omitted for whole careers
+  competition?: string;
   matches: number;
   seasons: [string, string];
   catches: number;
@@ -60,9 +75,22 @@ export interface PlayerStats {
   bat?: BattingStats;
   bowl?: BowlingStats;
   profile?: PlayerProfile;
+  football?: FootballStats;
 }
 
-export const playerRoles = ['batter', 'wicket_keeper', 'all_rounder', 'bowler'] as const;
+// The sports an auction can be run for. Each has its own positions; the auction engine, purses,
+// rules and formats are the same for all of them.
+export const sports = ['cricket', 'football'] as const;
+export type Sport = (typeof sports)[number];
+
+export const sportLabels: Record<Sport, string> = { cricket: 'Cricket', football: 'Football' };
+
+export const rolesBySport = {
+  cricket: ['batter', 'wicket_keeper', 'all_rounder', 'bowler'],
+  football: ['goalkeeper', 'defender', 'midfielder', 'forward'],
+} as const satisfies Record<Sport, readonly string[]>;
+
+export const playerRoles = [...rolesBySport.cricket, ...rolesBySport.football] as const;
 export type PlayerRole = (typeof playerRoles)[number];
 
 export const playerRoleLabels: Record<PlayerRole, string> = {
@@ -70,7 +98,18 @@ export const playerRoleLabels: Record<PlayerRole, string> = {
   wicket_keeper: 'Wicket-keeper',
   all_rounder: 'All-rounder',
   bowler: 'Bowler',
+  goalkeeper: 'Goalkeeper',
+  defender: 'Defender',
+  midfielder: 'Midfielder',
+  forward: 'Forward',
 };
+
+export const sportOfRole = (role: PlayerRole): Sport =>
+  (rolesBySport.football as readonly string[]).includes(role) ? 'football' : 'cricket';
+
+// Money is kept in whole units of the auction's currency
+export const currencies = ['INR', 'EUR', 'GBP', 'USD'] as const;
+export type Currency = (typeof currencies)[number];
 
 export const playerStatuses = ['available', 'sold', 'unsold'] as const;
 export type PlayerStatus = (typeof playerStatuses)[number];
@@ -98,6 +137,7 @@ export const auctionRulesSchema = z
     homeCountry: z.string().trim().min(2).max(56),
     increments: z.array(incrementBandSchema).min(1, 'Add at least one band').max(8),
     format: z.enum(auctionFormats).default('open'),
+    currency: z.enum(currencies).default('INR'),
   })
   .superRefine((rules, ctx) => {
     if (rules.squadMax < rules.squadMin) {
@@ -144,6 +184,7 @@ export const defaultAuctionRules: AuctionRules = {
     { upTo: null, step: 25 * LAKH },
   ],
   format: 'open',
+  currency: 'INR',
 };
 
 // The smallest valid bid after `current`
@@ -161,6 +202,7 @@ export const auctionNameSchema = z
 
 export const createAuctionRequestSchema = z.object({
   name: auctionNameSchema,
+  sport: z.enum(sports).optional(),
   presetId: z
     .string()
     .regex(/^[a-z0-9-]{1,60}$/)
@@ -246,6 +288,8 @@ export interface AuctionSummary {
   name: string;
   status: AuctionStatus;
   purse: number;
+  sport: Sport;
+  currency: Currency;
   franchiseCount: number;
   playerCount: number;
   presetId: string | null;
@@ -330,6 +374,8 @@ export interface PresetFeature {
 export interface AuctionPreset {
   id: string;
   name: string;
+  sport: Sport;
+  currency: Currency;
   description: string;
   franchiseCount: number;
   playerCount: number;
@@ -361,6 +407,30 @@ export interface PresetCatalogue {
   presets: AuctionPreset[];
   upcoming: UpcomingAuction[];
   showcase: ShowcasePlayer[];
+}
+
+const symbols: Record<Currency, string> = { INR: '₹', EUR: '€', GBP: '£', USD: '$' };
+
+// ₹2 Cr and ₹75 L in rupees; €12.5M, €750K and €1.2bn elsewhere
+export function formatMoney(amount: number, currency: Currency = 'INR'): string {
+  if (currency === 'INR') return formatRupees(amount);
+  const sign = amount < 0 ? '-' : '';
+  const value = Math.abs(amount);
+  const symbol = symbols[currency];
+  if (value >= 1e9) return `${sign}${symbol}${trim(value / 1e9)}bn`;
+  if (value >= 1e6) return `${sign}${symbol}${trim(value / 1e6)}M`;
+  if (value >= 1e3) return `${sign}${symbol}${trim(value / 1e3)}K`;
+  return `${sign}${symbol}${value.toLocaleString('en-GB')}`;
+}
+
+// The units amounts are typed in: crores and lakhs for rupees, millions for the rest
+export function moneyUnits(currency: Currency): {
+  large: { value: number; label: string };
+  small: { value: number; label: string };
+} {
+  return currency === 'INR'
+    ? { large: { value: CRORE, label: 'Cr' }, small: { value: LAKH, label: 'L' } }
+    : { large: { value: 1e6, label: 'M' }, small: { value: 1e6, label: 'M' } };
 }
 
 // ₹2 Cr, ₹75 L, ₹1.25 Cr
@@ -409,6 +479,8 @@ export interface AuctionReport {
     status: AuctionStatus;
     purse: number;
     format: AuctionFormat;
+    sport: Sport;
+    currency: Currency;
   };
   totals: {
     players: number;

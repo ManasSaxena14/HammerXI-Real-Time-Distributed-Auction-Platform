@@ -9,10 +9,12 @@ function Stat({ label, value }: { label: string; value: string | number }) {
   );
 }
 
-// The numbers an auctioneer reaches for, picked by the player's profile: batters and keepers show
-// batting, bowlers show bowling and all-rounders show both. Figures are IPL career totals.
+// The numbers an auctioneer reaches for, picked by the player's sport and position. In cricket,
+// batters and keepers show batting, bowlers show bowling and all-rounders show both; in football,
+// league and international records, with goals leading for outfield players.
 export function CareerStats({ role, stats }: { role: PlayerRole; stats: PlayerStats | null }) {
   if (!stats) return null;
+  if (stats.football) return <FootballCareer role={role} stats={stats} />;
   const { bat, bowl } = stats;
   const showBat = bat && role !== 'bowler';
   const showBowl = bowl && (role === 'bowler' || role === 'all_rounder');
@@ -47,8 +49,32 @@ export function CareerStats({ role, stats }: { role: PlayerRole; stats: PlayerSt
         </dl>
       )}
       <p className="tag text-smoke">
-        IPL career · {stats.matches} matches · {stats.seasons[0].slice(0, 4)}–
-        {stats.seasons[1].slice(0, 4)}
+        {stats.competition ?? 'League'} career · {stats.matches} matches ·{' '}
+        {stats.seasons[0].slice(0, 4)}–{stats.seasons[1].slice(0, 4)}
+      </p>
+    </div>
+  );
+}
+
+function FootballCareer({ role, stats }: { role: PlayerRole; stats: PlayerStats }) {
+  const career = stats.football!;
+  const keeper = role === 'goalkeeper';
+  const perGame = career.leagueApps > 0 ? career.leagueGoals / career.leagueApps : 0;
+  return (
+    <div className="relative mt-6 flex flex-col gap-5 border-t border-rail pt-5">
+      <dl className="grid grid-cols-3 gap-x-4 gap-y-4 sm:grid-cols-6">
+        <Stat label="Club apps" value={career.leagueApps.toLocaleString('en-GB')} />
+        {!keeper && <Stat label="Club goals" value={career.leagueGoals.toLocaleString('en-GB')} />}
+        {!keeper && <Stat label="Goals/game" value={perGame.toFixed(2)} />}
+        <Stat label="Caps" value={career.caps} />
+        {!keeper && <Stat label="Intl goals" value={career.intGoals} />}
+        {career.honours.ballonDor > 0 && (
+          <Stat label="Ballon d'Or" value={career.honours.ballonDor} />
+        )}
+      </dl>
+      <p className="tag text-smoke">
+        Career {stats.seasons[0].slice(0, 4)}–{stats.seasons[1].slice(0, 4)}
+        {career.clubs.length > 0 && ` · ${career.clubs.slice(0, 3).join(', ')}`}
       </p>
     </div>
   );

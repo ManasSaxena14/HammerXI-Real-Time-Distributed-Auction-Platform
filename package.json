@@ -2,7 +2,7 @@
   "name": "hammerxi",
   "version": "0.1.0",
   "private": true,
-  "description": "Real-time cricket player auction platform",
+  "description": "Real-time, multi-sport player auction platform",
   "type": "module",
   "workspaces": [
     "packages/shared",

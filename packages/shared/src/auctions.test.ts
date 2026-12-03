@@ -4,7 +4,10 @@ import {
   auctionRulesSchema,
   CRORE,
   defaultAuctionRules,
+  formatMoney,
   formatRupees,
+  rolesBySport,
+  sportOfRole,
   LAKH,
   nextBid,
 } from './auctions.js';
@@ -90,5 +93,28 @@ describe('formatRupees', () => {
     expect(formatRupees(120 * CRORE)).toBe('₹120 Cr');
     expect(formatRupees(5_000)).toBe('₹5,000');
     expect(formatRupees(-50 * LAKH)).toBe('-₹50 L');
+  });
+});
+
+describe('formatMoney', () => {
+  it('keeps crores and lakhs for rupees', () => {
+    expect(formatMoney(2 * CRORE, 'INR')).toBe('₹2 Cr');
+    expect(formatMoney(75 * LAKH, 'INR')).toBe('₹75 L');
+  });
+
+  it('uses millions, thousands and billions elsewhere', () => {
+    expect(formatMoney(12_500_000, 'EUR')).toBe('€12.5M');
+    expect(formatMoney(750_000, 'EUR')).toBe('€750K');
+    expect(formatMoney(1_000_000_000, 'EUR')).toBe('€1bn');
+    expect(formatMoney(3_000_000, 'GBP')).toBe('£3M');
+  });
+});
+
+describe('sports', () => {
+  it('gives every position exactly one sport', () => {
+    expect(sportOfRole('goalkeeper')).toBe('football');
+    expect(sportOfRole('wicket_keeper')).toBe('cricket');
+    const all = [...rolesBySport.cricket, ...rolesBySport.football];
+    expect(new Set(all).size).toBe(all.length);
   });
 });

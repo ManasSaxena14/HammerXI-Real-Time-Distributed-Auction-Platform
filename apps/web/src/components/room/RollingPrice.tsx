@@ -1,4 +1,5 @@
-import { formatRupees } from '@hammerxi/shared';
+import { useMoney } from '../../lib/money';
+import {} from '@hammerxi/shared';
 import gsap from 'gsap';
 import { useLayoutEffect, useRef } from 'react';
 import { prefersReducedMotion } from '../motion/motion';
@@ -7,6 +8,7 @@ import { prefersReducedMotion } from '../motion/motion';
 // miss from across a room; the text always lands on the exact server price. The text is written
 // here rather than rendered, so the animation and React never fight over the same node.
 export function RollingPrice({ value, className }: { value: number; className?: string }) {
+  const { format: money } = useMoney();
   const ref = useRef<HTMLSpanElement>(null);
   const shown = useRef<number | null>(null);
 
@@ -16,7 +18,7 @@ export function RollingPrice({ value, className }: { value: number; className?: 
     const from = shown.current;
     shown.current = value;
     if (from === null || from === value || prefersReducedMotion()) {
-      element.textContent = formatRupees(value);
+      element.textContent = money(value);
       return;
     }
     const counter = { amount: from };
@@ -25,10 +27,10 @@ export function RollingPrice({ value, className }: { value: number; className?: 
       duration: 0.35,
       ease: 'power3.out',
       onUpdate: () => {
-        element.textContent = formatRupees(Math.round(counter.amount / 100_000) * 100_000);
+        element.textContent = money(Math.round(counter.amount / 100_000) * 100_000);
       },
       onComplete: () => {
-        element.textContent = formatRupees(value);
+        element.textContent = money(value);
       },
     });
     gsap.set(element, { transformPerspective: 600 });
@@ -40,9 +42,9 @@ export function RollingPrice({ value, className }: { value: number; className?: 
     return () => {
       roll.kill();
       punch.kill();
-      element.textContent = formatRupees(value);
+      element.textContent = money(value);
     };
-  }, [value]);
+  }, [value, money]);
 
   return <span ref={ref} aria-hidden className={`inline-block ${className ?? ''}`} />;
 }

@@ -1,9 +1,4 @@
-import {
-  type AuctionDetail,
-  can,
-  createAuctionRequestSchema,
-  formatRupees,
-} from '@hammerxi/shared';
+import { type AuctionDetail, can, createAuctionRequestSchema, formatMoney } from '@hammerxi/shared';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { ArrowUpRight, Check, Gavel, Plus } from 'lucide-react';
 import { type FormEvent, useState } from 'react';
@@ -204,7 +199,7 @@ export function AuctionsPage() {
                   <h2 className="shout text-h2 break-words">{auction.name}</h2>
                   <dl className="mt-4 grid grid-cols-3 gap-3">
                     {[
-                      ['Purse', formatRupees(auction.purse)],
+                      ['Purse', formatMoney(auction.purse, auction.currency)],
                       ['Teams', auction.franchiseCount],
                       ['Players', auction.playerCount],
                     ].map(([label, value]) => (

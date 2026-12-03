@@ -262,7 +262,9 @@ describe('a complete auction', () => {
       .replace(/^\uFEFF/, '')
       .trim()
       .split('\r\n');
-    expect(lines[0]).toBe('"Team","Lot","Player","Role","Country","Overseas","Base price","Price"');
+    expect(lines[0]).toBe(
+      '"Team","Lot","Player","Role","Country","Overseas","Base price (INR)","Price (INR)"',
+    );
     expect(lines).toHaveLength(1 + 3 + 1);
     expect(lines.at(-1)).toMatch(/^"Unsold",/);
   });

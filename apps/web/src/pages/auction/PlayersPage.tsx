@@ -1,10 +1,11 @@
+import { useMoney } from '../../lib/money';
 import {
-  formatRupees,
   type ImportResult,
   playerInputSchema,
   type PlayerRole,
   playerRoleLabels,
-  playerRoles,
+  rolesBySport,
+  type Sport,
   type PlayerSummary,
 } from '@hammerxi/shared';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
@@ -33,6 +34,10 @@ const roleShort: Record<PlayerRole, string> = {
   wicket_keeper: 'WK',
   all_rounder: 'AR',
   bowler: 'BOWL',
+  goalkeeper: 'GK',
+  defender: 'DEF',
+  midfielder: 'MID',
+  forward: 'FWD',
 };
 
 const roleTint: Record<PlayerRole, string> = {
@@ -40,12 +45,22 @@ const roleTint: Record<PlayerRole, string> = {
   wicket_keeper: 'bg-pink/15 text-pink',
   all_rounder: 'bg-chalk/10 text-chalk',
   bowler: 'bg-[#5ab0ff]/15 text-[#8cc8ff]',
+  goalkeeper: 'bg-pink/15 text-pink',
+  defender: 'bg-[#5ab0ff]/15 text-[#8cc8ff]',
+  midfielder: 'bg-chalk/10 text-chalk',
+  forward: 'bg-lime/15 text-lime',
 };
 
-const SAMPLE_CSV = `Name,Role,Country,Capped,Base Price,Set
+const SAMPLE_CSV: Record<Sport, string> = {
+  cricket: `Name,Role,Country,Capped,Base Price,Set
 Asha Rao,WK,India,yes,2 Cr,Marquee
 Liam Hart,AR,England,yes,75 L,All-rounders
-Kiran Das,BOWL,India,no,30 L,Uncapped`;
+Kiran Das,BOWL,India,no,30 L,Uncapped`,
+  football: `Name,Role,Country,Capped,Base Price,Set
+Ana Costa,GK,Portugal,yes,5000000,Goalkeepers
+Tom Reyes,DF,Spain,yes,3000000,Defenders
+Noah Berg,FW,Sweden,no,1500000,Forwards`,
+};
 
 function useRefreshPool() {
   const queryClient = useQueryClient();
@@ -121,7 +136,7 @@ function ImportPlayers() {
             setResult(null);
           }}
           rows={6}
-          placeholder={SAMPLE_CSV}
+          placeholder={SAMPLE_CSV[auction.sport]}
           className="mt-3 w-full rounded-control bg-pit p-3 font-mono text-small text-chalk shadow-[inset_0_0_0_1.5px_var(--color-rail-strong)] placeholder:text-smoke focus-visible:shadow-[inset_0_0_0_2px_var(--color-lime)] focus-visible:outline-none"
         />
       </details>
@@ -177,6 +192,11 @@ function AddPlayer({ onDone }: { onDone: () => void }) {
   const refresh = useRefreshPool();
   const { notify } = useToast();
   const { fields, formError, validate, fromError } = useFieldErrors();
+  // Rupee prices are typed in lakhs, the rest in millions
+  const priceUnit =
+    auction.rules.currency === 'INR'
+      ? { value: 100_000, label: 'lakh' }
+      : { value: 1_000_000, label: 'million' };
 
   const add = useMutation({
     mutationFn: (input: unknown) =>
@@ -192,13 +212,14 @@ function AddPlayer({ onDone }: { onDone: () => void }) {
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const data = new FormData(event.currentTarget);
-    const lakhs = Number(data.get('basePrice'));
+    const typed = Number(data.get('basePrice'));
     const input = validate(playerInputSchema, {
       name: data.get('name'),
       role: data.get('role'),
       country: data.get('country'),
       capped: data.get('capped') === 'on',
-      basePrice: Number.isFinite(lakhs) && lakhs > 0 ? Math.round(lakhs * 100_000) : undefined,
+      basePrice:
+        Number.isFinite(typed) && typed > 0 ? Math.round(typed * priceUnit.value) : undefined,
       setName: formText(data.get('setName')) || null,
     });
     if (input) add.mutate(input);
@@ -208,8 +229,13 @@ function AddPlayer({ onDone }: { onDone: () => void }) {
     <form noValidate onSubmit={submit} className="flex flex-col gap-5">
       <TextField label="Name" name="name" error={fields.name} autoFocus />
       <div className="grid gap-4 sm:grid-cols-2">
-        <SelectField label="Role" name="role" defaultValue="batter" error={fields.role}>
-          {playerRoles.map((role) => (
+        <SelectField
+          label="Role"
+          name="role"
+          defaultValue={rolesBySport[auction.sport][0]}
+          error={fields.role}
+        >
+          {rolesBySport[auction.sport].map((role) => (
             <option key={role} value={role}>
               {playerRoleLabels[role]}
             </option>
@@ -224,21 +250,26 @@ function AddPlayer({ onDone }: { onDone: () => void }) {
       </div>
       <div className="grid gap-4 sm:grid-cols-2">
         <TextField
-          label="Base price (lakh)"
+          label={`Base price (${priceUnit.label})`}
           name="basePrice"
           type="number"
           inputMode="decimal"
-          min={1}
+          min={0}
           step="any"
-          defaultValue={30}
-          hint="200 = ₹2 Cr"
+          defaultValue={auction.sport === 'cricket' ? 30 : 1}
+          hint={auction.rules.currency === 'INR' ? '200 = ₹2 Cr' : '2.5 = €2.5M'}
           error={fields.basePrice}
         />
-        <TextField label="Set" name="setName" placeholder="Batters" error={fields.setName} />
+        <TextField
+          label="Set"
+          name="setName"
+          placeholder={auction.sport === 'cricket' ? 'Batters' : 'Forwards'}
+          error={fields.setName}
+        />
       </div>
       <label className="flex items-center gap-3 text-body text-mist">
         <input type="checkbox" name="capped" className="size-5 accent-lime" />
-        Has played international cricket (capped)
+        Has played for their country (capped)
       </label>
       {formError && <Notice tone="danger">{formError}</Notice>}
       <Button type="submit" size="lg" loading={add.isPending}>
@@ -249,6 +280,7 @@ function AddPlayer({ onDone }: { onDone: () => void }) {
 }
 
 export function PlayersPage() {
+  const { format: money } = useMoney();
   const { orgId, auction, canManage } = useAuctionContext();
   const [role, setRole] = useState<PlayerRole | undefined>();
   const [search, setSearch] = useState('');
@@ -260,7 +292,7 @@ export function PlayersPage() {
 
   const chips: { value: PlayerRole | undefined; label: string; count: number }[] = [
     { value: undefined, label: 'All', count: auction.pool.total },
-    ...playerRoles.map((value) => ({
+    ...rolesBySport[auction.sport].map((value) => ({
       value,
       label: playerRoleLabels[value],
       count: auction.pool.byRole[value],
@@ -411,7 +443,7 @@ export function PlayersPage() {
                   <RatingBadge rating={player.rating} className="size-8 text-small" />
                 </span>
                 <span className="shout col-start-3 row-start-2 text-right text-body text-lime tabular md:col-start-auto md:row-start-auto">
-                  {formatRupees(player.basePrice)}
+                  {money(player.basePrice)}
                 </span>
               </li>
             ))}

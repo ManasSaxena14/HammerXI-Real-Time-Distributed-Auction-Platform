@@ -1,5 +1,10 @@
 import { Injectable } from '@nestjs/common';
 import {
+  playerRoleLabels,
+  rolesBySport,
+  type Sport,
+  sportLabels,
+  sportOfRole,
   type AuctionDetail,
   type AuctionPreset,
   type AuctionRules,
@@ -48,6 +53,14 @@ const uniqueConstraint = (error: unknown): string | null => {
   return pg.code === UNIQUE_VIOLATION ? (pg.constraint ?? 'unique') : null;
 };
 
+// A player's position must belong to the auction's sport
+const roleMismatch = (role: PlayerRole, sport: Sport): string | null =>
+  sportOfRole(role) === sport
+    ? null
+    : `Use a ${sportLabels[sport].toLowerCase()} position: ${rolesBySport[sport]
+        .map((item) => playerRoleLabels[item].toLowerCase())
+        .join(', ')}`;
+
 const rulesOf = (row: AuctionRow): AuctionRules => ({
   purse: row.purse,
   squadMin: row.squadMin,
@@ -56,6 +69,7 @@ const rulesOf = (row: AuctionRow): AuctionRules => ({
   homeCountry: row.homeCountry,
   increments: row.increments,
   format: row.format,
+  currency: row.currency,
 });
 
 const rulesColumns = (rules: AuctionRules) => ({
@@ -66,6 +80,7 @@ const rulesColumns = (rules: AuctionRules) => ({
   homeCountry: rules.homeCountry,
   increments: rules.increments,
   format: rules.format ?? 'open',
+  currency: rules.currency ?? 'INR',
 });
 
 // Keyset cursor over the lot number: stable while players are added, unlike OFFSET
@@ -109,10 +124,11 @@ export class AuctionsService {
 
   async create(
     actor: Actor,
-    input: { name: string; presetId?: string | undefined },
+    input: { name: string; presetId?: string | undefined; sport?: Sport | undefined },
     client: ClientInfo,
   ): Promise<AuctionDetail> {
     const preset = input.presetId ? this.presets.get(input.presetId) : undefined;
+    const sport = preset?.sport ?? input.sport ?? 'cricket';
     if (input.presetId && !preset) throw notFound('Preset');
     const rules = preset?.rules ?? defaultAuctionRules;
 
@@ -124,6 +140,7 @@ export class AuctionsService {
           name: input.name,
           presetId: preset?.id ?? null,
           createdBy: actor.userId,
+          sport,
           ...rulesColumns(rules),
         })
         .returning()
@@ -393,6 +410,8 @@ export class AuctionsService {
     const player = await this.write(actor, auctionId, async (tx, auction) => {
       this.requireStatus(auction, ['draft'], 'Players can only be added in draft');
       this.requireBaseWithinPurse(input.basePrice, auction.purse);
+      const wrongSport = roleMismatch(input.role, auction.sport);
+      if (wrongSport) throw new AppError('validation_failed', wrongSport, { role: wrongSport });
       const lot = (await this.maxLot(tx, auction.id)) + 1;
       const overseas =
         input.overseas ?? input.country.toLowerCase() !== auction.homeCountry.toLowerCase();
@@ -498,6 +517,11 @@ export class AuctionsService {
       const parsed = parsePlayers(csv, auction.homeCountry);
       const errors = [...parsed.errors];
       const rows = parsed.rows.filter((row) => {
+        const wrongSport = roleMismatch(row.input.role, auction.sport);
+        if (wrongSport) {
+          errors.push({ row: row.row, message: wrongSport });
+          return false;
+        }
         if (row.input.basePrice <= auction.purse) return true;
         errors.push({ row: row.row, message: 'Base price is above the purse' });
         return false;
@@ -847,6 +871,8 @@ export class AuctionsService {
       name: row.name,
       status: row.status,
       purse: row.purse,
+      sport: row.sport,
+      currency: row.currency,
       franchiseCount,
       playerCount,
       presetId: row.presetId,

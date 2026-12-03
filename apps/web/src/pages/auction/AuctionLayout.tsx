@@ -1,4 +1,4 @@
-import { type AuctionDetail, can, formatRupees } from '@hammerxi/shared';
+import { type AuctionDetail, can, formatMoney } from '@hammerxi/shared';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { ArrowLeft, Gavel, Lock, LockOpen } from 'lucide-react';
 import { Link, Outlet, useLocation, useParams } from 'react-router';
@@ -11,6 +11,7 @@ import { useToast } from '../../components/ui/toast-context';
 import { api, ApiError } from '../../lib/api';
 import { type AuctionContext, auctionPath, storeAuction, useAuction } from '../../lib/auctions';
 import { keys } from '../../lib/query';
+import { MoneyContext } from '../../lib/money';
 import { useTitle } from '../../lib/useTitle';
 import { useOrganization } from '../app/organization';
 
@@ -87,10 +88,12 @@ export function AuctionLayout() {
   const canManage = can(organization.data.role, 'auctions:manage');
   const context: AuctionContext = { orgId, auction: data, canManage };
   const stats = [
-    ['Purse', formatRupees(data.rules.purse)],
+    ['Purse', formatMoney(data.rules.purse, data.rules.currency)],
     ['Teams', data.franchises.length],
     ['Pool', data.pool.total],
-    ['Overseas', `${data.rules.overseasMax} max`],
+    data.rules.overseasMax < data.rules.squadMax
+      ? ['Overseas', `${data.rules.overseasMax} max`]
+      : ['Squad', `${data.rules.squadMin} to ${data.rules.squadMax}`],
   ] as const;
 
   return (
@@ -152,7 +155,9 @@ export function AuctionLayout() {
       </div>
 
       <div key={pathname} className="mt-8 animate-[rise_320ms_var(--ease-snap)]">
-        <Outlet context={context} />
+        <MoneyContext value={data.rules.currency}>
+          <Outlet context={context} />
+        </MoneyContext>
       </div>
     </div>
   );

@@ -175,6 +175,7 @@ export function HomePage() {
                 players={showcase}
                 teams={lead.crests}
                 accent={lead.featured?.accent ?? '#d4ff3a'}
+                currency={lead.currency}
               />
             ) : null}
           </div>

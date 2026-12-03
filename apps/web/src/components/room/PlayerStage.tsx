@@ -1,4 +1,5 @@
-import { formatRupees, type LiveLot, playerRoleLabels } from '@hammerxi/shared';
+import { useMoney } from '../../lib/money';
+import { type LiveLot, playerRoleLabels } from '@hammerxi/shared';
 import gsap from 'gsap';
 import { useLayoutEffect, useRef } from 'react';
 import { cn } from '../../lib/cn';
@@ -10,6 +11,7 @@ import { prefersReducedMotion } from '../motion/motion';
 
 // The player under the hammer, as a card that swings in on its own axis when a new lot opens
 export function PlayerStage({ lot, accent }: { lot: LiveLot; accent: string | null }) {
+  const { format: money } = useMoney();
   const card = useRef<HTMLDivElement>(null);
 
   useLayoutEffect(() => {
@@ -89,14 +91,13 @@ export function PlayerStage({ lot, accent }: { lot: LiveLot; accent: string | nu
                     ? 'Spinners'
                     : lot.style === 'pace'
                       ? 'Fast bowlers'
-                      : playerRoleLabels[lot.role] + 's'}
+                      : `${playerRoleLabels[lot.role]}s`}
                 </span>
               </span>
             </span>
           )}
           <span>
-            Base price{' '}
-            <span className="font-semibold text-chalk">{formatRupees(lot.basePrice)}</span>
+            Base price <span className="font-semibold text-chalk">{money(lot.basePrice)}</span>
           </span>
         </div>
         <CareerStats role={lot.role} stats={lot.stats} />

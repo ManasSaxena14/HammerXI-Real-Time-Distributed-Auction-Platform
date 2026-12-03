@@ -1,6 +1,7 @@
 # HammerXI
 
-Real-time cricket player auction platform built with TypeScript, React, NestJS, PostgreSQL and Redis.
+Real-time player auction platform for any sport, built with TypeScript, React, NestJS, PostgreSQL and
+Redis. Cricket and football are built in; the engine, rules and formats are the same for every sport.
 
 [![CI](https://github.com/ManasSaxena14/HammerXI-Real-Time-Distributed-Cricket-Auction-Platform/actions/workflows/ci.yml/badge.svg)](https://github.com/ManasSaxena14/HammerXI-Real-Time-Distributed-Cricket-Auction-Platform/actions/workflows/ci.yml)
 
@@ -13,6 +14,11 @@ Real-time cricket player auction platform built with TypeScript, React, NestJS, 
   shared between the identity provider and the API
 - Users are provisioned on their first request and kept in step with changes made in Neon
 - Signing out everywhere revokes every session at once
+- Guest access: one click gives a 12-hour session the API signs itself, with an address on a
+  reserved domain that can never receive mail. Guests can run auctions but cannot invite anyone,
+  and each address can start only a few guest sessions an hour
+- A public landing page shows the featured auctions; anything that would change something asks
+  the visitor to sign in, create an account or continue as a guest, then carries on where they were
 - Only verified email addresses can accept invitations
 
 **Organisations**
@@ -21,6 +27,18 @@ Real-time cricket player auction platform built with TypeScript, React, NestJS, 
 - Email invitations, role changes, removal, leaving and ownership transfer
 - Tenant isolation enforced in the API and again by PostgreSQL row-level security
 - Audit log of membership and role changes
+
+**Any sport**
+
+- Every auction names its sport. Cricket (batters, wicket-keepers, all-rounders, bowlers) and football
+  (goalkeepers, defenders, midfielders, forwards) are built in; a player's position must belong to
+  the auction's sport, and CSV imports accept the usual short forms such as GK, DF, MF and FW
+- Purses and bids are counted in the auction's currency: rupees in crores and lakhs, or euros,
+  pounds and dollars in millions. Everything on screen, from the bid button to the reports, follows it
+- The auction engine, rules, formats, auto-bid, recovery and reports are the same for every sport;
+  adding one is a list of positions and a stats card
+- A football player's card shows league appearances and goals, international caps and goals,
+  Ballon d'Or wins and preferred foot, from public records
 
 **Auction setup**
 
@@ -325,28 +343,29 @@ in, so the sign-in provider accepts it.
 
 ## Configuration
 
-| Variable                                         | Required  | Default                 | Description                                                                |
-| ------------------------------------------------ | --------- | ----------------------- | -------------------------------------------------------------------------- |
-| `DATABASE_URL`                                   | Yes       |                         | PostgreSQL connection string                                               |
-| `REDIS_URL`                                      | Yes       |                         | `redis://` or `rediss://` URL                                              |
-| `NEON_AUTH_URL`                                  | Yes       |                         | Neon Auth URL; issues the API's tokens                                     |
-| `VITE_NEON_AUTH_URL`                             | Web       |                         | The same URL, read by the web app                                          |
-| `APP_ORIGIN`                                     | No        | `http://localhost:5173` | Origin of the web app                                                      |
-| `EMAIL_TRANSPORT`                                | No        | `log`                   | `log` or `smtp` (`smtp` in production)                                     |
-| `SMTP_URL`                                       | With smtp |                         | `smtp://` or `smtps://` URL                                                |
-| `EMAIL_FROM`                                     | No        | `HammerXI <no-reply@…>` | Sender address                                                             |
-| `REDIS_KEY_PREFIX`                               | No        | `hx:`                   | Namespace for keys on a shared Redis                                       |
-| `TRUST_PROXY`                                    | No        | `false`                 | Read client IPs from `X-Forwarded-For`                                     |
-| `HOST` / `PORT`                                  | No        | `127.0.0.1` / `4000`    | API address                                                                |
-| `LOG_LEVEL`                                      | No        | `info`                  | Pino log level                                                             |
-| `DEPENDENCY_TIMEOUT_MS`                          | No        | `2000`                  | Limit for database and Redis calls                                         |
-| `LIVE_OPEN_MS` / `LIVE_EXTEND_MS`                | No        | `15000` / `10000`       | Lot clock, and time left after a bid                                       |
-| `LIVE_WORKER_INTERVAL_MS` / `LIVE_RETRY_IDLE_MS` | No        | `100` / `3000`          | How often the event writer polls, and the wait before retrying an event    |
-| `LIVE_MAX_DELIVERIES` / `LIVE_SNAPSHOT_EVERY`    | No        | `5` / `50`              | Attempts before an event is set aside, and events between snapshots        |
-| `NODE_ID`                                        | No        | host name and PID       | Names the node in logs and the `X-Served-By` header                        |
-| `METRICS_TOKEN`                                  | No        |                         | Bearer token for `/api/metrics`; without it, metrics are off in production |
-| `WEB_DIST`                                       | No        |                         | Built web app to serve from the API's origin (single-service deployment)   |
-| `SHUTDOWN_DRAIN_MS` / `SHUTDOWN_TIMEOUT_MS`      | No        | `1000` / `15000`        | Pause for the load balancer on shutdown, and the hard limit                |
+| Variable                                         | Required   | Default                 | Description                                                                                          |
+| ------------------------------------------------ | ---------- | ----------------------- | ---------------------------------------------------------------------------------------------------- |
+| `DATABASE_URL`                                   | Yes        |                         | PostgreSQL connection string                                                                         |
+| `REDIS_URL`                                      | Yes        |                         | `redis://` or `rediss://` URL                                                                        |
+| `NEON_AUTH_URL`                                  | Yes        |                         | Neon Auth URL; issues the API's tokens                                                               |
+| `VITE_NEON_AUTH_URL`                             | Web        |                         | The same URL, read by the web app                                                                    |
+| `APP_ORIGIN`                                     | No         | `http://localhost:5173` | Origin of the web app                                                                                |
+| `EMAIL_TRANSPORT`                                | No         | `log`                   | `log` or `smtp` (`smtp` in production)                                                               |
+| `SMTP_URL`                                       | With smtp  |                         | `smtp://` or `smtps://` URL                                                                          |
+| `EMAIL_FROM`                                     | No         | `HammerXI <no-reply@…>` | Sender address                                                                                       |
+| `REDIS_KEY_PREFIX`                               | No         | `hx:`                   | Namespace for keys on a shared Redis                                                                 |
+| `TRUST_PROXY`                                    | No         | `false`                 | Read client IPs from `X-Forwarded-For`                                                               |
+| `HOST` / `PORT`                                  | No         | `127.0.0.1` / `4000`    | API address                                                                                          |
+| `LOG_LEVEL`                                      | No         | `info`                  | Pino log level                                                                                       |
+| `DEPENDENCY_TIMEOUT_MS`                          | No         | `2000`                  | Limit for database and Redis calls                                                                   |
+| `LIVE_OPEN_MS` / `LIVE_EXTEND_MS`                | No         | `15000` / `10000`       | Lot clock, and time left after a bid                                                                 |
+| `LIVE_WORKER_INTERVAL_MS` / `LIVE_RETRY_IDLE_MS` | No         | `100` / `3000`          | How often the event writer polls, and the wait before retrying an event                              |
+| `LIVE_MAX_DELIVERIES` / `LIVE_SNAPSHOT_EVERY`    | No         | `5` / `50`              | Attempts before an event is set aside, and events between snapshots                                  |
+| `NODE_ID`                                        | No         | host name and PID       | Names the node in logs and the `X-Served-By` header                                                  |
+| `METRICS_TOKEN`                                  | No         |                         | Bearer token for `/api/metrics`; without it, metrics are off in production                           |
+| `GUEST_TOKEN_SECRET`                             | Production |                         | Signs guest sessions (32+ characters, shared by every node); guests are off without it in production |
+| `WEB_DIST`                                       | No         |                         | Built web app to serve from the API's origin (single-service deployment)                             |
+| `SHUTDOWN_DRAIN_MS` / `SHUTDOWN_TIMEOUT_MS`      | No         | `1000` / `15000`        | Pause for the load balancer on shutdown, and the hard limit                                          |
 
 The API refuses to start if the configuration is invalid or unsafe for production.
 

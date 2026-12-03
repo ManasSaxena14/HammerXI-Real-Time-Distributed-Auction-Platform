@@ -121,6 +121,12 @@ export const auctions = pgTable('auctions', {
   format: text('format', { enum: ['open', 'sealed'] })
     .notNull()
     .default('open'),
+  sport: text('sport', { enum: ['cricket', 'football'] })
+    .notNull()
+    .default('cricket'),
+  currency: text('currency', { enum: ['INR', 'EUR', 'GBP', 'USD'] })
+    .notNull()
+    .default('INR'),
   presetId: text('preset_id'),
   version: integer('version').notNull().default(1),
   createdBy: uuid('created_by').references(() => users.id, { onDelete: 'set null' }),
@@ -148,7 +154,18 @@ export const players = pgTable('players', {
   externalRef: text('external_ref').notNull(),
   lot: integer('lot').notNull(),
   name: text('name').notNull(),
-  role: text('role', { enum: ['batter', 'wicket_keeper', 'all_rounder', 'bowler'] }).notNull(),
+  role: text('role', {
+    enum: [
+      'batter',
+      'wicket_keeper',
+      'all_rounder',
+      'bowler',
+      'goalkeeper',
+      'defender',
+      'midfielder',
+      'forward',
+    ],
+  }).notNull(),
   country: text('country').notNull(),
   overseas: boolean('overseas').notNull(),
   capped: boolean('capped').notNull(),

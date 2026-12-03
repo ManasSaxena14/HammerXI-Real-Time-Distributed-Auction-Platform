@@ -1,4 +1,4 @@
-import { CRORE, formatRupees } from '@hammerxi/shared';
+import { useMoney } from '../../lib/money';
 import { Lock } from 'lucide-react';
 import { type FormEvent, useState } from 'react';
 import { cn } from '../../lib/cn';
@@ -24,16 +24,19 @@ export function SealedBid({
   teamCode,
   onSubmit,
 }: SealedBidProps) {
+  const { format: money, units } = useMoney();
+  const unit = units.large;
   const [value, setValue] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
 
   async function submit(event: FormEvent) {
     event.preventDefault();
-    const amount = Math.round(Number(value) * CRORE);
-    if (!value.trim() || !Number.isFinite(amount)) return setError('Enter an amount in crores');
-    if (amount < basePrice) return setError(`At least the base price, ${formatRupees(basePrice)}`);
-    if (amount > purse) return setError(`More than the ${formatRupees(purse)} left in the purse`);
+    const amount = Math.round(Number(value) * unit.value);
+    if (!value.trim() || !Number.isFinite(amount))
+      return setError(`Enter an amount in ${unit.label === 'Cr' ? 'crores' : 'millions'}`);
+    if (amount < basePrice) return setError(`At least the base price, ${money(basePrice)}`);
+    if (amount > purse) return setError(`More than the ${money(purse)} left in the purse`);
     setPending(true);
     const message = await onSubmit(amount);
     setPending(false);
@@ -53,7 +56,7 @@ export function SealedBid({
         </label>
         {placed !== null && (
           <span className="inline-flex items-center gap-1.5 text-small text-lime">
-            <Lock className="size-3.5" aria-hidden /> Yours: {formatRupees(placed)}
+            <Lock className="size-3.5" aria-hidden /> Yours: {money(placed)}
           </span>
         )}
       </div>
@@ -67,7 +70,7 @@ export function SealedBid({
               setValue(event.target.value);
               setError(null);
             }}
-            placeholder={String(Number((basePrice / CRORE).toFixed(2)))}
+            placeholder={String(Number((basePrice / unit.value).toFixed(2)))}
             disabled={disabled}
             aria-invalid={error ? true : undefined}
             aria-describedby={error ? 'sealed-bid-error' : undefined}
@@ -77,7 +80,7 @@ export function SealedBid({
             )}
           />
           <span className="pointer-events-none absolute top-1/2 right-4 -translate-y-1/2 text-body text-haze">
-            Cr
+            {unit.label}
           </span>
         </div>
         <button
