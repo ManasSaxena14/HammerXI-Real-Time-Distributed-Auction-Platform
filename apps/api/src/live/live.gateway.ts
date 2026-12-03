@@ -8,6 +8,8 @@ import {
 import { createAdapter } from '@socket.io/redis-streams-adapter';
 import { HttpAdapterHost } from '@nestjs/core';
 import {
+  type AutoBidAck,
+  autoBidRequestSchema,
   type BidAck,
   bidRejectionMessages,
   bidRequestSchema,
@@ -133,6 +135,9 @@ export class LiveGateway implements OnApplicationBootstrap, OnApplicationShutdow
       socket.on('bid', (payload: unknown, ack: unknown) => {
         void this.bid(socket, payload).then(replyWith(ack));
       });
+      socket.on('autobid', (payload: unknown, ack: unknown) => {
+        void this.autoBid(socket, payload).then(replyWith(ack));
+      });
       // Lets clients estimate their offset from the clock deadlines are measured in
       socket.on('time', (ack: unknown) => {
         void this.store.now().then(replyWith(ack), () => replyWith(ack)(Date.now()));
@@ -191,15 +196,36 @@ export class LiveGateway implements OnApplicationBootstrap, OnApplicationShutdow
       await socket.join(roomOf(auctionId));
 
       const snapshot = await this.live.snapshot(orgId, auctionId);
+      const autoBids: Record<string, number> = {};
+      for (const team of biddable) {
+        const max = await this.live.autoBidOf(auctionId, team);
+        if (max !== null) autoBids[team] = max;
+      }
       return {
         ok: true,
         canRun,
         biddableTeamIds: biddable,
+        autoBids,
         ...(snapshot ? { snapshot } : {}),
       };
     } catch (error) {
       this.logger.error(`Join failed: ${(error as Error).message}`);
       return { ok: false, message: 'Could not join the auction' };
+    }
+  }
+
+  private async autoBid(socket: LiveSocket, payload: unknown): Promise<AutoBidAck> {
+    const parsed = autoBidRequestSchema.safeParse(payload);
+    if (!parsed.success) return { ok: false, message: 'Invalid request' };
+    const access = socket.data.access.get(parsed.data.auctionId);
+    if (!access?.teams.has(parsed.data.franchiseId)) {
+      return { ok: false, message: bidRejectionMessages.not_allowed };
+    }
+    try {
+      return await this.live.setAutoBid(socket.data.userId, parsed.data);
+    } catch (error) {
+      this.logger.error(`Auto-bid failed: ${(error as Error).message}`);
+      return { ok: false, message: 'Could not set auto-bid. Try again.' };
     }
   }
 

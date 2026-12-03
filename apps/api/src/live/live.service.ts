@@ -1,8 +1,9 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import {
+  type AuctionFormat,
+  type AutoBidAck,
   type BidAck,
-  bidRejectionMessages,
-  type BidRejection,
+  nextBid,
   type LiveEventRecord,
   type LiveResult,
   type LiveSnapshot,
@@ -21,6 +22,7 @@ import type { Env } from '../config/env.js';
 import { DatabaseService, type Transaction } from '../database/database.service.js';
 import { auctions, franchises, players } from '../database/schema.js';
 import { EventLogService } from './event-log.service.js';
+import { type BidFormat, type BidInput, OpenFormat, SealedFormat } from './formats.js';
 import { applyResult, revertResult } from './live-effects.js';
 import { PersistenceWorker } from './persistence.worker.js';
 import { LiveHub } from './live-hub.js';
@@ -31,6 +33,11 @@ import { LiveStore } from './live-store.js';
 @Injectable()
 export class LiveService {
   private readonly logger = new Logger(LiveService.name);
+  private readonly formats: Record<AuctionFormat, BidFormat>;
+  // An auction's format cannot change once it is live, so it is read from Redis only once
+  private readonly formatCache = new Map<string, AuctionFormat>();
+  private readonly autoBidding = new Set<string>();
+  private readonly autoBidAgain = new Set<string>();
 
   constructor(
     private readonly database: DatabaseService,
@@ -41,7 +48,12 @@ export class LiveService {
     private readonly eventLog: EventLogService,
     private readonly worker: PersistenceWorker,
     @Inject(ENV) private readonly env: Env,
-  ) {}
+  ) {
+    this.formats = {
+      open: new OpenFormat(store, hub, env.LIVE_EXTEND_MS),
+      sealed: new SealedFormat(store, hub),
+    };
+  }
 
   async snapshot(orgId: string, auctionId: string): Promise<LiveSnapshot | null> {
     await this.ensureLoaded(orgId, auctionId);
@@ -142,32 +154,91 @@ export class LiveService {
     return this.broadcastSnapshot(actor.orgId, auctionId);
   }
 
-  async bid(
+  async bid(userId: string, input: BidInput): Promise<BidAck> {
+    const ack = await this.formats[await this.formatOf(input.auctionId)].place(userId, input);
+    // A human bid may have pushed past someone's ceiling: let the auto-bidders answer
+    if (ack.ok && !ack.sealed) void this.runAutoBids(input.auctionId);
+    return ack;
+  }
+
+  // Sets or clears a team's auto-bid ceiling for the lot that is open now
+  async setAutoBid(
     userId: string,
-    input: { auctionId: string; franchiseId: string; amount: number; requestId: string },
-  ): Promise<BidAck> {
-    const outcome = await this.store.bid(
-      input.auctionId,
-      input.franchiseId,
-      input.amount,
-      input.requestId,
-      userId,
-      this.env.LIVE_EXTEND_MS,
-    );
-    if (!outcome.ok) {
-      const code = outcome.code as BidRejection;
-      return { ok: false, code, message: bidRejectionMessages[code] };
+    input: { auctionId: string; franchiseId: string; max: number | null },
+  ): Promise<AutoBidAck> {
+    if ((await this.formatOf(input.auctionId)) === 'sealed') {
+      return { ok: false, message: 'Auto-bid is not available for sealed bids' };
     }
-    // Everyone sees the bid first; the worker copies it from the stream into PostgreSQL
-    this.hub.emit(input.auctionId, 'live:bid', {
-      seq: outcome.seq,
-      playerId: outcome.playerId!,
-      price: outcome.price,
-      leaderId: outcome.leader!,
-      deadline: outcome.deadline!,
-      now: outcome.now!,
+    const lot = await this.store.lotState(input.auctionId);
+    if (input.max === null) {
+      await this.store.setProxy(input.auctionId, '', { team: input.franchiseId, max: null });
+      return { ok: true, max: null };
+    }
+    if (!lot || lot.phase !== 'bidding')
+      return { ok: false, message: 'No player is under the hammer' };
+    const armed = await this.store.setProxy(input.auctionId, lot.playerId, {
+      team: input.franchiseId,
+      max: input.max,
+      userId,
     });
-    return { ok: true, seq: outcome.seq, price: outcome.price };
+    if (!armed) return { ok: false, message: 'That lot has closed' };
+    void this.runAutoBids(input.auctionId);
+    return { ok: true, max: input.max };
+  }
+
+  async autoBidOf(auctionId: string, franchiseId: string): Promise<number | null> {
+    return this.store.proxyOf(auctionId, franchiseId);
+  }
+
+  // Proxy bidding. While some team other than the leader has a ceiling at or above the next
+  // step, the one with the highest ceiling bids that step. Every bid goes through the same atomic
+  // script as a human bid, so a ceiling never beats the rules, and competing ceilings settle at one
+  // step above the lower of them, as in a live room. Runs on whichever node saw the change; a
+  // second runner on another node only loses races, which the script rejects as stale.
+  async runAutoBids(auctionId: string): Promise<void> {
+    if (this.autoBidding.has(auctionId)) {
+      this.autoBidAgain.add(auctionId);
+      return;
+    }
+    this.autoBidding.add(auctionId);
+    try {
+      do {
+        this.autoBidAgain.delete(auctionId);
+        for (let step = 0; step < 500; step++) {
+          const lot = await this.store.lotState(auctionId);
+          if (!lot || lot.phase !== 'bidding') return;
+          const amount = lot.leader ? nextBid(lot.price, lot.increments) : lot.price;
+          const [best] = (await this.store.proxies(auctionId))
+            .filter((proxy) => proxy.team !== lot.leader && proxy.max >= amount)
+            .sort((a, b) => b.max - a.max || a.team.localeCompare(b.team));
+          if (!best) break;
+          const ack = await this.formats.open.place(best.userId, {
+            auctionId,
+            franchiseId: best.team,
+            amount,
+            requestId: `auto-${lot.playerId.slice(0, 8)}-${best.team.slice(0, 8)}-${amount}`,
+          });
+          // A ceiling the rules no longer allow (purse, squad, overseas) is dropped
+          if (!ack.ok && ack.code !== 'stale_amount' && ack.code !== 'already_leading') {
+            await this.store.setProxy(auctionId, '', { team: best.team, max: null });
+          }
+          if (!ack.ok && (ack.code === 'closed' || ack.code === 'not_open')) return;
+        }
+      } while (this.autoBidAgain.has(auctionId));
+    } catch (error) {
+      this.logger.warn(`Auto-bid stopped: ${(error as Error).message}`);
+    } finally {
+      this.autoBidding.delete(auctionId);
+    }
+  }
+
+  private async formatOf(auctionId: string): Promise<AuctionFormat> {
+    let format = this.formatCache.get(auctionId);
+    if (!format) {
+      format = await this.store.formatOf(auctionId);
+      this.formatCache.set(auctionId, format);
+    }
+    return format;
   }
 
   // Called by the hammer for every auction whose clock has run out
@@ -297,6 +368,7 @@ export class LiveService {
       increments: auction.increments,
       teams: await this.teamsFromDatabase(tx, auctionId),
       lastLot: Number(last?.lot ?? 0),
+      format: auction.format,
       seq: replayed.seq,
       lastResult: replayed.lastResult
         ? {
@@ -312,6 +384,7 @@ export class LiveService {
               price: replayed.lot.price,
               leaderId: replayed.lot.leaderId,
               remainingMs: this.env.LIVE_EXTEND_MS,
+              sealed: replayed.lot.sealed,
             }
           : null,
     });

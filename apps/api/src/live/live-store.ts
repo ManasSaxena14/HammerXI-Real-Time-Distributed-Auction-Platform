@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import type {
+  AuctionFormat,
   IncrementBand,
   LiveLot,
   LivePhase,
@@ -9,7 +10,7 @@ import type {
 } from '@hammerxi/shared';
 import type { Redis } from 'ioredis';
 import { RedisService } from '../redis/redis.service.js';
-import { BID, CLOSE, END, OPEN, PAUSE, UNDO } from './scripts.js';
+import { BID, CLOSE, END, OPEN, PAUSE, SEAL, UNDO } from './scripts.js';
 
 const DEADLINES = 'live:deadlines';
 const ACTIVE = 'live:active';
@@ -22,6 +23,8 @@ const keys = (auctionId: string) => {
     events: `${base}:events`,
     dead: `${base}:dead`,
     retries: `${base}:retries`,
+    sealed: `${base}:sealed`,
+    proxy: `${base}:proxy`,
     base,
   };
 };
@@ -71,6 +74,18 @@ interface Scripts {
   livePause(...args: (string | number)[]): Promise<number | null>;
   liveEnd(...args: (string | number)[]): Promise<number | null>;
   liveUndo(...args: (string | number)[]): Promise<string | null>;
+  liveSeal(...args: (string | number)[]): Promise<string>;
+}
+
+export interface SealOutcome extends BidOutcome {
+  count?: number;
+}
+
+// An auto-bid ceiling, and who set it (recorded as the bidder on the bids it places)
+export interface Proxy {
+  team: string;
+  max: number;
+  userId: string;
 }
 
 export interface LoadInput {
@@ -80,11 +95,18 @@ export interface LoadInput {
   increments: IncrementBand[];
   teams: Record<string, LiveTeam>;
   lastLot: number;
+  format: AuctionFormat;
   // Rebuilt from the event log: where the sequence stands, and the lot that was open, if any.
   // An open lot comes back paused, and the auctioneer confirms before play resumes.
   seq?: number;
   lastResult?: LiveResult | null;
-  lot?: { details: LotDetails; price: number; leaderId: string | null; remainingMs: number } | null;
+  lot?: {
+    details: LotDetails;
+    price: number;
+    leaderId: string | null;
+    remainingMs: number;
+    sealed?: Record<string, { amount: number; seq: number }>;
+  } | null;
 }
 
 // The live state of every running auction, held in Redis and changed only through the scripts
@@ -97,10 +119,11 @@ export class LiveStore {
     const client = redisService.client;
     client.defineCommand('liveUndo', { numberOfKeys: 3, lua: UNDO });
     client.defineCommand('liveBid', { numberOfKeys: 5, lua: BID });
-    client.defineCommand('liveOpen', { numberOfKeys: 3, lua: OPEN });
-    client.defineCommand('liveClose', { numberOfKeys: 4, lua: CLOSE });
+    client.defineCommand('liveOpen', { numberOfKeys: 5, lua: OPEN });
+    client.defineCommand('liveClose', { numberOfKeys: 6, lua: CLOSE });
     client.defineCommand('livePause', { numberOfKeys: 3, lua: PAUSE });
     client.defineCommand('liveEnd', { numberOfKeys: 3, lua: END });
+    client.defineCommand('liveSeal', { numberOfKeys: 5, lua: SEAL });
     this.redis = client as Redis & Scripts;
     this.stream = client as unknown as StreamCommands;
   }
@@ -143,8 +166,9 @@ export class LiveStore {
     }
     const transaction = this.redis
       .multi()
-      .del(k.live, k.teams)
+      .del(k.live, k.teams, k.sealed, k.proxy)
       .hset(k.live, {
+        format: input.format,
         phase: input.lot ? 'paused' : 'idle',
         seq: input.seq ?? 0,
         orgId: input.orgId,
@@ -162,8 +186,16 @@ export class LiveStore {
         remaining: input.lot?.remainingMs ?? '',
         recovered: input.lot ? '1' : '',
         lastResult: input.lastResult ? JSON.stringify(input.lastResult) : '',
+        sealedCount: Object.keys(input.lot?.sealed ?? {}).length,
       });
     if (Object.keys(teamFields).length > 0) transaction.hset(k.teams, teamFields);
+    const sealed = Object.entries(input.lot?.sealed ?? {});
+    if (sealed.length > 0) {
+      transaction.hset(
+        k.sealed,
+        Object.fromEntries(sealed.map(([team, bid]) => [team, `${bid.amount}:${bid.seq}`])),
+      );
+    }
     transaction.zrem(DEADLINES, auctionId).sadd(ACTIVE, auctionId);
     await transaction.exec();
     await this.ensureGroup(auctionId);
@@ -215,6 +247,7 @@ export class LiveStore {
           leaderId: live.leader || null,
           deadline: live.deadline ? Number(live.deadline) : null,
           remainingMs: live.remaining ? Number(live.remaining) : null,
+          ...(live.format === 'sealed' ? { sealedCount: Number(live.sealedCount ?? 0) } : {}),
         }
       : null;
 
@@ -227,6 +260,7 @@ export class LiveStore {
       teams: teamMap,
       lastResult: live.lastResult ? (JSON.parse(live.lastResult) as LiveResult) : null,
       remainingLots,
+      format: live.format === 'sealed' ? 'sealed' : 'open',
       recovered: live.recovered === '1' && live.phase === 'paused',
     };
   }
@@ -370,6 +404,84 @@ export class LiveStore {
     return JSON.parse(reply) as BidOutcome;
   }
 
+  async seal(
+    auctionId: string,
+    franchiseId: string,
+    amount: number,
+    requestId: string,
+    placedBy: string,
+  ): Promise<SealOutcome> {
+    const k = keys(auctionId);
+    const reply = await this.redis.liveSeal(
+      k.live,
+      k.teams,
+      `${k.base}:req:${requestId}`,
+      k.events,
+      k.sealed,
+      franchiseId,
+      amount,
+      placedBy,
+    );
+    return JSON.parse(reply) as SealOutcome;
+  }
+
+  async formatOf(auctionId: string): Promise<AuctionFormat> {
+    return (await this.redis.hget(keys(auctionId).live, 'format')) === 'sealed' ? 'sealed' : 'open';
+  }
+
+  // The state an auto-bid needs to decide its next move, read in one round trip
+  async lotState(auctionId: string): Promise<{
+    phase: string;
+    playerId: string;
+    price: number;
+    leader: string;
+    increments: IncrementBand[];
+  } | null> {
+    const [phase, playerId, price, leader, increments] = await this.redis.hmget(
+      keys(auctionId).live,
+      'phase',
+      'playerId',
+      'price',
+      'leader',
+      'increments',
+    );
+    if (!phase || !playerId) return null;
+    return {
+      phase,
+      playerId,
+      price: Number(price),
+      leader: leader ?? '',
+      increments: JSON.parse(increments ?? '[]') as IncrementBand[],
+    };
+  }
+
+  // Ceilings are kept only while their lot is open: opening and closing a lot clears them
+  async setProxy(auctionId: string, playerId: string, proxy: Proxy | { team: string; max: null }) {
+    const k = keys(auctionId);
+    if (proxy.max === null) {
+      await this.redis.hdel(k.proxy, proxy.team);
+      return true;
+    }
+    // Only for the lot that is open now, so a late request cannot arm the next lot
+    const current = await this.redis.hget(k.live, 'playerId');
+    if (current !== playerId) return false;
+    await this.redis.hset(k.proxy, proxy.team, `${proxy.max}:${proxy.userId}`);
+    return true;
+  }
+
+  async proxies(auctionId: string): Promise<Proxy[]> {
+    const raw = await this.redis.hgetall(keys(auctionId).proxy);
+    return Object.entries(raw).map(([team, value]) => {
+      const [max, userId] = value.split(':');
+      return { team, max: Number(max), userId: userId ?? '' };
+    });
+  }
+
+  async proxyOf(auctionId: string, team: string): Promise<number | null> {
+    const value = await this.redis.hget(keys(auctionId).proxy, team);
+    return value ? Number(value.split(':')[0]) : null;
+  }
+
   async open(auctionId: string, lot: LotDetails, openMs: number): Promise<number | null> {
     const k = keys(auctionId);
     const reply = JSON.parse(
@@ -377,6 +489,8 @@ export class LiveStore {
         k.live,
         k.events,
         DEADLINES,
+        k.sealed,
+        k.proxy,
         auctionId,
         JSON.stringify(lot),
         lot.playerId,
@@ -400,6 +514,8 @@ export class LiveStore {
       k.teams,
       k.events,
       DEADLINES,
+      k.sealed,
+      k.proxy,
       auctionId,
       options.force ? 1 : 0,
       options.unsold ? 'unsold' : '',

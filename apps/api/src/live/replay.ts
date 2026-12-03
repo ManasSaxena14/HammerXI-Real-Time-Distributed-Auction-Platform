@@ -22,7 +22,14 @@ export interface ReplayResult {
 export interface ReplayState {
   seq: number;
   phase: 'idle' | 'bidding' | 'paused' | 'ended';
-  lot: { playerId: string; lot: number; price: number; leaderId: string | null } | null;
+  lot: {
+    playerId: string;
+    lot: number;
+    price: number;
+    leaderId: string | null;
+    // Sealed format: each team's latest hidden bid for this lot
+    sealed: Record<string, { amount: number; seq: number }>;
+  } | null;
   lastResult: ReplayResult | null;
   teams: Record<string, ReplayTeam>;
 }
@@ -58,6 +65,7 @@ export function applyEvent(state: ReplayState, event: ReplayEvent): ReplayState 
         lot: number(p.lot),
         price: number(p.base),
         leaderId: null,
+        sealed: {},
       };
       break;
     case 'bid':
@@ -65,6 +73,9 @@ export function applyEvent(state: ReplayState, event: ReplayEvent): ReplayState 
         next.lot.price = number(p.amount);
         next.lot.leaderId = text(p.team);
       }
+      break;
+    case 'seal':
+      if (next.lot) next.lot.sealed[text(p.team)] = { amount: number(p.amount), seq: event.seq };
       break;
     case 'pause':
       next.phase = 'paused';

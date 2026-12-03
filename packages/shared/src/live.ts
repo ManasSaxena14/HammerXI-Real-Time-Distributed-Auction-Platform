@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import type { BowlingStyle, PlayerRole, PlayerStats } from './auctions.js';
+import type { AuctionFormat, BowlingStyle, PlayerRole, PlayerStats } from './auctions.js';
 
 // A lot opens with this long on the clock; any bid leaves at least EXTEND_MS to answer it
 export const liveTiming = { openMs: 15_000, extendMs: 10_000 } as const;
@@ -27,6 +27,8 @@ export interface LiveLot {
   // Server clock, in milliseconds; null while paused
   deadline: number | null;
   remainingMs: number | null;
+  // Sealed format: how many teams have a bid in; the amounts stay hidden until the hammer
+  sealedCount?: number;
 }
 
 export interface LiveTeam {
@@ -56,6 +58,7 @@ export interface LiveSnapshot {
   teams: Record<string, LiveTeam>;
   lastResult: LiveResult | null;
   remainingLots: number;
+  format: AuctionFormat;
   // True after the room was rebuilt from the event log; the auctioneer confirms before play resumes
   recovered: boolean;
 }
@@ -63,6 +66,7 @@ export interface LiveSnapshot {
 export const liveEventTypes = [
   'open',
   'bid',
+  'seal',
   'sold',
   'unsold',
   'pause',
@@ -108,6 +112,7 @@ export const bidRejections = [
   'overseas_full',
   'not_allowed',
   'rate_limited',
+  'below_base',
 ] as const;
 export type BidRejection = (typeof bidRejections)[number];
 
@@ -122,10 +127,29 @@ export const bidRejectionMessages: Record<BidRejection, string> = {
   overseas_full: 'This squad has its maximum overseas players',
   not_allowed: 'You cannot bid for that team',
   rate_limited: 'Slow down a little',
+  below_base: 'A sealed bid must be at least the base price',
 };
 
 export type BidAck =
-  { ok: true; seq: number; price: number } | { ok: false; code: BidRejection; message: string };
+  | { ok: true; seq: number; price: number; sealed?: boolean }
+  | { ok: false; code: BidRejection; message: string };
+
+// Sealed format: told to the room when a team puts in or revises a bid, without the amount
+export interface LiveSealEvent {
+  seq: number;
+  playerId: string;
+  count: number;
+}
+
+// Auto-bid: the server bids for a team, one step at a time, up to a ceiling the team sets for the
+// current lot. Only the team itself ever sees its ceiling.
+export const autoBidRequestSchema = z.object({
+  auctionId: z.uuid(),
+  franchiseId: z.uuid(),
+  max: z.number().int().positive().nullable(),
+});
+
+export type AutoBidAck = { ok: true; max: number | null } | { ok: false; message: string };
 
 export const bidRequestSchema = z.object({
   auctionId: z.uuid(),
@@ -143,4 +167,6 @@ export interface JoinAck {
   canRun?: boolean;
   // Teams this person may bid for: their own, or every team for those running the room
   biddableTeamIds?: string[];
+  // Auto-bid ceilings this person's teams have on the open lot
+  autoBids?: Record<string, number>;
 }

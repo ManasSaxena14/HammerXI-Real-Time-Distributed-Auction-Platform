@@ -55,6 +55,7 @@ const rulesOf = (row: AuctionRow): AuctionRules => ({
   overseasMax: row.overseasMax,
   homeCountry: row.homeCountry,
   increments: row.increments,
+  format: row.format,
 });
 
 const rulesColumns = (rules: AuctionRules) => ({
@@ -64,6 +65,7 @@ const rulesColumns = (rules: AuctionRules) => ({
   overseasMax: rules.overseasMax,
   homeCountry: rules.homeCountry,
   increments: rules.increments,
+  format: rules.format ?? 'open',
 });
 
 // Keyset cursor over the lot number: stable while players are added, unlike OFFSET

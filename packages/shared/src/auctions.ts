@@ -7,6 +7,12 @@ export const CRORE = 10_000_000;
 export const auctionStatuses = ['draft', 'ready', 'live', 'paused', 'completed'] as const;
 export type AuctionStatus = (typeof auctionStatuses)[number];
 
+// Open: teams raise the price in turn and the clock extends after each bid. Sealed: each team
+// submits one hidden bid, which it may revise until the clock runs out; the highest wins at its
+// own price, and the earlier of two equal bids.
+export const auctionFormats = ['open', 'sealed'] as const;
+export type AuctionFormat = (typeof auctionFormats)[number];
+
 export const bowlingStyles = ['pace', 'spin'] as const;
 export type BowlingStyle = (typeof bowlingStyles)[number];
 
@@ -91,6 +97,7 @@ export const auctionRulesSchema = z
     overseasMax: z.number().int().min(0, 'Cannot be negative').max(40, 'At most 40'),
     homeCountry: z.string().trim().min(2).max(56),
     increments: z.array(incrementBandSchema).min(1, 'Add at least one band').max(8),
+    format: z.enum(auctionFormats).default('open'),
   })
   .superRefine((rules, ctx) => {
     if (rules.squadMax < rules.squadMin) {
@@ -136,6 +143,7 @@ export const defaultAuctionRules: AuctionRules = {
     { upTo: 5 * CRORE, step: 20 * LAKH },
     { upTo: null, step: 25 * LAKH },
   ],
+  format: 'open',
 };
 
 // The smallest valid bid after `current`
@@ -354,3 +362,52 @@ export function formatRupees(amount: number): string {
 }
 
 const trim = (value: number) => Number(value.toFixed(2)).toString();
+
+// The outcome of an auction, for the organiser's dashboard and the exported reports
+export interface ReportPlayer {
+  id: string;
+  lot: number;
+  name: string;
+  role: PlayerRole;
+  country: string;
+  overseas: boolean;
+  basePrice: number;
+  price: number | null;
+  rating: number | null;
+  imageUrl: string | null;
+}
+
+export interface ReportTeam {
+  id: string;
+  name: string;
+  code: string;
+  primaryColor: string;
+  secondaryColor: string;
+  logoUrl: string | null;
+  spent: number;
+  purseRemaining: number;
+  overseas: number;
+  byRole: Record<PlayerRole, number>;
+  squad: ReportPlayer[];
+}
+
+export interface AuctionReport {
+  auction: {
+    id: string;
+    name: string;
+    status: AuctionStatus;
+    purse: number;
+    format: AuctionFormat;
+  };
+  totals: {
+    players: number;
+    sold: number;
+    unsold: number;
+    available: number;
+    spent: number;
+    bids: number;
+  };
+  teams: ReportTeam[];
+  topBuys: (ReportPlayer & { franchiseId: string })[];
+  unsold: ReportPlayer[];
+}

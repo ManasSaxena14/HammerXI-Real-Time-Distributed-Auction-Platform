@@ -118,6 +118,9 @@ export const auctions = pgTable('auctions', {
   overseasMax: integer('overseas_max').notNull(),
   homeCountry: text('home_country').notNull(),
   increments: jsonb('increments').$type<IncrementBandRow[]>().notNull(),
+  format: text('format', { enum: ['open', 'sealed'] })
+    .notNull()
+    .default('open'),
   presetId: text('preset_id'),
   version: integer('version').notNull().default(1),
   createdBy: uuid('created_by').references(() => users.id, { onDelete: 'set null' }),
@@ -196,7 +199,7 @@ export const auctionEvents = pgTable('auction_events', {
   auctionId: uuid('auction_id').notNull(),
   seq: integer('seq').notNull(),
   type: text('type', {
-    enum: ['open', 'bid', 'sold', 'unsold', 'pause', 'resume', 'end', 'undo'],
+    enum: ['open', 'bid', 'seal', 'sold', 'unsold', 'pause', 'resume', 'end', 'undo'],
   }).notNull(),
   payload: jsonb('payload').$type<Record<string, unknown>>().notNull().default({}),
   occurredAt: timestamptz('occurred_at').notNull(),

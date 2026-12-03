@@ -5,10 +5,11 @@ import { AuctionsController } from './auctions.controller.js';
 import { PresetsController } from './presets.controller.js';
 import { AuctionsService } from './auctions.service.js';
 import { PresetsService } from './presets.service.js';
+import { ReportsService } from './reports.service.js';
 
 @Module({
   controllers: [AuctionsController, PresetsController],
-  providers: [AuctionsService, AuctionCache, PresetsService, OrganizationGuard],
+  providers: [AuctionsService, AuctionCache, PresetsService, ReportsService, OrganizationGuard],
   exports: [AuctionCache],
 })
 export class AuctionsModule {}

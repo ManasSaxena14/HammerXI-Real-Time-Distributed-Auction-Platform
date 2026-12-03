@@ -7,6 +7,8 @@
 //   live:{a}:teams    hash  p:<team> purse, s:<team> squad size, o:<team> overseas count
 //   live:{a}:events   stream of everything that happened, for replay
 //   live:{a}:req:<id> cached reply to a bid request, so a retried request is answered, not reapplied
+//   live:{a}:sealed   hash  team -> "amount:seq", the sealed bids for the open lot
+//   live:{a}:proxy    hash  team -> "ceiling:userId", auto-bid ceilings for the open lot
 //   live:deadlines    sorted set of auctions by when their open lot closes
 
 const clock = `
@@ -21,7 +23,7 @@ local cached = redis.call('GET', KEYS[3])
 if cached then return cached end
 
 local s = redis.call('HMGET', KEYS[1], 'phase', 'playerId', 'price', 'leader', 'deadline', 'seq',
-  'overseas', 'squadMax', 'overseasMax', 'increments')
+  'overseas', 'squadMax', 'overseasMax', 'increments', 'format')
 local function reply(body)
   local encoded = cjson.encode(body)
   redis.call('SET', KEYS[3], encoded, 'EX', 120)
@@ -31,7 +33,7 @@ local function reject(code)
   return reply({ ok = false, code = code, price = tonumber(s[3]), seq = tonumber(s[6]) })
 end
 
-if s[1] ~= 'bidding' then return reject('not_open') end
+if s[1] ~= 'bidding' or s[11] == 'sealed' then return reject('not_open') end
 if now >= tonumber(s[5]) then return reject('closed') end
 local team = ARGV[1]
 local amount = tonumber(ARGV[2])
@@ -69,16 +71,60 @@ return reply({ ok = true, seq = seq, price = amount, leader = team, deadline = d
   now = now, playerId = s[2] })
 `;
 
-// KEYS: live, events, deadlines
+// One hidden bid per team, which it may replace until the clock runs out. The clock does not
+// extend; the amount must be at least the base price and within the team's purse and limits.
+// KEYS: live, teams, request, events, sealed
+// ARGV: franchiseId, amount, placedBy
+export const SEAL = `${clock}
+local cached = redis.call('GET', KEYS[3])
+if cached then return cached end
+
+local s = redis.call('HMGET', KEYS[1], 'phase', 'playerId', 'base', 'deadline', 'seq', 'overseas',
+  'squadMax', 'overseasMax')
+local function reply(body)
+  local encoded = cjson.encode(body)
+  redis.call('SET', KEYS[3], encoded, 'EX', 120)
+  return encoded
+end
+local function reject(code)
+  return reply({ ok = false, code = code, price = tonumber(s[3]), seq = tonumber(s[5]) })
+end
+
+if s[1] ~= 'bidding' then return reject('not_open') end
+if now >= tonumber(s[4]) then return reject('closed') end
+local team = ARGV[1]
+local amount = tonumber(ARGV[2])
+if amount < tonumber(s[3]) then return reject('below_base') end
+local purse = redis.call('HGET', KEYS[2], 'p:' .. team)
+if not purse then return reject('no_team') end
+if tonumber(redis.call('HGET', KEYS[2], 's:' .. team) or '0') >= tonumber(s[7]) then
+  return reject('squad_full')
+end
+if s[6] == '1' and tonumber(redis.call('HGET', KEYS[2], 'o:' .. team) or '0') >= tonumber(s[8]) then
+  return reject('overseas_full')
+end
+if amount > tonumber(purse) then return reject('insufficient_purse') end
+
+local seq = tonumber(s[5]) + 1
+redis.call('HSET', KEYS[5], team, amount .. ':' .. seq)
+local count = redis.call('HLEN', KEYS[5])
+redis.call('HSET', KEYS[1], 'seq', seq, 'sealedCount', count)
+redis.call('XADD', KEYS[4], '*', 'type', 'seal', 'seq', seq, 'player', s[2], 'team', team,
+  'amount', amount, 'by', ARGV[3], 'at', now)
+return reply({ ok = true, seq = seq, price = amount, count = count, playerId = s[2], now = now })
+`;
+
+// KEYS: live, events, deadlines, sealed, proxy
 // ARGV: auctionId, lotJson, playerId, basePrice, overseas (1/0), openMs
 export const OPEN = `${clock}
 local s = redis.call('HMGET', KEYS[1], 'phase', 'seq')
 if s[1] ~= 'idle' then return cjson.encode({ ok = false, phase = s[1] }) end
+redis.call('DEL', KEYS[4], KEYS[5])
 local seq = tonumber(s[2]) + 1
 local deadline = now + tonumber(ARGV[6])
 redis.call('HSET', KEYS[1], 'phase', 'bidding', 'seq', seq, 'lot', ARGV[2], 'playerId', ARGV[3],
   'base', ARGV[4], 'price', ARGV[4], 'leader', '', 'overseas', ARGV[5], 'deadline', deadline,
-  'remaining', '', 'recovered', '')
+  'remaining', '', 'recovered', '', 'sealedCount', 0)
 redis.call('ZADD', KEYS[3], deadline, ARGV[1])
 redis.call('XADD', KEYS[2], '*', 'type', 'open', 'seq', seq, 'player', ARGV[3],
   'lot', cjson.decode(ARGV[2]).lot, 'base', ARGV[4], 'overseas', ARGV[5], 'at', now)
@@ -87,14 +133,34 @@ return cjson.encode({ ok = true, seq = seq })
 
 // Closes the open lot once its deadline has passed, or at once when forced by the auctioneer.
 // Only one caller can win: the lot is gone for everyone after the first close.
-// KEYS: live, teams, events, deadlines
+// In the sealed format the winner is decided here: the highest sealed bid, and of two equal bids
+// the one placed first. A team whose squad filled up meanwhile cannot win.
+// KEYS: live, teams, events, deadlines, sealed, proxy
 // ARGV: auctionId, force (1/0), outcome ('' | 'unsold')
 export const CLOSE = `${clock}
 local s = redis.call('HMGET', KEYS[1], 'phase', 'playerId', 'price', 'leader', 'deadline', 'seq',
-  'overseas', 'lot')
+  'overseas', 'lot', 'format')
 local open = s[1] == 'bidding' or (s[1] == 'paused' and ARGV[2] == '1')
 if not open then return false end
 if ARGV[2] ~= '1' and now < tonumber(s[5]) then return false end
+
+if s[9] == 'sealed' then
+  local best, bestAmount, bestSeq = '', -1, math.huge
+  local sealed = redis.call('HGETALL', KEYS[5])
+  for i = 1, #sealed, 2 do
+    local amount, at = string.match(sealed[i + 1], '^(%d+):(%d+)$')
+    amount, at = tonumber(amount), tonumber(at)
+    local purse = tonumber(redis.call('HGET', KEYS[2], 'p:' .. sealed[i]) or '0')
+    if amount <= purse and (amount > bestAmount or (amount == bestAmount and at < bestSeq)) then
+      best, bestAmount, bestSeq = sealed[i], amount, at
+    end
+  end
+  if best ~= '' then
+    s[4] = best
+    s[3] = tostring(bestAmount)
+  end
+end
+redis.call('DEL', KEYS[5], KEYS[6])
 
 local seq = tonumber(s[6]) + 1
 local lot = cjson.decode(s[8])
@@ -115,7 +181,7 @@ end
 
 local encoded = cjson.encode(result)
 redis.call('HSET', KEYS[1], 'phase', 'idle', 'seq', seq, 'lot', '', 'playerId', '', 'leader', '',
-  'deadline', '', 'remaining', '', 'recovered', '', 'lastResult', encoded)
+  'deadline', '', 'remaining', '', 'recovered', '', 'lastResult', encoded, 'sealedCount', 0)
 redis.call('ZREM', KEYS[4], ARGV[1])
 redis.call('XADD', KEYS[3], '*', 'type', result.type, 'seq', seq, 'player', s[2], 'team', s[4],
   'amount', s[3], 'overseas', s[7], 'at', now)

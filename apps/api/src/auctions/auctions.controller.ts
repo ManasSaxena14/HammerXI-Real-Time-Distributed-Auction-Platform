@@ -8,6 +8,7 @@ import {
   Patch,
   Post,
   Query,
+  Res,
   UseGuards,
 } from '@nestjs/common';
 import {
@@ -25,7 +26,9 @@ import { Auth, Client, type ClientInfo, Membership } from '../common/decorators.
 import { parseId, parseInput } from '../common/parse.js';
 import type { AuthContext, MembershipContext } from '../common/request-context.js';
 import { OrganizationGuard, RequirePermission } from '../organizations/organization.guard.js';
+import type { FastifyReply } from 'fastify';
 import { type Actor, AuctionsService } from './auctions.service.js';
+import { ReportsService } from './reports.service.js';
 
 const actorOf = (auth: AuthContext, membership: MembershipContext): Actor => ({
   userId: auth.userId,
@@ -35,7 +38,10 @@ const actorOf = (auth: AuthContext, membership: MembershipContext): Actor => ({
 @Controller('orgs/:orgId')
 @UseGuards(OrganizationGuard)
 export class AuctionsController {
-  constructor(private readonly auctions: AuctionsService) {}
+  constructor(
+    private readonly auctions: AuctionsService,
+    private readonly reports: ReportsService,
+  ) {}
 
   @Get('auction-presets')
   @RequirePermission('auctions:manage')
@@ -71,6 +77,34 @@ export class AuctionsController {
     return {
       auction: await this.auctions.get(actorOf(auth, membership), parseId(auctionId, 'Auction')),
     };
+  }
+
+  @Get('auctions/:auctionId/report')
+  @RequirePermission('auctions:read')
+  async report(
+    @Auth() auth: AuthContext,
+    @Membership() membership: MembershipContext,
+    @Param('auctionId') auctionId: string,
+  ) {
+    return {
+      report: await this.reports.report(actorOf(auth, membership), parseId(auctionId, 'Auction')),
+    };
+  }
+
+  @Get('auctions/:auctionId/report.csv')
+  @RequirePermission('auctions:read')
+  async reportCsv(
+    @Auth() auth: AuthContext,
+    @Membership() membership: MembershipContext,
+    @Param('auctionId') auctionId: string,
+    @Res({ passthrough: true }) reply: FastifyReply,
+  ): Promise<string> {
+    const file = await this.reports.csv(actorOf(auth, membership), parseId(auctionId, 'Auction'));
+    void reply
+      .header('content-type', 'text/csv; charset=utf-8')
+      .header('content-disposition', `attachment; filename="${file.name}"`)
+      .header('cache-control', 'no-store');
+    return file.body;
   }
 
   @Patch('auctions/:auctionId')

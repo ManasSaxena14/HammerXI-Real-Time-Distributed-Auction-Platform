@@ -25,6 +25,22 @@ const sold = (
 });
 
 describe('replay', () => {
+  it("keeps each team's latest sealed bid for the open lot", () => {
+    const seal = (seq: number, team: string, amount: number): ReplayEvent => ({
+      seq,
+      type: 'seal',
+      payload: { team, amount },
+    });
+    const state = replay(initialState(teams, 1000), [
+      open(1, 'p1'),
+      seal(2, 'a', 300),
+      seal(3, 'b', 250),
+      seal(4, 'a', 200),
+    ]);
+    expect(state.lot?.sealed).toEqual({ a: { amount: 200, seq: 4 }, b: { amount: 250, seq: 3 } });
+    expect(state.lot?.price).toBe(100);
+  });
+
   it('follows a lot from opening to sale', () => {
     const state = replay(initialState(teams, 1000), [
       open(1, 'p1'),
@@ -43,7 +59,7 @@ describe('replay', () => {
   it('keeps an open lot open, with its price and leader, until it is closed', () => {
     const state = replay(initialState(teams, 1000), [open(1, 'p1'), bid(2, 'a', 100)]);
     expect(state.phase).toBe('bidding');
-    expect(state.lot).toEqual({ playerId: 'p1', lot: 1, price: 100, leaderId: 'a' });
+    expect(state.lot).toEqual({ playerId: 'p1', lot: 1, price: 100, leaderId: 'a', sealed: {} });
   });
 
   it('pauses, resumes and ends', () => {
