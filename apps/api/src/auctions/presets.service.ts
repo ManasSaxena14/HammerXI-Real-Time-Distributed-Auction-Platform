@@ -42,6 +42,16 @@ const presetFileSchema = z.object({
       order: z.number().int().min(0).max(1000).optional(),
     })
     .optional(),
+  // The competition's emblem: a file in the web app's public/presets/<id>/ folder, or a link
+  logo: z
+    .string()
+    .regex(/^[A-Za-z0-9._-]+$/)
+    .optional(),
+  logoUrl: z
+    .string()
+    .regex(/^https:\/\/\S+$/)
+    .max(300)
+    .optional(),
   // A stand-in for a fresh clone: listed only while no other preset is installed
   fallback: z.boolean().optional(),
   sport: z.enum(sports).default('cricket'),
@@ -113,9 +123,21 @@ export class PresetsService {
       ? all.filter((preset) => !preset.fallback)
       : all;
     return shown.map(
-      ({ id, name, sport, rules, description, franchiseCount, playerCount, featured, crests }) => ({
+      ({
         id,
         name,
+        sport,
+        rules,
+        description,
+        franchiseCount,
+        playerCount,
+        featured,
+        crests,
+        logoUrl,
+      }) => ({
+        id,
+        name,
+        logoUrl,
         sport,
         currency: rules.currency,
         description,
@@ -227,14 +249,15 @@ export class PresetsService {
       const found = photos.get(row.ref) ?? photos.get(nameSlug(row.input.name));
       if (found) row.input.imageUrl = `/presets/${id}/players/${found}`;
     }
+    // A file in the web app's folder wins; otherwise the linked one; otherwise none, and a team
+    // shows its colours and code
+    const imageOf = (logo?: string, logoUrl?: string) =>
+      logo && existsSync(`${PHOTO_ROOT}${id}/${logo}`)
+        ? `/presets/${id}/${logo}`
+        : (logoUrl ?? null);
     const franchises = file.franchises.map(({ logo, logoUrl, ...franchise }) => ({
       ...franchise,
-      // A crest file in the web app's folder wins; otherwise the linked one; otherwise none,
-      // and the team shows its colours and code
-      logoUrl:
-        logo && existsSync(`${PHOTO_ROOT}${id}/${logo}`)
-          ? `/presets/${id}/${logo}`
-          : (logoUrl ?? null),
+      logoUrl: imageOf(logo, logoUrl),
     }));
     return {
       id,
@@ -242,6 +265,7 @@ export class PresetsService {
       description: file.description,
       sport: file.sport,
       currency: file.rules.currency,
+      logoUrl: imageOf(file.logo, file.logoUrl),
       fallback: file.fallback ?? false,
       rules: file.rules,
       franchiseCount: file.franchises.length,
