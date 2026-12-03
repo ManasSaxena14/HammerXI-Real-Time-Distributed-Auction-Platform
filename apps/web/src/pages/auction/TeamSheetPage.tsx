@@ -11,7 +11,7 @@ import {
 } from '@hammerxi/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowDown, ArrowLeft, ArrowUp, GripVertical, Sparkles } from 'lucide-react';
-import { type DragEvent, useMemo, useState } from 'react';
+import { createContext, type DragEvent, use, useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router';
 import { Button } from '../../components/ui/Button';
 import { Crest } from '../../components/ui/Crest';
@@ -81,6 +81,8 @@ export function TeamSheetPage() {
         formation: sheet.formation,
         slots: sheet.slots,
         headCoachId: sheet.headCoachId,
+        captainId: sheet.captainId,
+        viceCaptainId: sheet.viceCaptainId,
       }),
     onSuccess: (fresh) => {
       queryClient.setQueryData(['sheet', orgId, auction.id, franchiseId], fresh);
@@ -108,62 +110,170 @@ export function TeamSheetPage() {
   const update = (patch: Partial<TeamSheet>) => setDraft({ ...sheet, ...patch });
 
   return (
-    <div className="flex flex-col gap-8">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div className="flex min-w-0 items-center gap-4">
-          <Link
-            to={`/orgs/${orgId}/auctions/${auction.id}`}
-            aria-label="Back to teams"
-            className="rounded-full p-2 text-haze transition-colors hover:bg-stand hover:text-chalk focus-visible:outline-2 focus-visible:outline-lime"
-          >
-            <ArrowLeft className="size-5" aria-hidden />
-          </Link>
-          <Crest franchise={team} className="size-14" />
-          <div className="min-w-0">
-            <h2 className="shout truncate text-h2">{team.name}</h2>
-            <p className="text-small text-haze tabular">
-              {squad.length} players, {money(team.purseRemaining)} left
-            </p>
+    <Leaders value={{ captainId: sheet.captainId, viceCaptainId: sheet.viceCaptainId }}>
+      <div className="flex flex-col gap-8">
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div className="flex min-w-0 items-center gap-4">
+            <Link
+              to={`/orgs/${orgId}/auctions/${auction.id}`}
+              aria-label="Back to teams"
+              className="rounded-full p-2 text-haze transition-colors hover:bg-stand hover:text-chalk focus-visible:outline-2 focus-visible:outline-lime"
+            >
+              <ArrowLeft className="size-5" aria-hidden />
+            </Link>
+            <Crest franchise={team} className="size-14" />
+            <div className="min-w-0">
+              <h2 className="shout truncate text-h2">{team.name}</h2>
+              <p className="text-small text-haze tabular">
+                {squad.length} players, {money(team.purseRemaining)} left
+              </p>
+            </div>
           </div>
-        </div>
-        {canEdit && (
-          <div className="flex gap-2">
-            {dirty && (
-              <Button variant="secondary" onClick={() => setDraft(null)}>
-                Discard
+          {canEdit && (
+            <div className="flex gap-2">
+              {dirty && (
+                <Button variant="secondary" onClick={() => setDraft(null)}>
+                  Discard
+                </Button>
+              )}
+              <Button disabled={!dirty} loading={save.isPending} onClick={() => save.mutate(sheet)}>
+                {dirty ? 'Save team sheet' : 'Saved'}
               </Button>
-            )}
-            <Button disabled={!dirty} loading={save.isPending} onClick={() => save.mutate(sheet)}>
-              {dirty ? 'Save team sheet' : 'Saved'}
-            </Button>
-          </div>
+            </div>
+          )}
+        </div>
+        {!canEdit && (
+          <Notice>Only this team&apos;s owner and the organisers can change its team sheet.</Notice>
+        )}
+        {error && <Notice tone="danger">{error}</Notice>}
+        {squad.length > 0 && (
+          <CaptainPicker
+            squad={squad}
+            captainId={sheet.captainId}
+            viceCaptainId={sheet.viceCaptainId}
+            editable={canEdit}
+            onChange={update}
+          />
+        )}
+        {squad.length === 0 ? (
+          <Notice>
+            This team has not bought anyone yet. The team sheet fills in as players are sold.
+          </Notice>
+        ) : auction.sport === 'cricket' ? (
+          <BattingOrder
+            squad={squad}
+            order={sheet.battingOrder}
+            editable={canEdit}
+            onChange={(battingOrder) => update({ battingOrder })}
+          />
+        ) : (
+          <FootballSheet
+            sport={auction.sport === 'kabaddi' ? 'kabaddi' : 'football'}
+            sheet={sheet}
+            squad={squad}
+            editable={canEdit}
+            onChange={update}
+          />
         )}
       </div>
-      {!canEdit && (
-        <Notice>Only this team&apos;s owner and the organisers can change its team sheet.</Notice>
-      )}
-      {error && <Notice tone="danger">{error}</Notice>}
-      {squad.length === 0 ? (
-        <Notice>
-          This team has not bought anyone yet. The team sheet fills in as players are sold.
-        </Notice>
-      ) : auction.sport === 'cricket' ? (
-        <BattingOrder
-          squad={squad}
-          order={sheet.battingOrder}
-          editable={canEdit}
-          onChange={(battingOrder) => update({ battingOrder })}
-        />
-      ) : (
-        <FootballSheet
-          sport={auction.sport === 'kabaddi' ? 'kabaddi' : 'football'}
-          sheet={sheet}
-          squad={squad}
-          editable={canEdit}
-          onChange={update}
-        />
-      )}
+    </Leaders>
+  );
+}
+
+// Who leads the side, shown beside their name wherever they appear on the sheet
+const Leaders = createContext<{ captainId: string | null; viceCaptainId: string | null }>({
+  captainId: null,
+  viceCaptainId: null,
+});
+
+function CaptainPicker({
+  squad,
+  captainId,
+  viceCaptainId,
+  editable,
+  onChange,
+}: {
+  squad: PlayerSummary[];
+  captainId: string | null;
+  viceCaptainId: string | null;
+  editable: boolean;
+  onChange: (patch: Partial<TeamSheet>) => void;
+}) {
+  // Head coaches run the side from the bench, so they cannot captain it
+  const eligible = squad.filter((p) => p.role !== 'coach').sort(byRating);
+  const pick = (
+    label: string,
+    id: string,
+    value: string | null,
+    other: string | null,
+    key: 'captainId' | 'viceCaptainId',
+  ) => (
+    <div className="flex min-w-0 flex-1 flex-col gap-2">
+      <label htmlFor={id} className="tag text-mist">
+        {label}
+      </label>
+      <select
+        id={id}
+        value={value ?? ''}
+        disabled={!editable}
+        onChange={(event) => {
+          const next = event.target.value || null;
+          // Choosing the vice-captain as captain swaps the two rather than refusing
+          onChange(
+            next && next === other
+              ? { [key]: next, [key === 'captainId' ? 'viceCaptainId' : 'captainId']: value }
+              : { [key]: next },
+          );
+        }}
+        className="h-11 min-w-0 rounded-control bg-pit px-3 text-body text-chalk shadow-[inset_0_0_0_1px_var(--color-rail-strong)] focus-visible:outline-2 focus-visible:outline-lime disabled:text-mist"
+      >
+        <option value="">Not chosen</option>
+        {eligible.map((p) => (
+          <option key={p.id} value={p.id}>
+            {p.name}
+          </option>
+        ))}
+      </select>
     </div>
+  );
+  const captain = squad.find((p) => p.id === captainId);
+  return (
+    <section
+      aria-labelledby="leaders-heading"
+      className="glass flex flex-col gap-4 rounded-card p-5 sm:p-6"
+    >
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <h3 id="leaders-heading" className="shout text-h3">
+          Captain
+        </h3>
+        <p className="text-small text-haze">
+          {captain ? `${captain.name} leads the side` : 'Appoint who leads the side on the field'}
+        </p>
+      </div>
+      <div className="flex flex-col gap-4 sm:flex-row">
+        {pick('Captain', 'captain', captainId, viceCaptainId, 'captainId')}
+        {pick('Vice-captain', 'vice-captain', viceCaptainId, captainId, 'viceCaptainId')}
+      </div>
+    </section>
+  );
+}
+
+function LeaderMark({ playerId }: { playerId: string }) {
+  const { captainId, viceCaptainId } = use(Leaders);
+  const mark = playerId === captainId ? 'C' : playerId === viceCaptainId ? 'VC' : null;
+  if (!mark) return null;
+  return (
+    <span
+      title={mark === 'C' ? 'Captain' : 'Vice-captain'}
+      className={cn(
+        'inline-flex h-5 shrink-0 items-center rounded-full px-1.5 font-mono text-caption font-semibold',
+        'motion-safe:animate-[pop_var(--duration-state)_var(--ease-spring)]',
+        mark === 'C' ? 'bg-lime text-lime-ink' : 'bg-pink/20 text-pink',
+      )}
+    >
+      <span aria-hidden>{mark}</span>
+      <span className="sr-only">{mark === 'C' ? 'Captain' : 'Vice-captain'}</span>
+    </span>
   );
 }
 
@@ -179,7 +289,10 @@ function PlayerLine({ player, index }: { player: PlayerSummary; index?: number }
         className="size-11 shrink-0 rounded-control"
       />
       <div className="min-w-0 flex-1">
-        <p className="truncate font-semibold text-chalk">{player.name}</p>
+        <p className="flex min-w-0 items-center gap-2 font-semibold text-chalk">
+          <span className="truncate">{player.name}</span>
+          <LeaderMark playerId={player.id} />
+        </p>
         <p className="truncate text-small text-haze">
           {playerRoleLabels[player.role]}, {player.country}
         </p>
