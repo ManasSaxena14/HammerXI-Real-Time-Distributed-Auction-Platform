@@ -19,10 +19,12 @@ import {
   type PlayerStatus,
   playerStatuses,
   type PlayerSummary,
+  type PresetMode,
 } from '@hammerxi/shared';
-import { and, asc, count, eq, gt, ilike, inArray, sql, type SQL } from 'drizzle-orm';
+import { and, asc, count, eq, gt, ilike, inArray, ne, sql, type SQL } from 'drizzle-orm';
 import type { z } from 'zod';
 import type {
+  createAuctionRequestSchema,
   franchiseInputSchema,
   playerInputSchema,
   playerListQuerySchema,
@@ -98,6 +100,75 @@ function decodeCursor(cursor: string | undefined): number {
   return Number(match[1]);
 }
 
+// The rules a new room starts with: the league's own, then its chosen mode, then the choices
+// made in the control room
+export function roomRules(
+  base: AuctionRules,
+  mode: PresetMode | undefined,
+  settings: z.output<typeof createAuctionRequestSchema>['settings'],
+): AuctionRules {
+  const rules: AuctionRules = mode
+    ? {
+        ...base,
+        purse: mode.purse,
+        squadMin: mode.squadMin,
+        squadMax: mode.squadMax,
+        overseasMax: Math.min(mode.overseasMax, mode.squadMax),
+      }
+    : { ...base };
+  if (!settings) return rules;
+  return {
+    ...rules,
+    bidSeconds: settings.bidSeconds ?? rules.bidSeconds,
+    unsoldReturn: settings.unsoldReturn ?? rules.unsoldReturn,
+    hideUpcoming: settings.hideUpcoming ?? rules.hideUpcoming,
+    overseasMax:
+      settings.overseasMax === undefined
+        ? rules.overseasMax
+        : settings.overseasMax === null
+          ? rules.squadMax
+          : Math.min(settings.overseasMax, rules.squadMax),
+  };
+}
+
+// A random pool that keeps the league's mix of roles, so every team can still build a whole side.
+// Each role gets its share of the places; the chosen players keep their order from the list.
+export function samplePool<T extends { input: { role: string } }>(
+  rows: readonly T[],
+  size: number | null,
+  random: () => number = Math.random,
+): T[] {
+  if (size === null || size >= rows.length) return [...rows];
+  const byRole = new Map<string, number[]>();
+  rows.forEach((row, index) => {
+    const list = byRole.get(row.input.role) ?? [];
+    list.push(index);
+    byRole.set(row.input.role, list);
+  });
+  const shares = [...byRole.entries()].map(([role, list]) => {
+    const exact = (list.length / rows.length) * size;
+    return { role, list, take: Math.floor(exact), rest: exact - Math.floor(exact) };
+  });
+  let left = size - shares.reduce((sum, share) => sum + share.take, 0);
+  for (const share of [...shares].sort((a, b) => b.rest - a.rest)) {
+    if (left === 0) break;
+    if (share.take < share.list.length) {
+      share.take += 1;
+      left -= 1;
+    }
+  }
+  const chosen: number[] = [];
+  for (const share of shares) {
+    const list = [...share.list];
+    for (let i = list.length - 1; i > 0; i -= 1) {
+      const j = Math.floor(random() * (i + 1));
+      [list[i], list[j]] = [list[j] as number, list[i] as number];
+    }
+    chosen.push(...list.slice(0, share.take));
+  }
+  return chosen.sort((a, b) => a - b).map((index) => rows[index] as T);
+}
+
 @Injectable()
 export class AuctionsService {
   constructor(
@@ -130,13 +201,22 @@ export class AuctionsService {
 
   async create(
     actor: Actor,
-    input: { name: string; presetId?: string | undefined; sport?: Sport | undefined },
+    input: z.output<typeof createAuctionRequestSchema>,
     client: ClientInfo,
   ): Promise<AuctionDetail> {
     const preset = input.presetId ? this.presets.get(input.presetId) : undefined;
     const sport = preset?.sport ?? input.sport ?? 'cricket';
     if (input.presetId && !preset) throw notFound('Preset');
-    const rules = preset?.rules ?? defaultAuctionRules;
+    const mode = preset && input.mode ? this.presets.mode(preset.id, input.mode) : undefined;
+    if (preset && input.franchiseCode) {
+      if (!preset.franchises.some((team) => team.code === input.franchiseCode)) {
+        throw new AppError('validation_failed', 'Check the highlighted fields', {
+          franchiseCode: 'This league has no such team',
+        });
+      }
+    }
+    const rules = roomRules(preset?.rules ?? defaultAuctionRules, mode, input.settings);
+    const pool = preset ? samplePool(preset.players, mode?.poolSize ?? null) : [];
 
     const auctionId = await this.tenant(actor, async (tx) => {
       const [auction] = await tx
@@ -147,6 +227,7 @@ export class AuctionsService {
           presetId: preset?.id ?? null,
           createdBy: actor.userId,
           sport,
+          mode: mode?.mode ?? null,
           ...rulesColumns(rules),
         })
         .returning()
@@ -162,9 +243,16 @@ export class AuctionsService {
 
       if (preset) {
         for (const franchise of preset.franchises) {
-          await this.insertFranchise(tx, auction, franchise);
+          const id = await this.insertFranchise(tx, auction, franchise);
+          // The creator picked this team in the control room, so they run it whatever their role
+          if (franchise.code === input.franchiseCode) {
+            await tx
+              .update(franchises)
+              .set({ ownerUserId: actor.userId })
+              .where(eq(franchises.id, id));
+          }
         }
-        await this.insertPlayers(tx, auction, preset.players, 1);
+        await this.insertPlayers(tx, auction, pool, 1);
       }
       await this.audit.record(tx, {
         action: 'auction.created',
@@ -172,7 +260,7 @@ export class AuctionsService {
         organizationId: actor.orgId,
         targetType: 'auction',
         targetId: auction.id,
-        metadata: { name: input.name, preset: preset?.id ?? null },
+        metadata: { name: input.name, preset: preset?.id ?? null, mode: mode?.mode ?? null },
         ip: client.ip,
       });
       return auction.id;
