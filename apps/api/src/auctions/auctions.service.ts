@@ -132,9 +132,14 @@ export function roomRules(
   };
 }
 
+// The share of a random pool kept for stars: in a pool of 135, about 54 of the best players
+const STAR_SHARE = 0.4;
+
 // A random pool that keeps the league's mix of roles, so every team can still build a whole side.
-// Each role gets its share of the places; the chosen players keep their order from the list.
-export function samplePool<T extends { input: { role: string } }>(
+// Each role gets its share of the places. Two fifths of each share are drawn from the best-rated
+// in that role, twice as many candidates as places so the stars differ from room to room, and the
+// rest are drawn from everyone else. The chosen players keep their order from the list.
+export function samplePool<T extends { input: { role: string; rating?: number | null } }>(
   rows: readonly T[],
   size: number | null,
   random: () => number = Math.random,
@@ -158,14 +163,23 @@ export function samplePool<T extends { input: { role: string } }>(
       left -= 1;
     }
   }
-  const chosen: number[] = [];
-  for (const share of shares) {
-    const list = [...share.list];
+  const shuffle = (list: number[]) => {
     for (let i = list.length - 1; i > 0; i -= 1) {
       const j = Math.floor(random() * (i + 1));
       [list[i], list[j]] = [list[j] as number, list[i] as number];
     }
-    chosen.push(...list.slice(0, share.take));
+    return list;
+  };
+  const ratingOf = (index: number) => rows[index]?.input.rating ?? 0;
+  const chosen: number[] = [];
+  for (const share of shares) {
+    const best = [...share.list].sort((a, b) => ratingOf(b) - ratingOf(a) || a - b);
+    const stars = Math.round(share.take * STAR_SHARE);
+    const tier = best.slice(0, Math.min(best.length, stars * 2));
+    const picked = shuffle(tier).slice(0, stars);
+    const taken = new Set(picked);
+    const others = shuffle(share.list.filter((index) => !taken.has(index)));
+    chosen.push(...picked, ...others.slice(0, share.take - picked.length));
   }
   return chosen.sort((a, b) => a - b).map((index) => rows[index] as T);
 }

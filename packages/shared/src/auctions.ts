@@ -13,8 +13,8 @@ export type AuctionStatus = (typeof auctionStatuses)[number];
 export const auctionFormats = ['open', 'sealed'] as const;
 export type AuctionFormat = (typeof auctionFormats)[number];
 
-// How big an auction is: every player in the league, a team of eleven from a random two hundred,
-// or a team of five from sixty
+// How big an auction is: every player in the league, a team of eleven from a random 135 (about
+// 54 of them stars), or a team of five from sixty
 export const auctionModes = ['mega', 'mini', 'small'] as const;
 export type AuctionMode = (typeof auctionModes)[number];
 

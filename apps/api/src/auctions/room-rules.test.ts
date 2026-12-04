@@ -32,6 +32,28 @@ describe('samplePool', () => {
     expect(count('wicket_keeper')).toBeGreaterThanOrEqual(3);
   });
 
+  it('draws about two fifths of the pool from the best in each role', () => {
+    // Ratings fall with the index, so the top tier of each role is its first indices
+    const rows = Object.entries({
+      batter: 130,
+      bowler: 120,
+      all_rounder: 80,
+      wicket_keeper: 40,
+    }).flatMap(([role, total]) =>
+      Array.from({ length: total }, (_, index) => ({
+        input: { role, rating: 100 - Math.floor((index / total) * 60) },
+        id: `${role}-${index}`,
+      })),
+    );
+    for (const seed of [1, 2, 3]) {
+      const pool = samplePool(rows, 135, seeded(seed));
+      expect(pool).toHaveLength(135);
+      const stars = pool.filter((row) => row.input.rating >= 85).length;
+      expect(stars).toBeGreaterThanOrEqual(50);
+      expect(stars).toBeLessThanOrEqual(75);
+    }
+  });
+
   it('keeps the chosen players in list order', () => {
     const rows = list({ batter: 40, bowler: 40 });
     const pool = samplePool(rows, 20, seeded(3));
@@ -45,12 +67,12 @@ describe('modesFor', () => {
     const modes = modesFor('cricket', defaultAuctionRules, [], 400);
     expect(modes.map((mode) => mode.mode)).toEqual(['mega', 'mini', 'small']);
     expect(modes[0]).toMatchObject({ purse: defaultAuctionRules.purse, poolSize: null });
-    expect(modes[1]).toMatchObject({ squadMin: 11, squadMax: 11, poolSize: 200 });
+    expect(modes[1]).toMatchObject({ squadMin: 11, squadMax: 11, poolSize: 135 });
     expect(modes[2]).toMatchObject({ squadMin: 5, squadMax: 5, poolSize: 60 });
   });
 
   it('never asks for a pool larger than the list', () => {
-    const modes = modesFor('kabaddi', defaultAuctionRules, [], 150);
+    const modes = modesFor('kabaddi', defaultAuctionRules, [], 120);
     expect(modes[1]?.poolSize).toBeNull();
     expect(modes[1]?.squadMax).toBe(7);
   });

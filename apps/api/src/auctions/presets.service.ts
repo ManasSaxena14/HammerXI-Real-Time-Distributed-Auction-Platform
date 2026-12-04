@@ -327,8 +327,8 @@ const crestOf = (team: {
 const sideSize: Record<Sport, number> = { cricket: 11, football: 11, kabaddi: 7 };
 
 // The three modes of a league. A preset can spell each one out; otherwise mega is the preset's own
-// rules with the whole list, mini is one playing side from a random two hundred, and small is five
-// players from sixty. A pool never asks for more players than the list has.
+// rules with the whole list, mini is one playing side from a random 135, and small is five players
+// from sixty. A pool never asks for more players than the list has.
 export function modesFor(
   sport: Sport,
   rules: AuctionRules,
@@ -353,7 +353,7 @@ export function modesFor(
       squadMin: side,
       squadMax: side,
       overseasMax: Math.min(rules.overseasMax, Math.ceil(side / 3)),
-      poolSize: 200,
+      poolSize: 135,
     },
     small: {
       mode: 'small',

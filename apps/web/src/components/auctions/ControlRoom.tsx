@@ -144,7 +144,7 @@ export function FormatPicker({
       </div>
       <p className="mt-3 text-small text-haze">
         Mini and sprint pools are drawn at random with the league’s mix of roles, so every team can
-        still build a whole side.
+        build a whole side. Two fifths of each pool come from the league’s best players.
       </p>
     </fieldset>
   );
