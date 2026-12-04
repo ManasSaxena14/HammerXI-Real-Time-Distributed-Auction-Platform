@@ -12,6 +12,7 @@ import {
   uuid,
 } from 'drizzle-orm/pg-core';
 import type { Role } from '@hammerxi/shared';
+import { sql } from 'drizzle-orm';
 
 const citext = customType<{ data: string }>({ dataType: () => 'citext' });
 const timestamptz = (name: string) => timestamp(name, { withTimezone: true, mode: 'date' });
@@ -132,6 +133,10 @@ export const auctions = pgTable('auctions', {
   unsoldReturn: boolean('unsold_return').notNull().default(false),
   hideUpcoming: boolean('hide_upcoming').notNull().default(false),
   mode: text('mode', { enum: ['mega', 'mini', 'small'] }),
+  // Filled in by the database with a random code when the auction is created
+  joinCode: text('join_code')
+    .notNull()
+    .default(sql`substr(replace(gen_random_uuid()::text, '-', ''), 1, 12)`),
   version: integer('version').notNull().default(1),
   createdBy: uuid('created_by').references(() => users.id, { onDelete: 'set null' }),
   createdAt: timestamptz('created_at').notNull().defaultNow(),

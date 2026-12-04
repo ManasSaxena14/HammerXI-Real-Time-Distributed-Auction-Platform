@@ -6,15 +6,18 @@ import { PresetsController } from './presets.controller.js';
 import { AuctionsService } from './auctions.service.js';
 import { PresetsService } from './presets.service.js';
 import { ReportsService } from './reports.service.js';
+import { RoomsController, TeamClaimsController } from './rooms.controller.js';
+import { RoomsService } from './rooms.service.js';
 import { TeamSheetsService } from './team-sheets.service.js';
 
 @Module({
-  controllers: [AuctionsController, PresetsController],
+  controllers: [AuctionsController, PresetsController, RoomsController, TeamClaimsController],
   providers: [
     AuctionsService,
     AuctionCache,
     PresetsService,
     ReportsService,
+    RoomsService,
     TeamSheetsService,
     OrganizationGuard,
   ],

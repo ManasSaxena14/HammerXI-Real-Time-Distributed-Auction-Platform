@@ -284,6 +284,40 @@ export const updateAuctionRequestSchema = z.object({
   rules: auctionRulesSchema.optional(),
 });
 
+export const joinCodeSchema = z.string().regex(/^[a-f0-9]{12}$/, 'This link is not complete');
+
+// Joining a room from its link: the name others will see, and optionally a team to run
+export const joinRoomRequestSchema = z.object({
+  displayName: z
+    .string()
+    .trim()
+    .min(2, 'Use at least 2 characters')
+    .max(40, 'Use at most 40 characters'),
+  franchiseId: z.uuid().nullable().default(null),
+});
+
+// What a room's link shows before joining: the auction, and which teams are still open
+export interface RoomPreview {
+  orgId: string;
+  auctionId: string;
+  name: string;
+  organizationName: string;
+  sport: Sport;
+  status: AuctionStatus;
+  competitionLogoUrl: string | null;
+  // Teams can only be picked before the bidding starts
+  open: boolean;
+  teams: {
+    id: string;
+    name: string;
+    code: string;
+    primaryColor: string;
+    secondaryColor: string;
+    logoUrl: string | null;
+    owner: string | null;
+  }[];
+}
+
 export const auctionStatusRequestSchema = z.object({
   status: z.enum(['draft', 'ready']),
   expectedVersion: z.number().int().positive(),
@@ -392,6 +426,8 @@ export interface PoolStats {
 export interface AuctionDetail extends AuctionSummary {
   rules: AuctionRules;
   version: number;
+  // Shared as /join/<code>: anyone with it can join the league and pick an open team
+  joinCode: string;
   franchises: FranchiseSummary[];
   pool: PoolStats;
 }

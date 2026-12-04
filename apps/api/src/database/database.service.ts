@@ -12,6 +12,8 @@ export interface TenantContext {
   userId?: string;
   orgId?: string;
   invitationTokenHash?: string;
+  // A room's share code, which lets its holder read that one auction
+  roomCode?: string;
 }
 
 @Injectable()
@@ -36,7 +38,8 @@ export class DatabaseService implements OnApplicationBootstrap {
     await tx.execute(sql`
       SELECT set_config('app.user_id', ${context.userId ?? ''}, true),
              set_config('app.org_id', ${context.orgId ?? ''}, true),
-             set_config('app.invitation_token', ${context.invitationTokenHash ?? ''}, true)
+             set_config('app.invitation_token', ${context.invitationTokenHash ?? ''}, true),
+             set_config('app.room_code', ${context.roomCode ?? ''}, true)
     `);
   }
 

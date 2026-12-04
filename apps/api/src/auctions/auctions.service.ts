@@ -960,6 +960,7 @@ export class AuctionsService {
       ...this.toSummary(auction, teams.length, total),
       rules: rulesOf(auction),
       version: auction.version,
+      joinCode: auction.joinCode,
       franchises: franchiseSummaries,
       pool: { total, overseas, capped, byRole, byStatus },
     };
