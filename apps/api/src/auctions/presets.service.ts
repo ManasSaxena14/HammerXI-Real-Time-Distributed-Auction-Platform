@@ -22,6 +22,9 @@ import { type PlayerRow, parsePlayers } from './player-csv.js';
 
 // Presets ship with the repository; presets/local holds private ones that are never committed,
 // such as a league using real team names, with logos placed in the web app's public/presets.
+// Enough for every league to show its best two in the home page reel
+const SHOWCASE_PER_LEAGUE = 2;
+
 const ROOTS = [`${apiPath('presets')}/`, `${apiPath('presets', 'local')}/`];
 
 const upcomingSchema = z.array(
@@ -164,6 +167,7 @@ export class PresetsService {
         homeCountry,
         sport,
         currency: rules.currency,
+        increments: rules.increments,
         description,
         franchiseCount,
         playerCount,
@@ -190,36 +194,33 @@ export class PresetsService {
         }
       }
     }
-    return { presets, upcoming, showcase: this.showcase(presets[0]?.id) };
+    return { presets, upcoming, showcase: this.showcase(presets) };
   }
 
-  // The best-rated players with photos, one per profile in turn so the reel mixes batters,
-  // keepers, all-rounders and bowlers
-  private showcase(presetId: string | undefined): ShowcasePlayer[] {
-    const preset = presetId ? this.get(presetId) : undefined;
-    if (!preset) return [];
-    const rated = preset.players
-      .map(({ input }) => input)
-      .filter((player) => player.imageUrl && player.rating != null)
-      .sort((a, b) => b.rating! - a.rating!);
-    const picked: ShowcasePlayer[] = [];
-    const byRole = new Map<string, typeof rated>();
-    for (const player of rated)
-      byRole.set(player.role, [...(byRole.get(player.role) ?? []), player]);
-    for (let round = 0; picked.length < 8 && round < 8; round++) {
-      for (const players of byRole.values()) {
-        const player = players[round];
-        if (player && picked.length < 8) {
-          picked.push({
+  // The two best-rated players with photos from each featured league, taken a round at a time
+  // so the reel moves between leagues and sports instead of staying on one
+  private showcase(presets: AuctionPreset[]): ShowcasePlayer[] {
+    const leagues = presets
+      .filter((preset) => preset.featured)
+      .map((preset) =>
+        (this.get(preset.id)?.players ?? [])
+          .map(({ input }) => input)
+          .filter((player) => player.imageUrl && player.rating != null)
+          .sort((a, b) => b.rating! - a.rating!)
+          .slice(0, SHOWCASE_PER_LEAGUE)
+          .map((player): ShowcasePlayer => ({
+            presetId: preset.id,
             name: player.name,
             role: player.role,
             country: player.country,
             imageUrl: player.imageUrl!,
             rating: player.rating!,
             basePrice: player.basePrice,
-          });
-        }
-      }
+          })),
+      );
+    const picked: ShowcasePlayer[] = [];
+    for (let round = 0; round < SHOWCASE_PER_LEAGUE; round++) {
+      for (const players of leagues) if (players[round]) picked.push(players[round]!);
     }
     return picked;
   }
@@ -293,6 +294,7 @@ export class PresetsService {
       description: file.description,
       sport: file.sport,
       currency: file.rules.currency,
+      increments: file.rules.increments,
       logoUrl: imageOf(file.logo, file.logoUrl),
       fallback: file.fallback ?? false,
       rules: file.rules,

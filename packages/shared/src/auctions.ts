@@ -519,6 +519,8 @@ export interface AuctionPreset {
   name: string;
   sport: Sport;
   currency: Currency;
+  // How far each bid raises the price, by price band
+  increments: IncrementBand[];
   description: string;
   franchiseCount: number;
   playerCount: number;
@@ -543,8 +545,10 @@ export interface UpcomingAuction {
   accent: string;
 }
 
-// A few of the best-rated players from the leading featured auction, for the home page
+// The best-rated players from each featured league, for the home page
 export interface ShowcasePlayer {
+  // The league they come from, for its teams, currency and colour
+  presetId: string;
   name: string;
   role: PlayerRole;
   country: string;
