@@ -99,9 +99,9 @@ Redis. Cricket and football are built in; the engine, rules and formats are the 
   their own player list keep the order given
 - Unsold players come back once, in a final round, by default. The auction closes itself when every
   squad is full or nobody is left to call, and the auctioneer can end it at any point
-- Mega auctions let the organiser pick the squad size (20 to 25 in cricket and football, a range
-  that suits each other sport): a full playing side plus a bench. On the team sheet only players in
-  the playing side can be captain or vice-captain
+- Mega squads are a full playing side plus a bench: in cricket and football every team buys at
+  least 20 players and at most 25, with a range that suits each other sport. On the team sheet
+  only players in the playing side can be captain or vice-captain
 - Opening your own team in the room shows squad advice for its sport, such as too few proper
   bowlers, no left-hander or anchor in a cricket side, or no left-footed player in a football one
 - An All players list in the room shows the whole pool set by set, who is still to come by role, and

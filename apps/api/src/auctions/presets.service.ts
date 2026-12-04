@@ -15,6 +15,7 @@ import {
   type PlayerStats,
   auctionModes,
   type PresetMode,
+  megaSquadRange,
   sideSizes,
   type Sport,
 } from '@hammerxi/shared';
@@ -348,7 +349,13 @@ export class PresetsService {
       franchises,
       crests: franchises.slice(0, 6).map(crestOf),
       teams: franchises.map(crestOf),
-      modes: modesFor(file.sport, file.rules, file.modes ?? [], rows.length),
+      modes: modesFor(
+        file.sport,
+        file.rules,
+        file.modes ?? [],
+        rows.length,
+        file.franchises.length,
+      ),
       homeCountry: file.rules.homeCountry,
       players: rows,
     };
@@ -377,6 +384,7 @@ export function modesFor(
   rules: AuctionRules,
   given: PresetMode[],
   listSize: number,
+  teams = 0,
 ): PresetMode[] {
   // A mini auction asks every team to buy one playing side
   const side = sideSizes[sport];
@@ -413,7 +421,19 @@ export function modesFor(
     const chosen = given.find((item) => item.mode === mode) ?? defaults[mode];
     const poolSize =
       chosen.poolSize !== null && chosen.poolSize < listSize ? chosen.poolSize : null;
-    return { ...chosen, poolSize };
+    if (mode !== 'mega') return { ...chosen, poolSize };
+    // A mega squad is a full side plus a bench: every team buys at least the smallest size the
+    // sport allows (20 in cricket and football) and may go up to the largest (25)
+    const sizes = megaSquadRange(sport, poolSize ?? listSize, teams);
+    const squadMin = sizes[0]!;
+    const squadMax = sizes.at(-1)!;
+    return {
+      ...chosen,
+      poolSize,
+      squadMin,
+      squadMax,
+      overseasMax: Math.min(chosen.overseasMax, squadMax),
+    };
   });
 }
 

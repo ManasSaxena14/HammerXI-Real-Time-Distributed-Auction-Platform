@@ -22,24 +22,19 @@ async function league(owner: Awaited<ReturnType<typeof signUp>>) {
 }
 
 describe('mega squads', () => {
-  it('lets a mega auction choose its squad size from the range the sport allows', async () => {
+  it('makes a mega squad at least 20 and at most 25 players', async () => {
     const owner = await signUp(t);
     const orgId = await league(owner);
-    const create = (squadMax: number, mode = 'mega') =>
-      owner.browser.post(`/api/orgs/${orgId}/auctions`, {
-        name: `Mega ${randomBytes(3).toString('hex')}`,
-        presetId: 'ipl-all-time',
-        mode,
-        settings: { squadMax },
-      });
-    const made = await create(22);
+    const made = await owner.browser.post(`/api/orgs/${orgId}/auctions`, {
+      name: `Mega ${randomBytes(3).toString('hex')}`,
+      presetId: 'ipl-all-time',
+      mode: 'mega',
+    });
     expect(made.statusCode, made.body).toBe(201);
-    const rules = made.json<{ auction: AuctionDetail }>().auction.rules;
-    expect(rules.squadMax).toBe(22);
-    expect(rules.squadMin).toBeLessThanOrEqual(22);
-
-    expect((await create(30)).statusCode).toBe(400);
-    expect((await create(22, 'mini')).statusCode).toBe(400);
+    expect(made.json<{ auction: AuctionDetail }>().auction.rules).toMatchObject({
+      squadMin: 20,
+      squadMax: 25,
+    });
   });
 
   it('only lets a player in the playing eleven captain the side', async () => {

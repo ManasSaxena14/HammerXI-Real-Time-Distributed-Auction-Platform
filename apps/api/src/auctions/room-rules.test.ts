@@ -71,6 +71,13 @@ describe('modesFor', () => {
     expect(modes[2]).toMatchObject({ squadMin: 5, squadMax: 5, poolSize: 60 });
   });
 
+  it('gives a cricket or football mega squad a minimum of 20 and a maximum of 25', () => {
+    for (const sport of ['cricket', 'football'] as const) {
+      const mega = modesFor(sport, defaultAuctionRules, [], 400, 10)[0];
+      expect(mega).toMatchObject({ squadMin: 20, squadMax: 25 });
+    }
+  });
+
   it('never asks for a pool larger than the list', () => {
     const modes = modesFor('kabaddi', defaultAuctionRules, [], 120);
     expect(modes[1]?.poolSize).toBeNull();
