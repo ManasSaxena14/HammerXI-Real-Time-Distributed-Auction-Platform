@@ -58,9 +58,28 @@ const sportAliases: Partial<Record<Sport, Partial<Record<PlayerRole, PlayerRole>
     all_rounder: 'kabaddi_all_rounder',
     wicket_keeper: 'kabaddi_defender',
   },
+  // A plain forward on a basketball list plays on the wing
+  basketball: {
+    forward: 'small_forward',
+  },
 };
 
 const roleAliases: Record<string, PlayerRole> = {
+  point_guard: 'point_guard',
+  pointguard: 'point_guard',
+  pg: 'point_guard',
+  shooting_guard: 'shooting_guard',
+  shootingguard: 'shooting_guard',
+  sg: 'shooting_guard',
+  small_forward: 'small_forward',
+  smallforward: 'small_forward',
+  sf: 'small_forward',
+  power_forward: 'power_forward',
+  powerforward: 'power_forward',
+  pf: 'power_forward',
+  center: 'center',
+  centre: 'center',
+  c: 'center',
   kabaddi_defender: 'kabaddi_defender',
   kabaddi_all_rounder: 'kabaddi_all_rounder',
   raider: 'raider',

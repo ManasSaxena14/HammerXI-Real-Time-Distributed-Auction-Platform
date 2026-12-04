@@ -116,6 +116,49 @@ describe('auctions for any sport', () => {
     ]);
   });
 
+  it('reads basketball positions from their short names and plays the NBA preset', async () => {
+    const owner = await signUp(t);
+    const org = await owner.browser.post('/api/orgs', { name: 'Hoops League' });
+    const orgId = org.json<{ organization: { id: string } }>().organization.id;
+    const created = await owner.browser.post(`/api/orgs/${orgId}/auctions`, {
+      name: 'Court draft',
+      sport: 'basketball',
+    });
+    const auction = created.json<{ auction: AuctionDetail }>().auction;
+    expect(auction.sport).toBe('basketball');
+    const base = `/api/orgs/${orgId}/auctions/${auction.id}`;
+    const csv = [
+      'Name,Role,Country,Capped,Base Price',
+      'Jay Guard,PG,United States,yes,20 L',
+      'Wing Man,Forward,France,yes,13 L',
+      'Big Fella,Center,Serbia,no,9 L',
+      'Wrong Sport,Raider,India,no,9 L',
+    ].join('\n');
+    const result = (
+      await owner.browser.post(`${base}/players/import`, { csv })
+    ).json<ImportResult>();
+    expect(result.created).toBe(3);
+    expect(result.errors).toHaveLength(1);
+    const listed = (await owner.browser.get(`${base}/players`)).json<{
+      players: PlayerSummary[];
+    }>();
+    expect(listed.players.map((p) => p.role).sort()).toEqual([
+      'center',
+      'point_guard',
+      'small_forward',
+    ]);
+
+    const nba = await owner.browser.post(`/api/orgs/${orgId}/auctions`, {
+      name: 'NBA all-time',
+      presetId: 'nba-all-time',
+    });
+    expect(nba.statusCode, nba.body).toBe(201);
+    const league = nba.json<{ auction: AuctionDetail }>().auction;
+    expect(league).toMatchObject({ sport: 'basketball', currency: 'USD' });
+    expect(league.franchises).toHaveLength(8);
+    expect(league.pool.total).toBe(130);
+  });
+
   it('keeps cricket as the default for an auction created without a sport', async () => {
     const owner = await signUp(t);
     const org = await owner.browser.post('/api/orgs', { name: 'Cricket League' });

@@ -92,6 +92,20 @@ export interface FootballStats {
   coaching?: CoachingRecord;
 }
 
+// An NBA career: regular-season totals and averages where the record gives them, and honours
+export interface BasketballStats {
+  points?: number;
+  ppg?: number;
+  rebounds?: number;
+  rpg?: number;
+  assists?: number;
+  apg?: number;
+  championships: number;
+  mvps: number;
+  finalsMvps: number;
+  allStars: number;
+}
+
 // Career figures. Cricket careers are counted from the ball-by-ball record (super overs
 // excluded); football careers come from public records of league and international matches.
 export interface PlayerStats {
@@ -106,29 +120,33 @@ export interface PlayerStats {
   profile?: PlayerProfile;
   football?: FootballStats;
   kabaddi?: KabaddiStats;
+  basketball?: BasketballStats;
 }
 
 // The sports an auction can be run for. Each has its own positions; the auction engine, purses,
 // rules and formats are the same for all of them.
-export const sports = ['cricket', 'football', 'kabaddi'] as const;
+export const sports = ['cricket', 'football', 'kabaddi', 'basketball'] as const;
 export type Sport = (typeof sports)[number];
 
 export const sportLabels: Record<Sport, string> = {
   cricket: 'Cricket',
   football: 'Football',
   kabaddi: 'Kabaddi',
+  basketball: 'Basketball',
 };
 
 export const rolesBySport = {
   cricket: ['batter', 'wicket_keeper', 'all_rounder', 'bowler'],
   football: ['goalkeeper', 'defender', 'midfielder', 'forward', 'coach'],
   kabaddi: ['raider', 'kabaddi_defender', 'kabaddi_all_rounder'],
+  basketball: ['point_guard', 'shooting_guard', 'small_forward', 'power_forward', 'center'],
 } as const satisfies Record<Sport, readonly string[]>;
 
 export const playerRoles = [
   ...rolesBySport.cricket,
   ...rolesBySport.football,
   ...rolesBySport.kabaddi,
+  ...rolesBySport.basketball,
 ] as const;
 export type PlayerRole = (typeof playerRoles)[number];
 
@@ -145,6 +163,11 @@ export const playerRoleLabels: Record<PlayerRole, string> = {
   raider: 'Raider',
   kabaddi_defender: 'Defender',
   kabaddi_all_rounder: 'All-rounder',
+  point_guard: 'Point guard',
+  shooting_guard: 'Shooting guard',
+  small_forward: 'Small forward',
+  power_forward: 'Power forward',
+  center: 'Center',
 };
 
 export const sportOfRole = (role: PlayerRole): Sport =>

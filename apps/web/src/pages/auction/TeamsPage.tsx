@@ -215,6 +215,7 @@ function TeamCard({ team }: { team: FranchiseSummary }) {
                 cricket: 'Batting order',
                 football: 'Formation and coach',
                 kabaddi: 'Playing seven',
+                basketball: 'Starting five',
               }[auction.sport]
             }
           </Link>

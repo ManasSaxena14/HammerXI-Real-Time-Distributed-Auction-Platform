@@ -1,7 +1,8 @@
 import { z } from 'zod';
 import type { PlayerSummary } from './auctions.js';
 
-// Football formations, written from the back line forward. Each slot carries the position it is
+// Football formations, written from the back line forward; kabaddi and basketball line-ups the same
+// way. Each slot carries the position it is
 // drawn as and the kind of player that fits it, which is what auto-fill uses.
 type SlotGroup =
   | 'goalkeeper'
@@ -10,8 +11,22 @@ type SlotGroup =
   | 'forward'
   | 'raider'
   | 'kabaddi_defender'
-  | 'kabaddi_all_rounder';
+  | 'kabaddi_all_rounder'
+  | 'point_guard'
+  | 'shooting_guard'
+  | 'small_forward'
+  | 'power_forward'
+  | 'center';
+const basketball: Record<string, SlotGroup> = {
+  PG: 'point_guard',
+  SG: 'shooting_guard',
+  SF: 'small_forward',
+  PF: 'power_forward',
+  C: 'center',
+};
 const slot = (label: string): { label: string; group: SlotGroup } => {
+  const court = basketball[label];
+  if (court) return { label, group: court };
   // Kabaddi: corners and covers defend, raiders attack, all-rounders do both
   if (['LC', 'RC', 'LCV', 'RCV', 'CV'].includes(label)) return { label, group: 'kabaddi_defender' };
   if (label === 'RD') return { label, group: 'raider' };
@@ -68,20 +83,28 @@ const lines = {
   ],
   'K 3-1-3': [['LC', 'CV', 'RC'], ['AR'], ['RD', 'RD', 'RD']],
   'K 4-2-1': [['LC', 'LCV', 'RCV', 'RC'], ['AR', 'AR'], ['RD']],
+  // Basketball starting fives, from the ball-handler at the top of the key to the bigs at the rim
+  'B Classic': [['PG'], ['SG', 'SF'], ['PF', 'C']],
+  'B Small ball': [['PG'], ['SG', 'SF'], ['SF', 'PF']],
+  'B Twin towers': [['PG'], ['SG', 'SF'], ['C', 'C']],
+  'B Three guards': [['PG'], ['SG', 'SG'], ['SF', 'C']],
 } as const;
 
 export const formationIds = Object.keys(lines) as (keyof typeof lines)[];
 export type FormationId = keyof typeof lines;
 
-// Which sport a formation is for: kabaddi ones start with K
-export const formationSport = (id: FormationId): 'football' | 'kabaddi' =>
-  id.startsWith('K ') ? 'kabaddi' : 'football';
-export const formationsFor = (sport: 'football' | 'kabaddi') =>
+export type LineupSport = 'football' | 'kabaddi' | 'basketball';
+
+// Which sport a formation is for: kabaddi ones start with K and basketball ones with B
+export const formationSport = (id: FormationId): LineupSport =>
+  id.startsWith('K ') ? 'kabaddi' : id.startsWith('B ') ? 'basketball' : 'football';
+export const formationsFor = (sport: LineupSport) =>
   formationIds.filter((id) => formationSport(id) === sport);
 
 // How a formation is read out: "4-3-3", or "4 defenders, 1 all-rounder, 2 raiders"
 export function formationLabel(id: FormationId): string {
   if (formationSport(id) === 'football') return id;
+  if (formationSport(id) === 'basketball') return id.slice(2);
   const [d, a, r] = id.slice(2).split('-').map(Number);
   const part = (n: number, one: string, many: string) =>
     n ? [`${n} ${n === 1 ? one : many}`] : [];
@@ -104,14 +127,17 @@ export interface FormationSlot {
 // The eleven slots of a formation, goalkeeper first
 export function formationSlots(id: FormationId): FormationSlot[] {
   const rows = lines[id];
-  // A kabaddi side has no goalkeeper: its seven stand in rows from the back line to the raiders
+  // Kabaddi and basketball sides have no goalkeeper: they stand in rows from the back forward
+  const sport = formationSport(id);
   const slots: FormationSlot[] =
-    formationSport(id) === 'kabaddi' ? [] : [{ key: 'gk', ...slot('GK'), x: 50, y: 90 }];
+    sport === 'football' ? [{ key: 'gk', ...slot('GK'), x: 50, y: 90 }] : [];
+  const { from, span } = {
+    football: { from: 72, span: 56 },
+    kabaddi: { from: 82, span: 64 },
+    basketball: { from: 78, span: 56 },
+  }[sport];
   rows.forEach((row, r) => {
-    const y =
-      formationSport(id) === 'kabaddi'
-        ? 82 - (r * 64) / Math.max(1, rows.length - 1)
-        : 72 - (r * 56) / Math.max(1, rows.length - 1);
+    const y = from - (r * span) / Math.max(1, rows.length - 1);
     row.forEach((label, i) => {
       slots.push({ key: `${r}-${i}`, ...slot(label), x: ((i + 1) * 100) / (row.length + 1), y });
     });

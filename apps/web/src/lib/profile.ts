@@ -19,6 +19,21 @@ export function profileTags(role: PlayerRole, stats: PlayerStats | null): string
     if (stats.matches >= 120) tags.push('Veteran');
     return tags;
   }
+  const basketball = stats?.basketball;
+  if (basketball) {
+    const tags: string[] = [];
+    if (basketball.championships > 0) {
+      tags.push(
+        basketball.championships === 1 ? 'Champion' : `${basketball.championships}× champion`,
+      );
+    }
+    if (basketball.mvps > 0) tags.push(basketball.mvps === 1 ? 'MVP' : `${basketball.mvps}× MVP`);
+    if ((basketball.ppg ?? 0) >= 25) tags.push('Scorer');
+    if ((basketball.rpg ?? 0) >= 12) tags.push('Glass cleaner');
+    if ((basketball.apg ?? 0) >= 8) tags.push('Floor general');
+    if (basketball.allStars >= 12) tags.push('Perennial All-Star');
+    return tags;
+  }
   const football = stats?.football;
   if (football) {
     const tags: string[] = [];

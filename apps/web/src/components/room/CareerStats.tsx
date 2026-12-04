@@ -16,6 +16,7 @@ export function CareerStats({ role, stats }: { role: PlayerRole; stats: PlayerSt
   if (!stats) return null;
   if (stats.football) return <FootballCareer role={role} stats={stats} />;
   if (stats.kabaddi) return <KabaddiCareer role={role} stats={stats} />;
+  if (stats.basketball) return <BasketballCareer stats={stats} />;
   const { bat, bowl } = stats;
   const showBat = bat && role !== 'bowler';
   const showBowl = bowl && (role === 'bowler' || role === 'all_rounder');
@@ -121,6 +122,35 @@ function KabaddiCareer({ role, stats }: { role: PlayerRole; stats: PlayerStats }
       </dl>
       <p className="tag text-smoke">
         {stats.competition ?? 'League'} career, all seasons to {stats.seasons[1].slice(0, 4)}
+      </p>
+    </div>
+  );
+}
+
+// Averages where the record has them, then the honours that decide where a player stands
+function BasketballCareer({ stats }: { stats: PlayerStats }) {
+  const b = stats.basketball!;
+  const averages = [
+    ['PPG', b.ppg],
+    ['RPG', b.rpg],
+    ['APG', b.apg],
+  ] as const;
+  return (
+    <div className="relative mt-6 flex flex-col gap-5 border-t border-rail pt-5">
+      <dl className="grid grid-cols-3 gap-x-4 gap-y-4 sm:grid-cols-6">
+        {averages.map(
+          ([label, value]) =>
+            value !== undefined && <Stat key={label} label={label} value={value.toFixed(1)} />,
+        )}
+        <Stat label="Titles" value={b.championships} />
+        <Stat label="MVPs" value={b.mvps} />
+        <Stat label="All-Star" value={b.allStars} />
+      </dl>
+      <p className="tag text-smoke">
+        {stats.competition ?? 'League'} career
+        {stats.matches > 0 && ` · ${stats.matches.toLocaleString('en-US')} games`} ·{' '}
+        {stats.seasons[0].slice(0, 4)}–
+        {stats.seasons[1] === 'present' ? 'now' : stats.seasons[1].slice(0, 4)}
       </p>
     </div>
   );

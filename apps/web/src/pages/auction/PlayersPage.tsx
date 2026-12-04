@@ -1,5 +1,6 @@
 import { useMoney } from '../../lib/money';
 import {
+  formatMoney,
   type ImportResult,
   playerInputSchema,
   type PlayerRole,
@@ -42,6 +43,11 @@ const roleShort: Record<PlayerRole, string> = {
   raider: 'RAID',
   kabaddi_defender: 'DEF',
   kabaddi_all_rounder: 'AR',
+  point_guard: 'PG',
+  shooting_guard: 'SG',
+  small_forward: 'SF',
+  power_forward: 'PF',
+  center: 'C',
 };
 
 const roleTint: Record<PlayerRole, string> = {
@@ -57,6 +63,11 @@ const roleTint: Record<PlayerRole, string> = {
   raider: 'bg-lime/15 text-lime',
   kabaddi_defender: 'bg-[#5ab0ff]/15 text-[#8cc8ff]',
   kabaddi_all_rounder: 'bg-chalk/10 text-chalk',
+  point_guard: 'bg-lime/15 text-lime',
+  shooting_guard: 'bg-lime/15 text-lime',
+  small_forward: 'bg-chalk/10 text-chalk',
+  power_forward: 'bg-[#5ab0ff]/15 text-[#8cc8ff]',
+  center: 'bg-pink/15 text-pink',
 };
 
 const SAMPLE_CSV: Record<Sport, string> = {
@@ -72,6 +83,10 @@ Noah Berg,FW,Sweden,no,1500000,Forwards`,
 Arjun Rao,Raider,India,yes,30 L,Raiders
 Reza Karimi,Defender,Iran,yes,20 L,Defenders
 Vikas Singh,All-rounder,India,no,10 L,All-rounders`,
+  basketball: `Name,Role,Country,Capped,Base Price,Set
+Jalen Cole,PG,United States,yes,4000000,Guards
+Marco Silva,SF,Brazil,yes,2500000,Wings
+Ivan Petrov,C,Serbia,no,1000000,Bigs`,
 };
 
 function useRefreshPool() {
@@ -269,14 +284,23 @@ function AddPlayer({ onDone }: { onDone: () => void }) {
           min={0}
           step="any"
           defaultValue={auction.sport === 'cricket' ? 30 : 1}
-          hint={auction.rules.currency === 'INR' ? '200 = ₹2 Cr' : '2.5 = €2.5M'}
+          hint={
+            auction.rules.currency === 'INR'
+              ? '200 = ₹2 Cr'
+              : `2.5 = ${formatMoney(2_500_000, auction.rules.currency)}`
+          }
           error={fields.basePrice}
         />
         <TextField
           label="Set"
           name="setName"
           placeholder={
-            { cricket: 'Batters', football: 'Forwards', kabaddi: 'Raiders' }[auction.sport]
+            {
+              cricket: 'Batters',
+              football: 'Forwards',
+              kabaddi: 'Raiders',
+              basketball: 'Guards',
+            }[auction.sport]
           }
           error={fields.setName}
         />

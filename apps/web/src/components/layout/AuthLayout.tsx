@@ -75,8 +75,8 @@ export function AuthLayout({
               <Word>Build</Word> <Word>your</Word> <Word className="text-pink">XI.</Word>
             </Headline>
             <p className="relative z-10 mt-6 max-w-md text-lead text-mist max-lg:hidden">
-              Run live player auctions with your league, in cricket, football, kabaddi or any sport.
-              Real paddles, real purses, real drama.
+              Run live player auctions with your league, in cricket, football, kabaddi, basketball
+              or any sport. Real paddles, real purses, real drama.
             </p>
           </div>
         </section>

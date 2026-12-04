@@ -3,6 +3,7 @@ import {
   formationLabel,
   formationSlots,
   formationsFor,
+  type LineupSport,
   type PlayerRole,
   playerRoleLabels,
   type PlayerSummary,
@@ -168,7 +169,7 @@ export function TeamSheetPage() {
           />
         ) : (
           <FootballSheet
-            sport={auction.sport === 'kabaddi' ? 'kabaddi' : 'football'}
+            sport={auction.sport}
             sheet={sheet}
             squad={squad}
             editable={canEdit}
@@ -409,8 +410,9 @@ function BattingOrder({
   );
 }
 
-// Football and kabaddi share one sheet: a shape, a player in each place and the rest on the bench.
-// Football adds a head coach; kabaddi plays seven on a mat instead of eleven on a pitch.
+// Football, kabaddi and basketball share one sheet: a shape, a player in each place and the rest
+// on the bench. Football adds a head coach; kabaddi plays seven on a mat and basketball five on a
+// half court.
 function FootballSheet({
   sport,
   sheet,
@@ -418,13 +420,14 @@ function FootballSheet({
   editable,
   onChange,
 }: {
-  sport: 'football' | 'kabaddi';
+  sport: LineupSport;
   sheet: TeamSheet;
   squad: PlayerSummary[];
   editable: boolean;
   onChange: (patch: Partial<TeamSheet>) => void;
 }) {
   const kabaddi = sport === 'kabaddi';
+  const court = sport === 'basketball';
   const formation = sheet.formation;
   const slots = formation ? formationSlots(formation) : [];
   const byId = new Map(squad.map((p) => [p.id, p]));
@@ -442,7 +445,7 @@ function FootballSheet({
       <section aria-labelledby="pitch-heading" className="flex min-w-0 flex-col gap-4">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <h3 id="pitch-heading" className="shout text-h3">
-            {kabaddi ? 'Playing seven' : 'Formation'}
+            {kabaddi ? 'Playing seven' : court ? 'Starting five' : 'Formation'}
           </h3>
           {editable && formation && (
             <Button
@@ -451,7 +454,7 @@ function FootballSheet({
               onClick={() => onChange({ slots: autoFill(formation, squad) })}
               icon={<Sparkles className="size-4" aria-hidden />}
             >
-              {kabaddi ? 'Pick my best seven' : 'Pick my best eleven'}
+              {kabaddi ? 'Pick my best seven' : court ? 'Pick my best five' : 'Pick my best eleven'}
             </Button>
           )}
         </div>
@@ -481,7 +484,9 @@ function FootballSheet({
           <Notice>
             {kabaddi
               ? 'Choose how your seven line up; the best player for each place is picked for you. The rest of the squad is the bench.'
-              : 'Choose a formation. The best players for each position are placed for you.'}
+              : court
+                ? 'Choose a line-up; the best player for each position is picked for you. The rest of the squad comes off the bench.'
+                : 'Choose a formation. The best players for each position are placed for you.'}
           </Notice>
         ) : (
           <div
@@ -489,10 +494,36 @@ function FootballSheet({
               'relative mx-auto w-full max-w-xl overflow-hidden rounded-sheet shadow-[inset_0_0_0_1px_var(--color-rail-strong)]',
               kabaddi
                 ? 'aspect-[4/3] bg-[color-mix(in_oklab,var(--color-pink)_9%,var(--color-deck))]'
-                : 'aspect-[3/4] bg-[color-mix(in_oklab,var(--color-lime)_8%,var(--color-deck))]',
+                : court
+                  ? 'aspect-[5/4] bg-[color-mix(in_oklab,var(--color-chalk)_6%,var(--color-deck))]'
+                  : 'aspect-[3/4] bg-[color-mix(in_oklab,var(--color-lime)_8%,var(--color-deck))]',
             )}
           >
-            {kabaddi ? (
+            {court ? (
+              <>
+                {/* Half a court with the rim at the top: baseline, the key, its circle and the arc */}
+                <div
+                  aria-hidden
+                  className="pointer-events-none absolute inset-3 rounded-[1.25rem] border-2 border-chalk/15"
+                />
+                <div
+                  aria-hidden
+                  className="pointer-events-none absolute top-3 left-1/2 h-[66%] w-[84%] -translate-x-1/2 rounded-b-full border-2 border-t-0 border-chalk/15"
+                />
+                <div
+                  aria-hidden
+                  className="pointer-events-none absolute top-3 left-1/2 h-[42%] w-[30%] -translate-x-1/2 border-2 border-t-0 border-chalk/20 bg-chalk/[0.04]"
+                />
+                <div
+                  aria-hidden
+                  className="pointer-events-none absolute top-[calc(42%+0.75rem)] left-1/2 aspect-square w-[30%] -translate-1/2 rounded-full border-2 border-dashed border-chalk/15"
+                />
+                <div
+                  aria-hidden
+                  className="pointer-events-none absolute top-[9%] left-1/2 size-5 -translate-x-1/2 rounded-full border-2 border-pink/60"
+                />
+              </>
+            ) : kabaddi ? (
               <>
                 {/* One half of a kabaddi mat: the midline at the top, then the baulk and bonus lines */}
                 <div
@@ -598,7 +629,7 @@ function FootballSheet({
       </section>
 
       <aside className="flex flex-col gap-6">
-        {!kabaddi && (
+        {sport === 'football' && (
           <section aria-labelledby="coach-heading" className="flex flex-col gap-3">
             <h3 id="coach-heading" className="shout text-h3">
               Head coach

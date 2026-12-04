@@ -27,6 +27,11 @@ const short: Record<PlayerRole, string> = {
   raider: 'RAID',
   kabaddi_defender: 'DEF',
   kabaddi_all_rounder: 'AR',
+  point_guard: 'PG',
+  shooting_guard: 'SG',
+  small_forward: 'SF',
+  power_forward: 'PF',
+  center: 'C',
 };
 
 // Every team in the room at a glance: what it has left to spend and the squad it has built so
