@@ -1,14 +1,14 @@
 import {
+  type AuctionPreset,
   defaultAuctionRules,
   formatMoney,
-  type Currency,
   nextBid,
   playerRoleLabels,
   type PresetCrest,
   type ShowcasePlayer,
 } from '@hammerxi/shared';
 import gsap from 'gsap';
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { cn } from '../../lib/cn';
 import { MoneyContext } from '../../lib/money';
 import { prefersReducedMotion } from '../motion/motion';
@@ -24,12 +24,16 @@ const HOLD_SOLD_MS = 1900;
 
 interface Lot {
   player: ShowcasePlayer;
+  league: AuctionPreset;
   // Who bids, in order, and at what price; the last one wins
   bids: { team: PresetCrest; price: number }[];
 }
 
 // Each player draws a short, plausible run of bids: better players draw more of them
-function planLot(player: ShowcasePlayer, teams: PresetCrest[]): Lot {
+function planLot(player: ShowcasePlayer, league: AuctionPreset): Lot {
+  const teams = league.crests;
+  // A catalogue cached from before leagues carried their own steps falls back to the defaults
+  const increments = league.increments ?? defaultAuctionRules.increments;
   const count = 3 + Math.round((player.rating / 100) * 3 + Math.random() * 2);
   const bids: Lot['bids'] = [];
   let price = player.basePrice;
@@ -41,29 +45,38 @@ function planLot(player: ShowcasePlayer, teams: PresetCrest[]): Lot {
     last = team;
     // Jump a few steps at a time so the price moves visibly
     for (let step = 0; step < 2 + Math.floor(Math.random() * 3); step++) {
-      price = nextBid(price, defaultAuctionRules.increments);
+      price = nextBid(price, increments);
     }
   }
-  return { player, bids };
+  return { player, league, bids };
 }
 
-// A lot going under the hammer, played on a loop with real players from the featured auction.
+// A lot going under the hammer, played on a loop with the best players from every featured
+// league, each bid for by teams of its own league in its own currency.
 // It shows what the product does rather than decorating the page: the price rolls with each bid,
 // the clock drains between them, and the hammer falls. It pauses off screen and stands still for
 // anyone who prefers reduced motion.
 export function LiveLotTeaser({
   players,
-  teams,
-  accent,
-  currency = 'INR',
+  presets,
 }: {
   players: ShowcasePlayer[];
-  teams: PresetCrest[];
-  accent: string;
-  currency?: Currency;
+  presets: AuctionPreset[];
 }) {
+  // A player whose league is missing, or has too few teams to bid against, is left out
+  const reel = useMemo(() => {
+    const leagues = new Map(presets.map((preset) => [preset.id, preset]));
+    return players.flatMap((player) => {
+      const league = leagues.get(player.presetId);
+      return league && league.crests.length > 1 ? [{ player, league }] : [];
+    });
+  }, [players, presets]);
+  return reel.length > 1 ? <Reel players={reel} /> : null;
+}
+
+function Reel({ players }: { players: { player: ShowcasePlayer; league: AuctionPreset }[] }) {
   const [index, setIndex] = useState(0);
-  const [lot, setLot] = useState<Lot>(() => planLot(players[0]!, teams));
+  const [lot, setLot] = useState<Lot>(() => planLot(players[0]!.player, players[0]!.league));
   const [step, setStep] = useState(0);
   const [visible, setVisible] = useState(true);
   const reduced = useRef(prefersReducedMotion());
@@ -104,13 +117,13 @@ export function LiveLotTeaser({
         }
         const next = (index + 1) % players.length;
         setIndex(next);
-        setLot(planLot(players[next]!, teams));
+        setLot(planLot(players[next]!.player, players[next]!.league));
         setStep(0);
       },
       sold ? HOLD_SOLD_MS : step === 0 ? 1100 : BID_GAP_MS,
     );
     return () => clearTimeout(timer);
-  }, [visible, sold, step, index, players, teams]);
+  }, [visible, sold, step, index, players]);
 
   // A new player swings in on its own axis, as in the live room
   useLayoutEffect(() => {
@@ -158,13 +171,14 @@ export function LiveLotTeaser({
   }, [sold]);
 
   const leader = current?.team;
-  const tint = leader?.primaryColor ?? accent;
+  const currency = lot.league.currency;
+  const tint = leader?.primaryColor ?? lot.league.featured?.accent ?? '#d4ff3a';
 
   return (
     <MoneyContext value={currency}>
       <div ref={root} className="[perspective:1100px]">
         <p className="sr-only">
-          An example of a live lot: {lot.player.name} going under the hammer.
+          An example of a live lot: {lot.player.name} going under the hammer in {lot.league.name}.
         </p>
         <div
           ref={card}
@@ -183,12 +197,15 @@ export function LiveLotTeaser({
               </span>
               Live
             </span>
-            <span className="text-small text-haze tabular">
-              Lot {String(index + 1).padStart(3, '0')}
+            <span className="flex min-w-0 items-center gap-2 text-small text-haze">
+              <span className="truncate">{lot.league.name}</span>
+              <span aria-hidden>·</span>
+              <span className="shrink-0 tabular">Lot {String(index + 1).padStart(3, '0')}</span>
             </span>
           </div>
 
-          <div className="mt-5 flex items-center gap-4 sm:gap-5">
+          {/* Tall enough for a long name, so the card keeps its size from player to player */}
+          <div className="mt-5 flex min-h-36 items-center gap-4 sm:min-h-40 sm:gap-5">
             <PlayerPhoto
               name={lot.player.name}
               imageUrl={lot.player.imageUrl}
@@ -196,7 +213,15 @@ export function LiveLotTeaser({
               className="size-24 shrink-0 rounded-card sm:size-28"
             />
             <div className="min-w-0">
-              <p className="shout truncate text-h2 leading-none sm:text-[2rem]">
+              <p
+                className={cn(
+                  'shout line-clamp-3 leading-[0.95] [overflow-wrap:anywhere] [text-wrap:balance]',
+                  // Long names step down a size so they still fit beside the photo on a phone
+                  lot.player.name.length > 14
+                    ? 'text-[1.375rem] sm:text-[1.75rem]'
+                    : 'text-h2 sm:text-[2rem]',
+                )}
+              >
                 {lot.player.name}
               </p>
               <p className="mt-2 text-small text-mist">

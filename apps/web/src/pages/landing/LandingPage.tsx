@@ -219,13 +219,8 @@ function Landing() {
                 </Suspense>
               </div>
               <div className="relative z-10">
-                {lead && showcase.length > 1 ? (
-                  <LiveLotTeaser
-                    players={showcase}
-                    teams={lead.crests}
-                    accent={lead.featured?.accent ?? '#d4ff3a'}
-                    currency={lead.currency}
-                  />
+                {showcase.length > 1 ? (
+                  <LiveLotTeaser players={showcase} presets={presets} />
                 ) : (
                   <div className="aspect-[5/4] rounded-sheet bg-deck shadow-[inset_0_0_0_1px_var(--color-rail-strong)]" />
                 )}

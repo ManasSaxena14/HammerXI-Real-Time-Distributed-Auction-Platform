@@ -107,7 +107,8 @@ export function HomePage() {
   const empty = list.length === 0;
 
   const featured = catalogue.data?.presets.filter((preset) => preset.featured) ?? [];
-  const lead = featured[0];
+  const sports = new Set(featured.map((preset) => preset.sport)).size;
+  const playerTotal = featured.reduce((sum, preset) => sum + preset.playerCount, 0);
   const showcase = catalogue.data?.showcase ?? [];
   const upcoming = catalogue.data?.upcoming ?? [];
 
@@ -126,31 +127,31 @@ export function HomePage() {
             ready-made league in one click, or build your own.
           </p>
           <div className="mt-8 flex flex-wrap items-center gap-3">
-            {lead && (
+            {featured.length > 0 && (
               <Link
-                to={`/auctions/new?preset=${lead.id}`}
+                to="/auctions/new"
                 className="sheen shout group inline-flex h-13 items-center gap-3 rounded-control bg-lime px-6 text-body text-lime-ink shadow-[0_6px_0_var(--color-lime-deep)] transition-[transform,box-shadow,background-color] duration-150 ease-snap hover:bg-lime-bright focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-lime active:translate-y-[5px] active:shadow-[0_1px_0_var(--color-lime-deep)]"
               >
                 <Gavel
                   aria-hidden
                   className="size-5 transition-transform duration-200 ease-spring group-hover:-rotate-12"
                 />
-                Start {lead.name}
+                Pick a league
               </Link>
             )}
             <Link
-              to="/auctions/new"
+              to="/auctions/new?preset=scratch"
               className="inline-flex h-13 items-center gap-2 rounded-control px-5 text-body font-semibold text-chalk shadow-[inset_0_0_0_1px_var(--color-rail-strong)] transition-[background-color,box-shadow] duration-150 hover:bg-stand focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-lime"
             >
               <Plus aria-hidden className="size-5" /> Build your own
             </Link>
           </div>
-          {lead && (
+          {featured.length > 0 && (
             <dl className="stagger mt-10 grid max-w-md grid-cols-3 gap-4">
               {[
-                ['Players', lead.playerCount],
-                ['Teams', lead.franchiseCount],
-                ['Formats', 2],
+                ['Players', playerTotal],
+                ['Leagues', featured.length],
+                ['Sports', sports],
               ].map(([label, value]) => (
                 <div key={label} className="border-l-2 border-[var(--color-rail-strong)] pl-3">
                   <dt className="tag text-haze">{label}</dt>
@@ -170,14 +171,7 @@ export function HomePage() {
             </Suspense>
           </div>
           <div className="relative z-10">
-            {lead && showcase.length > 1 ? (
-              <LiveLotTeaser
-                players={showcase}
-                teams={lead.crests}
-                accent={lead.featured?.accent ?? '#d4ff3a'}
-                currency={lead.currency}
-              />
-            ) : null}
+            {showcase.length > 1 ? <LiveLotTeaser players={showcase} presets={featured} /> : null}
           </div>
         </div>
       </header>
