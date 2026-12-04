@@ -93,6 +93,14 @@ Redis. Cricket and football are built in; the engine, rules and formats are the 
   auctioneer can pause, bring a player up, or undo, which holds the flow until they resume
 - Only teams with owners take part once two or more are taken; with fewer, every team plays and the
   auctioneer calls the bids. The Lua bid script refuses any team outside the room
+- A real auction's running order in every sport: two marquee sets of the best-rated players, then
+  sets of each kind of player in turn (for cricket: batters, fast bowlers, wicket-keepers, spinners,
+  all-rounders, then batters again), strongest first within each set. Sets an organiser names in
+  their own player list keep the order given
+- Unsold players come back once, in a final round, by default. The auction closes itself when every
+  squad is full or nobody is left to call, and the auctioneer can end it at any point
+- An All players list in the room shows the whole pool set by set, who is still to come by role, and
+  who went where for how much, so teams can plan ahead
 - Auctioneer controls for next lot, sold, unsold, pause, hold, resume and end; team owners bid from
   phones with a pinned bid bar, keyboard bidding on desktop, and a 3D sale moment with sound
 - A voice auctioneer, using the browser's own speech, calls each lot, every new price with the team

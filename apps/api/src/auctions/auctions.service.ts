@@ -42,6 +42,7 @@ import { AuctionCache } from './auction-cache.js';
 import { movePurse, purseBalances } from './ledger.js';
 import { type PlayerRow, parsePlayers } from './player-csv.js';
 import { PresetsService } from './presets.service.js';
+import { arrangeLots } from './arrange-lots.js';
 
 export interface Actor extends MembershipContext {
   userId: string;
@@ -88,7 +89,7 @@ const rulesColumns = (rules: AuctionRules) => ({
   format: rules.format ?? 'open',
   currency: rules.currency ?? 'INR',
   bidSeconds: rules.bidSeconds ?? null,
-  unsoldReturn: rules.unsoldReturn ?? false,
+  unsoldReturn: rules.unsoldReturn ?? true,
   hideUpcoming: rules.hideUpcoming ?? false,
 });
 
@@ -268,6 +269,7 @@ export class AuctionsService {
           }
         }
         await this.insertPlayers(tx, auction, pool, 1);
+        await arrangeLots(tx, auction.id, sport);
       }
       await this.audit.record(tx, {
         action: 'auction.created',

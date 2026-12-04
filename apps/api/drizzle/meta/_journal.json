@@ -134,6 +134,13 @@
       "when": 1797000005000,
       "tag": "0018_bot_teams",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1797000006000,
+      "tag": "0019_unsold_return",
+      "breakpoints": true
     }
   ]
 }

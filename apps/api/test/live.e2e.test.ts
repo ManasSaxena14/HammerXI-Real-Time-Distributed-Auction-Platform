@@ -282,7 +282,8 @@ describe('live auction', () => {
       });
     }
     await owner.browser.post(`${base}/players/import`, {
-      csv: 'Name,Role,Country,Capped,Base Price\nFar Away,BAT,Australia,yes,50 L\nLocal One,BAT,India,no,60 L\nLocal Two,BOWL,India,no,1 Cr',
+      // Sets named by the organiser keep the order they were given in
+      csv: 'Name,Role,Country,Capped,Base Price,Set\nFar Away,BAT,Australia,yes,50 L,One\nLocal One,BAT,India,no,60 L,One\nLocal Two,BOWL,India,no,1 Cr,One',
     });
     const rules = { ...auction.rules, purse: 1 * CRORE, squadMin: 1, squadMax: 1, overseasMax: 0 };
     const updated = await owner.browser.patch(base, { expectedVersion: 1, rules });

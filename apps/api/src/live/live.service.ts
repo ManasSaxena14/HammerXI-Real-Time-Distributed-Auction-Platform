@@ -14,6 +14,7 @@ import {
 } from '@hammerxi/shared';
 import { and, asc, count, eq, gt, inArray, isNull, ne, sql } from 'drizzle-orm';
 import { AuctionCache } from '../auctions/auction-cache.js';
+import { arrangeLots, shouldArrange } from '../auctions/arrange-lots.js';
 import type { Actor } from '../auctions/auctions.service.js';
 import { purseBalances } from '../auctions/ledger.js';
 import { AuditService } from '../audit/audit.service.js';
@@ -79,6 +80,9 @@ export class LiveService {
       if (auction.status !== 'ready') {
         throw new AppError('conflict', 'Mark the auction ready before starting it');
       }
+      if (await shouldArrange(tx, auctionId, auction.presetId !== null)) {
+        await arrangeLots(tx, auctionId, auction.sport);
+      }
       // Bots only ever take teams nobody owns; the choice is made afresh at each start
       await tx.update(franchises).set({ bot: false }).where(eq(franchises.auctionId, auctionId));
       if (bots.length > 0) {
@@ -122,6 +126,7 @@ export class LiveService {
     await this.store.setHeld(auctionId, false);
     await this.store.setAwayHold(auctionId, false);
     const after = await this.store.lastLot(auctionId);
+    const roundUsed = await this.store.unsoldReturned(auctionId);
     const { player, returned } = await this.database.withTenant(
       { orgId: actor.orgId },
       async (tx) => {
@@ -151,7 +156,7 @@ export class LiveService {
           return (await from(after))[0] ?? (await from(0))[0];
         };
         const first = await pick();
-        if (first || !room?.unsoldReturn) return { player: first, returned: 0 };
+        if (first || !room?.unsoldReturn || roundUsed) return { player: first, returned: 0 };
         const back = await tx
           .update(players)
           .set({ status: 'available', updatedAt: new Date() })
@@ -162,6 +167,7 @@ export class LiveService {
     );
     if (!player) throw new AppError('conflict', 'Every player has been through the hammer');
     if (returned > 0) {
+      await this.store.markUnsoldReturned(auctionId);
       await this.store.addRemainingLots(auctionId, returned);
       await this.cache.invalidate(actor.orgId, auctionId);
     }
@@ -203,28 +209,40 @@ export class LiveService {
     return this.broadcastSnapshot(actor.orgId, auctionId);
   }
 
+  // The auctioneer can call the auction off at any point. A player still under the hammer goes
+  // back unsold, as nobody has bought them.
   async end(actor: Actor, auctionId: string): Promise<LiveSnapshot> {
     await this.requireRunning(actor.orgId, auctionId);
-    if (!(await this.store.end(auctionId))) {
-      throw new AppError('conflict', 'Close the current lot before ending the auction');
-    }
+    await this.finish(actor.orgId, auctionId, actor.userId);
+    return this.broadcastSnapshot(actor.orgId, auctionId);
+  }
+
+  private async finish(orgId: string, auctionId: string, userId: string | null): Promise<boolean> {
+    // Held first, so closing the open lot does not bring the next player up
+    await this.store.setHeld(auctionId, true);
     await this.store.cancelNext(auctionId);
-    await this.database.withTenant({ userId: actor.userId, orgId: actor.orgId }, async (tx) => {
-      const auction = await this.lockAuction(tx, actor.orgId, auctionId);
+    if ((await this.store.phaseOf(auctionId)) !== 'idle') {
+      const result = await this.store.close(auctionId, { force: true, unsold: true });
+      if (result) await this.settle(orgId, auctionId, result);
+    }
+    if (!(await this.store.end(auctionId))) return false;
+    await this.database.withTenant({ userId: userId ?? SYSTEM_ACTOR, orgId }, async (tx) => {
+      const auction = await this.lockAuction(tx, orgId, auctionId);
       await tx
         .update(auctions)
         .set({ status: 'completed', version: auction.version + 1, updatedAt: new Date() })
         .where(eq(auctions.id, auctionId));
       await this.audit.record(tx, {
         action: 'auction.completed',
-        actorUserId: actor.userId,
-        organizationId: actor.orgId,
+        actorUserId: userId,
+        organizationId: orgId,
         targetType: 'auction',
         targetId: auctionId,
+        metadata: userId ? {} : { reason: 'nothing left to sell' },
       });
     });
-    await this.cache.invalidate(actor.orgId, auctionId);
-    return this.broadcastSnapshot(actor.orgId, auctionId);
+    await this.cache.invalidate(orgId, auctionId);
+    return true;
   }
 
   async bid(userId: string, input: BidInput): Promise<BidAck> {
@@ -387,28 +405,46 @@ export class LiveService {
     }
   }
 
-  // Puts the next player on the schedule, unless the flow is held, the room is not between lots,
-  // or nobody is left to bring up
+  // Puts the next player on the schedule, unless the flow is held or the room is not between lots.
+  // When nothing is left to sell (every squad is full, or the pool and its unsold round are both
+  // done) the auction closes itself.
   private async queueNext(orgId: string, auctionId: string, delayMs: number): Promise<void> {
-    if (!this.env.LIVE_AUTO_NEXT) return;
     const { phase, held, awayHold } = await this.store.phaseAndFlow(auctionId);
     if (phase !== 'idle' || held || awayHold) return;
-    if ((await this.remainingLots(orgId, auctionId)) === 0) {
-      const unsoldBack = await this.database.withTenant({ orgId }, async (tx) => {
-        const [room] = await tx
-          .select({ unsoldReturn: auctions.unsoldReturn })
-          .from(auctions)
-          .where(eq(auctions.id, auctionId));
-        if (!room?.unsoldReturn) return false;
-        const [row] = await tx
-          .select({ total: count() })
-          .from(players)
-          .where(and(eq(players.auctionId, auctionId), eq(players.status, 'unsold')));
-        return (row?.total ?? 0) > 0;
-      });
-      if (!unsoldBack) return;
+    if (await this.nothingLeftToSell(orgId, auctionId)) {
+      if (await this.finish(orgId, auctionId, null)) await this.broadcastSnapshot(orgId, auctionId);
+      return;
     }
+    if (!this.env.LIVE_AUTO_NEXT) return;
     await this.store.scheduleNext(auctionId, (await this.store.now()) + delayMs);
+  }
+
+  private async nothingLeftToSell(orgId: string, auctionId: string): Promise<boolean> {
+    const { squadMax } = await this.store.limits(auctionId);
+    const teams = Object.values((await this.store.snapshot(auctionId))?.teams ?? {});
+    if (squadMax > 0 && teams.length > 0 && teams.every((team) => team.squad >= squadMax)) {
+      return true;
+    }
+    if ((await this.remainingLots(orgId, auctionId)) > 0) return false;
+    return !(await this.unsoldCanReturn(orgId, auctionId));
+  }
+
+  // Unsold players get one more round once the list runs out, as in a real auction's accelerated
+  // round, and no more: a second pass would loop for ever on players nobody wants
+  private async unsoldCanReturn(orgId: string, auctionId: string): Promise<boolean> {
+    if (await this.store.unsoldReturned(auctionId)) return false;
+    return this.database.withTenant({ orgId }, async (tx) => {
+      const [room] = await tx
+        .select({ unsoldReturn: auctions.unsoldReturn })
+        .from(auctions)
+        .where(eq(auctions.id, auctionId));
+      if (!room?.unsoldReturn) return false;
+      const [row] = await tx
+        .select({ total: count() })
+        .from(players)
+        .where(and(eq(players.auctionId, auctionId), eq(players.status, 'unsold')));
+      return (row?.total ?? 0) > 0;
+    });
   }
 
   // --- internals -------------------------------------------------------------------------------

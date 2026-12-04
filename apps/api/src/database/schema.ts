@@ -130,7 +130,7 @@ export const auctions = pgTable('auctions', {
     .default('INR'),
   presetId: text('preset_id'),
   bidSeconds: integer('bid_seconds'),
-  unsoldReturn: boolean('unsold_return').notNull().default(false),
+  unsoldReturn: boolean('unsold_return').notNull().default(true),
   hideUpcoming: boolean('hide_upcoming').notNull().default(false),
   mode: text('mode', { enum: ['mega', 'mini', 'small'] }),
   // Filled in by the database with a random code when the auction is created

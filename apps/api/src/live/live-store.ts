@@ -671,6 +671,15 @@ export class LiveStore {
     return { phase: phase ?? null, held: held === '1', awayHold: awayHold === '1' };
   }
 
+  // Whether the room has already brought its unsold players back for their second chance
+  async unsoldReturned(auctionId: string): Promise<boolean> {
+    return (await this.redis.hget(keys(auctionId).live, 'unsoldRound')) === '1';
+  }
+
+  async markUnsoldReturned(auctionId: string): Promise<void> {
+    await this.redis.hset(keys(auctionId).live, 'unsoldRound', '1');
+  }
+
   async setAwayHold(auctionId: string, on: boolean): Promise<void> {
     await this.redis.hset(keys(auctionId).live, 'awayHold', on ? '1' : '');
   }

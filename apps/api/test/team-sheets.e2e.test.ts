@@ -183,11 +183,12 @@ describe('football team sheets', () => {
     }
     const ready = await begin(owner, base);
     const team = ready.franchises[0]!;
-    const ids = await sellTo(owner, auction, base, team.id, 3);
+    // The room calls the positions in turn, so the coach comes up last of the four
+    const ids = await sellTo(owner, auction, base, team.id, 4);
     const path = `${base}/franchises/${team.id}/sheet`;
     const squad = (await owner.browser.get(path)).json<TeamSheetView>().squad;
     const byRole = (role: PlayerSummary['role']) => squad.find((p) => p.role === role)!.id;
-    expect(ids).toHaveLength(3);
+    expect(ids).toHaveLength(4);
 
     const good = await owner.browser.request('PUT', path, {
       formation: '4-3-3',

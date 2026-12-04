@@ -18,6 +18,7 @@ import {
   BarChart3,
   Flag,
   Gavel,
+  ListOrdered,
   Lock,
   Mic,
   MicOff,
@@ -38,6 +39,7 @@ import { StartAuctionSheet } from '../../components/room/StartAuction';
 import { runBy } from '../../lib/run-by';
 import { Countdown } from '../../components/room/Countdown';
 import { NewsTicker } from '../../components/room/NewsTicker';
+import { PlayerListSheet } from '../../components/room/PlayerList';
 import { PlayerStage } from '../../components/room/PlayerStage';
 import { RollingPrice } from '../../components/room/RollingPrice';
 import { BetweenLots, BidTrail, type TrailBid, UpNext } from '../../components/room/RoomSides';
@@ -46,6 +48,7 @@ import { SoldOverlay } from '../../components/room/SoldOverlay';
 import { TeamsPanel } from '../../components/room/TeamsPanel';
 import { Button } from '../../components/ui/Button';
 import { CompetitionLogo } from '../../components/ui/CompetitionLogo';
+import { ConfirmDialog } from '../../components/ui/ConfirmDialog';
 import { Crest } from '../../components/ui/Crest';
 import { Notice } from '../../components/ui/Notice';
 import { Spinner } from '../../components/ui/Spinner';
@@ -98,6 +101,7 @@ export function RoomPage() {
   // Every result this screen has seen, newest first, for the news ticker
   const [recent, setRecent] = useState<LiveResult[]>([]);
   const [selectedTeam, setSelectedTeam] = useState<string | null>(null);
+  const [listOpen, setListOpen] = useState(false);
   const [pending, setPending] = useState(false);
   const [bidError, setBidError] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
@@ -535,6 +539,10 @@ export function RoomPage() {
                 iconOff={MicOff}
               />
             )}
+            <button type="button" onClick={() => setListOpen(true)} className={barLink}>
+              <ListOrdered className="size-4" aria-hidden />
+              <span className="max-md:sr-only">All players</span>
+            </button>
             <Link
               to={`/orgs/${orgId}/auctions/${auctionId}/projector`}
               target="_blank"
@@ -661,6 +669,18 @@ export function RoomPage() {
             remainingLots={snapshot.remainingLots}
           />
         )}
+
+        <PlayerListSheet
+          orgId={orgId}
+          auctionId={auctionId}
+          open={listOpen}
+          onOpenChange={setListOpen}
+          version={lastSeq}
+          onBlockId={lot?.playerId ?? null}
+          report={report.data}
+          teams={teamsById}
+          orderHidden={auction.rules.hideUpcoming}
+        />
 
         {result && (
           <SoldOverlay
@@ -798,6 +818,7 @@ function AuctioneerControls({
   const idle = phase === 'idle';
   // Between lots the same button holds the flow or lets it carry on
   const holding = idle ? snapshot.held : phase === 'paused';
+  const [ending, setEnding] = useState(false);
   return (
     <section
       aria-labelledby="auctioneer"
@@ -869,14 +890,28 @@ function AuctioneerControls({
         <Button
           size="sm"
           variant="ghost"
-          disabled={!idle}
           loading={busy === 'end'}
-          onClick={() => void onCommand('end')}
+          onClick={() => setEnding(true)}
           icon={<Flag className="size-4" aria-hidden />}
         >
           End
         </Button>
       </div>
+      <ConfirmDialog
+        open={ending}
+        onOpenChange={setEnding}
+        title="End the auction now?"
+        description={
+          lot
+            ? `${lot.name} is under the hammer and goes back unsold. Every player not yet called stays unsold, and the squads stand as they are.`
+            : 'Every player not yet called stays unsold, and the squads stand as they are. This cannot be undone.'
+        }
+        confirmLabel="End auction"
+        pending={busy === 'end'}
+        onConfirm={() => {
+          void onCommand('end').finally(() => setEnding(false));
+        }}
+      />
     </section>
   );
 }

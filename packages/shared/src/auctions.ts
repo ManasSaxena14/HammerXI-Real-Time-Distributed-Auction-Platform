@@ -221,7 +221,7 @@ export const auctionRulesSchema = z
     // Seconds on the clock after each bid; null keeps the server's default
     bidSeconds: z.number().int().min(3).max(60).nullable().default(null),
     // After the last player, unsold players come back in rounds until a round sells nobody
-    unsoldReturn: z.boolean().default(false),
+    unsoldReturn: z.boolean().default(true),
     // Players not yet called are hidden from everyone but the organisers, and come up in a random
     // order, so every lot is a surprise
     hideUpcoming: z.boolean().default(false),
@@ -273,7 +273,7 @@ export const defaultAuctionRules: AuctionRules = {
   format: 'open',
   currency: 'INR',
   bidSeconds: null,
-  unsoldReturn: false,
+  unsoldReturn: true,
   hideUpcoming: false,
 };
 
