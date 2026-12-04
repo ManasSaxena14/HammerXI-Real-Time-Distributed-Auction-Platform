@@ -12,12 +12,13 @@ import { ArrowUpRight, Gavel, Lock, UserRound } from 'lucide-react';
 import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Link } from 'react-router';
 import { LiveLotTeaser } from '../../components/home/LiveLotTeaser';
+import { OrderOfPlay } from '../../components/home/OrderOfPlay';
+import { useShowcase } from '../../components/home/showcase';
 import { AuthGateProvider } from '../../components/landing/AuthGate';
 import { useAuthGate } from '../../components/landing/auth-gate-context';
 import { CountUp } from '../../components/motion/CountUp';
 import { Headline, Word } from '../../components/motion/Headline';
 import { prefersReducedMotion } from '../../components/motion/motion';
-import { Ticker } from '../../components/motion/Ticker';
 import { Tilt } from '../../components/motion/Tilt';
 import { RollingPrice } from '../../components/room/RollingPrice';
 import { Crest } from '../../components/ui/Crest';
@@ -92,6 +93,7 @@ function Landing() {
   useTitle('Live player auctions for every sport');
   const gate = useAuthGate();
   const catalogue = usePresetCatalogue();
+  const show = useShowcase(catalogue.data);
   const root = useRef<HTMLDivElement>(null);
   const [scrolled, setScrolled] = useState(false);
   useReveals(root);
@@ -105,7 +107,6 @@ function Landing() {
 
   const presets = catalogue.data?.presets.filter((preset) => preset.featured) ?? [];
   const upcoming = catalogue.data?.upcoming ?? [];
-  const showcase = catalogue.data?.showcase ?? [];
   const lead = presets[0];
 
   return (
@@ -127,7 +128,7 @@ function Landing() {
       >
         <nav
           aria-label="Main"
-          className="mx-auto flex h-18 max-w-6xl items-center justify-between gap-4 px-5 sm:px-8"
+          className="mx-auto flex h-18 max-w-page items-center justify-between gap-4 px-5 sm:px-8 lg:px-12"
         >
           <Link
             to="/"
@@ -176,7 +177,7 @@ function Landing() {
             <span className="floodlight floodlight-late absolute -top-1/3 -right-1/4 h-[140%] w-1/2 origin-top" />
             <span className="absolute inset-x-0 bottom-0 h-40 bg-gradient-to-b from-transparent to-void" />
           </div>
-          <div className="mx-auto grid min-h-[min(100svh,58rem)] max-w-6xl items-center gap-12 px-5 pt-28 pb-16 sm:px-8 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] lg:gap-14 lg:pt-24">
+          <div className="mx-auto grid min-h-[min(100svh,58rem)] max-w-page items-center gap-12 px-5 pt-28 pb-16 sm:px-8 lg:px-12 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] lg:gap-14 lg:pt-24">
             <div className="relative z-10 min-w-0">
               <Headline className="text-[clamp(3rem,8.5vw,6.5rem)] leading-[0.86] [overflow-wrap:break-word]">
                 <Word>The</Word> <Word>hammer</Word> <Word className="text-lime">falls</Word>{' '}
@@ -219,8 +220,8 @@ function Landing() {
                 </Suspense>
               </div>
               <div className="relative z-10">
-                {showcase.length > 1 ? (
-                  <LiveLotTeaser players={showcase} presets={presets} />
+                {show.reel.length > 1 ? (
+                  <LiveLotTeaser reel={show.reel} onLot={show.onLot} onSold={show.onSold} />
                 ) : (
                   <div className="aspect-[5/4] rounded-sheet bg-deck shadow-[inset_0_0_0_1px_var(--color-rail-strong)]" />
                 )}
@@ -229,14 +230,17 @@ function Landing() {
           </div>
         </section>
 
-        {showcase.length > 0 && (
-          <Ticker
-            className="-rotate-1"
-            items={showcase.map((player) => `${player.name} ${player.rating}`)}
-          />
-        )}
+        <OrderOfPlay
+          reel={show.reel}
+          current={show.current}
+          sales={show.sales}
+          className="mx-auto max-w-page px-5 sm:px-8 lg:px-12"
+        />
 
-        <section id="featured" className="mx-auto max-w-6xl scroll-mt-24 px-5 py-28 sm:px-8">
+        <section
+          id="featured"
+          className="mx-auto max-w-page scroll-mt-24 px-5 py-28 sm:px-8 lg:px-12"
+        >
           <div data-reveal className="max-w-2xl">
             <h2 className="shout text-[clamp(2.25rem,5vw,3.75rem)] leading-[0.95]">
               Pick a league. <span className="text-lime">Open the floor.</span>
@@ -270,7 +274,10 @@ function Landing() {
           )}
         </section>
 
-        <section id="formats" className="mx-auto max-w-6xl scroll-mt-24 px-5 py-20 sm:px-8">
+        <section
+          id="formats"
+          className="mx-auto max-w-page scroll-mt-24 px-5 py-20 sm:px-8 lg:px-12"
+        >
           <h2
             data-reveal
             className="shout max-w-3xl text-[clamp(2.25rem,5vw,3.75rem)] leading-[0.95]"
@@ -283,7 +290,7 @@ function Landing() {
           </div>
         </section>
 
-        <section id="proof" className="mx-auto max-w-6xl scroll-mt-24 px-5 py-28 sm:px-8">
+        <section id="proof" className="mx-auto max-w-page scroll-mt-24 px-5 py-28 sm:px-8 lg:px-12">
           <div data-reveal className="max-w-2xl">
             <h2 className="shout text-[clamp(2.25rem,5vw,3.75rem)] leading-[0.95]">
               Built for the last second.
@@ -335,7 +342,7 @@ function Landing() {
 
         <section className="relative isolate overflow-hidden">
           <div aria-hidden className="absolute inset-0 -z-10 bg-lime" />
-          <div className="mx-auto flex max-w-6xl flex-col items-start gap-8 px-5 py-24 text-lime-ink sm:px-8 lg:py-32">
+          <div className="mx-auto flex max-w-page flex-col items-start gap-8 px-5 py-24 text-lime-ink sm:px-8 lg:px-12 lg:py-32">
             <h2
               data-reveal
               className="shout max-w-4xl text-[clamp(2.75rem,8vw,6.5rem)] leading-[0.88] [overflow-wrap:break-word]"
@@ -363,7 +370,7 @@ function Landing() {
         </section>
       </main>
 
-      <footer className="mx-auto flex max-w-6xl flex-col gap-6 px-5 py-14 text-small text-haze sm:px-8 md:flex-row md:items-end md:justify-between">
+      <footer className="mx-auto flex max-w-page flex-col gap-6 px-5 py-14 text-small text-haze sm:px-8 lg:px-12 md:flex-row md:items-end md:justify-between">
         <div>
           <Wordmark className="text-h2 text-chalk" />
           <p className="mt-3 max-w-sm">

@@ -8,7 +8,7 @@ import {
   type ShowcasePlayer,
 } from '@hammerxi/shared';
 import gsap from 'gsap';
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { cn } from '../../lib/cn';
 import { MoneyContext } from '../../lib/money';
 import { prefersReducedMotion } from '../motion/motion';
@@ -16,6 +16,7 @@ import { RollingPrice } from '../room/RollingPrice';
 import { Crest } from '../ui/Crest';
 import { PlayerPhoto } from '../ui/PlayerPhoto';
 import { RatingBadge } from '../ui/RatingBadge';
+import type { ReelEntry, Sale } from './showcase';
 
 const RADIUS = 22;
 const CIRCUMFERENCE = 2 * Math.PI * RADIUS;
@@ -57,24 +58,27 @@ function planLot(player: ShowcasePlayer, league: AuctionPreset): Lot {
 // the clock drains between them, and the hammer falls. It pauses off screen and stands still for
 // anyone who prefers reduced motion.
 export function LiveLotTeaser({
-  players,
-  presets,
+  reel,
+  onLot,
+  onSold,
 }: {
-  players: ShowcasePlayer[];
-  presets: AuctionPreset[];
+  reel: ReelEntry[];
+  // Told when a new lot opens and when the hammer falls, so a board beside it can follow along
+  onLot?: (index: number) => void;
+  onSold?: (index: number, sale: Sale) => void;
 }) {
-  // A player whose league is missing, or has too few teams to bid against, is left out
-  const reel = useMemo(() => {
-    const leagues = new Map(presets.map((preset) => [preset.id, preset]));
-    return players.flatMap((player) => {
-      const league = leagues.get(player.presetId);
-      return league && league.crests.length > 1 ? [{ player, league }] : [];
-    });
-  }, [players, presets]);
-  return reel.length > 1 ? <Reel players={reel} /> : null;
+  return reel.length > 1 ? <Reel players={reel} onLot={onLot} onSold={onSold} /> : null;
 }
 
-function Reel({ players }: { players: { player: ShowcasePlayer; league: AuctionPreset }[] }) {
+function Reel({
+  players,
+  onLot,
+  onSold,
+}: {
+  players: ReelEntry[];
+  onLot?: (index: number) => void;
+  onSold?: (index: number, sale: Sale) => void;
+}) {
   const [index, setIndex] = useState(0);
   const [lot, setLot] = useState<Lot>(() => planLot(players[0]!.player, players[0]!.league));
   const [step, setStep] = useState(0);
@@ -89,6 +93,17 @@ function Reel({ players }: { players: { player: ShowcasePlayer; league: AuctionP
   // The latest bid placed so far; none before the first
   const current = step > 0 ? lot.bids[step - 1] : undefined;
   const price = current?.price ?? lot.player.basePrice;
+
+  // Every photo is fetched up front, so each lot's face is ready the moment its name appears
+  useEffect(() => {
+    for (const { player } of players) new Image().src = player.imageUrl.split('#')[0]!;
+  }, [players]);
+
+  useEffect(() => onLot?.(index), [index, onLot]);
+  const winner = sold ? lot.bids.at(-1) : undefined;
+  useEffect(() => {
+    if (winner) onSold?.(index, { price: winner.price, team: winner.team });
+  }, [winner, index, onSold]);
 
   // Only run while someone can see it
   useEffect(() => {
@@ -206,7 +221,9 @@ function Reel({ players }: { players: { player: ShowcasePlayer; league: AuctionP
 
           {/* Tall enough for a long name, so the card keeps its size from player to player */}
           <div className="mt-5 flex min-h-36 items-center gap-4 sm:min-h-40 sm:gap-5">
+            {/* A fresh image per lot: reusing one would hold the last face until the new one loads */}
             <PlayerPhoto
+              key={`${index}-${lot.player.name}`}
               name={lot.player.name}
               imageUrl={lot.player.imageUrl}
               accent={tint}

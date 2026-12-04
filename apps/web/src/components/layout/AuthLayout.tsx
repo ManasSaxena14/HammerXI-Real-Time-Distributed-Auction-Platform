@@ -1,18 +1,9 @@
 import { lazy, type ReactNode, Suspense } from 'react';
 import { Link } from 'react-router';
 import { Headline, Word } from '../motion/Headline';
-import { Ticker } from '../motion/Ticker';
 import { Wordmark } from '../ui/Wordmark';
 
 const SportBall = lazy(() => import('../motion/SportBall'));
-
-const tickerItems = [
-  'Bid loud',
-  'Build your XI',
-  'Live player auctions',
-  'Every paddle counts',
-  'Going once, going twice',
-];
 
 // A slow beam swinging over the stands, like a ground's light towers warming up
 function Floodlight({ className, tint }: { className: string; tint: string }) {
@@ -52,7 +43,7 @@ export function AuthLayout({
         tint="255 62 165"
       />
 
-      <div className="relative mx-auto grid min-h-dvh max-w-7xl lg:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)]">
+      <div className="relative mx-auto grid min-h-dvh max-w-page lg:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)]">
         <section className="relative flex flex-col px-5 pt-6 sm:px-10 lg:pb-24">
           <Link to="/" className="w-fit text-h3" aria-label="HammerXI home">
             <Wordmark />
@@ -81,7 +72,7 @@ export function AuthLayout({
           </div>
         </section>
 
-        <main className="relative flex flex-col justify-center px-5 pt-4 pb-28 sm:px-10 lg:py-16">
+        <main className="relative flex flex-col justify-center px-5 pt-4 pb-12 sm:px-10 lg:py-16">
           <div className="glass w-full max-w-md animate-[rise_500ms_var(--ease-spring)] rounded-sheet p-6 max-lg:mx-auto sm:p-9 lg:ml-auto">
             <h1 className="shout text-h2">{title}</h1>
             {intro && <div className="mt-3 text-body text-mist">{intro}</div>}
@@ -89,8 +80,6 @@ export function AuthLayout({
           </div>
         </main>
       </div>
-
-      <Ticker items={tickerItems} className="absolute inset-x-[-2%] bottom-6 -rotate-2" />
     </div>
   );
 }

@@ -54,6 +54,9 @@
   --text-mega: 4.5rem;
   --text-mega--line-height: 4.25rem;
 
+  /* Pages run wide so a laptop or projector is filled, with room either side on very large screens */
+  --container-page: 100rem;
+
   --radius-control: 14px;
   --radius-card: 24px;
   --radius-sheet: 28px;

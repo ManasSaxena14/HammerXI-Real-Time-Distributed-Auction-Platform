@@ -1,7 +1,16 @@
 import type { CurrentUser } from '@hammerxi/shared';
 import { useQueryClient } from '@tanstack/react-query';
-import { Activity, ChevronsUpDown, LogOut, MailWarning, Plus, UserRound } from 'lucide-react';
-import { Link, Outlet, ScrollRestoration, useLocation, useNavigate, useParams } from 'react-router';
+import { Activity, ChevronDown, LogOut, MailWarning, Plus, UserRound } from 'lucide-react';
+import {
+  Link,
+  NavLink,
+  Outlet,
+  ScrollRestoration,
+  useLocation,
+  useNavigate,
+  useParams,
+} from 'react-router';
+import { cn } from '../../lib/cn';
 import { auth, endGuestSession } from '../../lib/neon';
 import { useOrganizations } from '../../lib/organizations';
 import { Menu, MenuContent, MenuItem, MenuLabel, MenuSeparator, MenuTrigger } from '../ui/Menu';
@@ -14,6 +23,15 @@ const initials = (name: string) =>
     .slice(0, 2)
     .map((part) => part[0]?.toUpperCase())
     .join('');
+
+// A section link: quiet until it is the page you are on, then marked with an accent rule
+const navItem = ({ isActive }: { isActive: boolean }) =>
+  cn(
+    'relative inline-flex h-10 items-center gap-1.5 rounded-control px-3 text-small font-semibold transition-colors duration-150',
+    'hover:bg-stand hover:text-chalk focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lime data-[state=open]:bg-stand data-[state=open]:text-chalk',
+    'after:absolute after:inset-x-3 after:-bottom-[13px] after:h-0.5 after:rounded-full after:bg-lime after:opacity-0 after:transition-opacity',
+    isActive ? 'text-chalk after:opacity-100' : 'text-mist',
+  );
 
 export function AppShell({ user }: { user: CurrentUser }) {
   const { orgId } = useParams();
@@ -39,45 +57,58 @@ export function AppShell({ user }: { user: CurrentUser }) {
         Skip to content
       </a>
 
-      <header className="sticky top-0 z-30 px-3 pt-3 sm:px-5 print:hidden">
-        <div className="glass mx-auto flex h-16 max-w-6xl items-center gap-2 rounded-full pr-2 pl-5 sm:gap-3">
-          <Link to="/" className="text-small sm:text-body" aria-label="HammerXI home">
+      <header className="sticky top-0 z-30 bg-void/85 shadow-[0_1px_0_var(--color-rail)] backdrop-blur-md print:hidden">
+        <div className="mx-auto flex h-16 max-w-page items-center gap-3 px-4 sm:gap-6 sm:px-8 lg:px-12">
+          <Link
+            to="/"
+            className="rounded-control text-body focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-lime sm:text-lead"
+            aria-label="HammerXI home"
+          >
             <Wordmark />
           </Link>
 
-          <Menu>
-            <MenuTrigger className="ml-1 flex h-10 min-w-0 items-center gap-2 rounded-full px-3 text-small font-semibold text-mist hover:bg-stand hover:text-chalk data-[state=open]:bg-stand data-[state=open]:text-chalk sm:ml-3 sm:text-body">
-              <span className="truncate">{current?.name ?? 'Leagues'}</span>
-              <ChevronsUpDown aria-hidden className="size-4 shrink-0 text-haze" />
-            </MenuTrigger>
-            <MenuContent align="start">
-              <MenuLabel>Your leagues</MenuLabel>
-              {organizations.data?.map((organization) => (
-                <MenuItem
-                  key={organization.id}
-                  onSelect={() => void navigate(`/orgs/${organization.id}`)}
-                >
-                  <span className="min-w-0 flex-1 truncate">{organization.name}</span>
-                  <Paddle role={organization.role} className="h-6 px-2" />
+          <nav aria-label="Main" className="flex min-w-0 items-center gap-1">
+            {/* On a phone the wordmark already leads home, so the room goes to the league menu */}
+            <NavLink to="/" end className={(state) => cn(navItem(state), 'max-sm:hidden')}>
+              Auctions
+            </NavLink>
+            <Menu>
+              <MenuTrigger className={cn(navItem({ isActive: Boolean(current) }), 'min-w-0')}>
+                <span className="truncate">{current?.name ?? 'Leagues'}</span>
+                <ChevronDown aria-hidden className="size-4 shrink-0 text-haze" />
+              </MenuTrigger>
+              <MenuContent align="start">
+                <MenuLabel>Your leagues</MenuLabel>
+                {organizations.data?.map((organization) => (
+                  <MenuItem
+                    key={organization.id}
+                    onSelect={() => void navigate(`/orgs/${organization.id}`)}
+                  >
+                    <span className="min-w-0 flex-1 truncate">{organization.name}</span>
+                    <Paddle role={organization.role} className="h-6 px-2" />
+                  </MenuItem>
+                ))}
+                {organizations.data?.length === 0 && (
+                  <p className="px-3 py-2 text-small text-haze">None yet</p>
+                )}
+                <MenuSeparator />
+                <MenuItem onSelect={() => void navigate('/?create=1')}>
+                  <Plus aria-hidden className="size-4" /> New league
                 </MenuItem>
-              ))}
-              {organizations.data?.length === 0 && (
-                <p className="px-3 py-2 text-small text-haze">None yet</p>
-              )}
-              <MenuSeparator />
-              <MenuItem onSelect={() => void navigate('/?create=1')}>
-                <Plus aria-hidden className="size-4" /> New league
-              </MenuItem>
-            </MenuContent>
-          </Menu>
+              </MenuContent>
+            </Menu>
+          </nav>
 
           <div className="ml-auto flex items-center gap-2">
             <Link
               to="/auctions/new"
-              className="sheen shout inline-flex h-11 items-center gap-2 rounded-full bg-lime px-4 text-small text-lime-ink shadow-[0_4px_0_var(--color-lime-deep)] transition-[transform,box-shadow,background-color] duration-150 ease-snap hover:bg-lime-bright active:translate-y-[3px] active:shadow-[0_1px_0_var(--color-lime-deep)] sm:px-5"
+              aria-label="Create auction"
+              className="inline-flex h-11 items-center gap-2 rounded-control bg-lime px-3 text-small font-bold text-lime-ink transition-[transform,background-color] duration-150 ease-snap hover:bg-lime-bright focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lime active:scale-[0.97] sm:px-4"
             >
               <Plus aria-hidden className="size-4" />
-              <span className="max-sm:sr-only">Create auction</span>
+              <span aria-hidden className="max-sm:hidden">
+                Create auction
+              </span>
             </Link>
             {!user.emailVerified && !user.guest && (
               <Link
@@ -90,7 +121,7 @@ export function AppShell({ user }: { user: CurrentUser }) {
             <Menu>
               <MenuTrigger
                 aria-label={`Account menu for ${user.displayName}`}
-                className="shout flex size-11 items-center justify-center rounded-full bg-lime text-small text-lime-ink transition-transform duration-150 ease-spring hover:scale-105 data-[state=open]:scale-95"
+                className="flex size-11 items-center justify-center rounded-full bg-stand text-small font-bold text-chalk shadow-[inset_0_0_0_1px_var(--color-rail-strong)] transition-[background-color,transform] duration-150 ease-snap hover:bg-rail focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lime active:scale-95"
               >
                 {initials(user.displayName)}
               </MenuTrigger>
@@ -130,7 +161,7 @@ export function AppShell({ user }: { user: CurrentUser }) {
       </header>
 
       <ScrollRestoration />
-      <main id="main" className="mx-auto max-w-6xl px-5 pt-12 pb-24 sm:px-8">
+      <main id="main" className="mx-auto max-w-page px-5 pt-10 pb-24 sm:px-8 lg:px-12">
         {/* Keyed by section, so moving between leagues animates but switching a league's tabs does not */}
         <div key={section} className="animate-[rise_380ms_var(--ease-snap)]">
           <Outlet />

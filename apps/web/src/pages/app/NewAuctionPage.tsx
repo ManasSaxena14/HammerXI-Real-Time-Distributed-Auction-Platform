@@ -66,7 +66,7 @@ export function NewAuctionPage() {
 function LeaguePicker({ presets }: { presets: AuctionPreset[] }) {
   useTitle('Choose a league');
   return (
-    <div className="mx-auto flex max-w-5xl flex-col gap-10">
+    <div className="flex flex-col gap-10">
       <div>
         <BackLink to="/">All auctions</BackLink>
         <h1 className="shout mt-5 text-[clamp(2rem,6vw,3.5rem)] leading-[0.92]">Choose a league</h1>
@@ -75,7 +75,7 @@ function LeaguePicker({ presets }: { presets: AuctionPreset[] }) {
           room.
         </p>
       </div>
-      <ul className="stagger grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+      <ul className="stagger grid gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
         {presets.map((preset) => (
           <li key={preset.id}>
             <Link
@@ -236,7 +236,7 @@ function ControlRoomPage({ preset }: { preset: AuctionPreset | null }) {
   const showPicker = (catalogue.data?.presets.length ?? 0) > 0;
 
   return (
-    <div className="mx-auto flex max-w-6xl flex-col gap-8">
+    <div className="flex flex-col gap-8">
       <header>
         <BackLink to={showPicker ? '/auctions/new' : '/'}>
           {showPicker ? 'All leagues' : 'All auctions'}

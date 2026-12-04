@@ -5,8 +5,9 @@ import { type FormEvent, lazy, Suspense, useEffect, useRef } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
 import { FeaturedCard, UpcomingCard } from '../../components/auctions/FeaturedCard';
 import { LiveLotTeaser } from '../../components/home/LiveLotTeaser';
+import { OrderOfPlay } from '../../components/home/OrderOfPlay';
+import { useShowcase } from '../../components/home/showcase';
 import { CountUp } from '../../components/motion/CountUp';
-import { Ticker } from '../../components/motion/Ticker';
 import { Headline, Word } from '../../components/motion/Headline';
 import { Tilt } from '../../components/motion/Tilt';
 import { Button } from '../../components/ui/Button';
@@ -90,6 +91,7 @@ export function HomePage() {
   const { data: user } = useCurrentUser();
   const organizations = useOrganizations();
   const catalogue = usePresetCatalogue();
+  const show = useShowcase(catalogue.data);
   const [params] = useSearchParams();
   const firstName = user?.displayName.split(' ')[0] ?? 'there';
 
@@ -109,7 +111,6 @@ export function HomePage() {
   const featured = catalogue.data?.presets.filter((preset) => preset.featured) ?? [];
   const sports = new Set(featured.map((preset) => preset.sport)).size;
   const playerTotal = featured.reduce((sum, preset) => sum + preset.playerCount, 0);
-  const showcase = catalogue.data?.showcase ?? [];
   const upcoming = catalogue.data?.upcoming ?? [];
 
   return (
@@ -171,17 +172,14 @@ export function HomePage() {
             </Suspense>
           </div>
           <div className="relative z-10">
-            {showcase.length > 1 ? <LiveLotTeaser players={showcase} presets={featured} /> : null}
+            {show.reel.length > 1 ? (
+              <LiveLotTeaser reel={show.reel} onLot={show.onLot} onSold={show.onSold} />
+            ) : null}
           </div>
         </div>
       </header>
 
-      {showcase.length > 0 && (
-        <Ticker
-          className="-mx-3 -rotate-1 sm:-mx-5 lg:-mx-8"
-          items={showcase.map((player) => `${player.name} ${player.rating}`)}
-        />
-      )}
+      <OrderOfPlay reel={show.reel} current={show.current} sales={show.sales} />
 
       <section aria-labelledby="featured-heading">
         <h2 id="featured-heading" className="tag text-haze">
