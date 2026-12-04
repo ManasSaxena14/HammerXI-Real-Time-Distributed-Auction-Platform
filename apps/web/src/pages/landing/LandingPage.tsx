@@ -249,7 +249,7 @@ function Landing() {
               Ready-made auctions with their teams, purses and player pools already set.
             </p>
           </div>
-          <div className="mt-12 grid grid-cols-1 gap-5 lg:grid-cols-2">
+          <div className="mt-12 grid grid-cols-1 gap-5 lg:auto-rows-fr lg:grid-cols-2">
             {catalogue.isPending
               ? [0, 1].map((key) => (
                   <div key={key} className="h-80 motion-safe:animate-pulse rounded-sheet bg-deck" />
@@ -414,12 +414,12 @@ function LeagueCard({
 }) {
   const accent = preset.featured?.accent ?? '#f2b33d';
   return (
-    <div data-reveal className={cn(wide && 'lg:col-span-2')}>
-      <Tilt max={4}>
+    <div data-reveal className={cn('h-full', wide && 'lg:col-span-2')}>
+      <Tilt max={4} className="h-full">
         <button
           type="button"
           onClick={onStart}
-          className="spotlight group relative flex min-h-80 w-full flex-col justify-between gap-10 overflow-hidden rounded-sheet bg-deck p-7 text-left transition-transform duration-200 ease-snap active:scale-[0.99] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-gold sm:p-9"
+          className="spotlight group relative flex h-full min-h-80 w-full flex-col gap-10 overflow-hidden rounded-sheet bg-deck p-7 text-left transition-transform duration-200 ease-snap active:scale-[0.99] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-gold sm:p-9"
           style={{
             backgroundImage: `radial-gradient(100% 120% at 100% 0%, ${accent}40, transparent 62%)`,
             boxShadow: `inset 0 0 0 1px ${accent}45`,
@@ -436,7 +436,7 @@ function LeagueCard({
               <ArrowUpRight aria-hidden className="size-5" />
             </span>
           </div>
-          <div className="min-w-0">
+          <div className="min-w-0 flex-1">
             <h3
               className={cn(
                 'shout leading-[0.9] [overflow-wrap:break-word]',

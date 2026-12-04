@@ -224,11 +224,11 @@ export function HomePage() {
         </div>
         <div className="stagger grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
           {list.map((organization, index) => (
-            <Tilt key={organization.id}>
+            <Tilt key={organization.id} className="h-full">
               <Link
                 to={`/orgs/${organization.id}`}
                 className={cn(
-                  'spotlight group relative flex min-h-56 flex-col justify-between overflow-hidden rounded-card p-6 transition-transform duration-200 ease-snap active:scale-[0.98]',
+                  'spotlight group relative flex h-full min-h-56 flex-col justify-between overflow-hidden rounded-card p-6 transition-transform duration-200 ease-snap active:scale-[0.98]',
                   finishes[index % finishes.length],
                 )}
               >

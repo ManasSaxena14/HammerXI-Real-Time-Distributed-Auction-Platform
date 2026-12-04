@@ -51,3 +51,68 @@ describe('bot valuations', () => {
     );
   });
 });
+
+// A whole auction between bots alone, run lot by lot with the bidding rules of the room: every
+// bot must finish with a full squad and never overspend
+describe('an auction run by bots alone', () => {
+  const lakh = 100_000;
+  const steps = [
+    { upTo: 2 * CRORE, step: 10 * lakh },
+    { upTo: 5 * CRORE, step: 25 * lakh },
+    { upTo: 10 * CRORE, step: 50 * lakh },
+    { upTo: null, step: CRORE },
+  ];
+  const next = (price: number) =>
+    price + steps.find((band) => band.upTo === null || price < band.upTo)!.step;
+
+  it('fills every squad within every purse, bringing unsold players back', () => {
+    interface SimTeam {
+      id: string;
+      state: { purse: number; squad: number; overseas: number };
+    }
+    const teams: SimTeam[] = Array.from({ length: 8 }, (_, i) => ({
+      id: `bot-${i}`,
+      state: { purse: 60 * CRORE, squad: 0, overseas: 0 },
+    }));
+    const pool = Array.from({ length: 50 }, (_, i) => {
+      const rating = 99 - Math.floor(i / 2.6);
+      const basePrice =
+        rating >= 95 ? 2 * CRORE : rating >= 90 ? 1.5 * CRORE : rating >= 86 ? CRORE : 50 * lakh;
+      return { playerId: `player-${i}`, rating, basePrice, overseas: i % 7 === 0 };
+    });
+    const room = { teams: teams.map((t) => t.id), squadMin: 5, squadMax: 5, overseasMax: 5 };
+
+    for (let round = 0; round < 3; round++) {
+      const unsold: typeof pool = [];
+      for (const lot of pool) {
+        const floor = Math.min(...pool.map((p) => p.basePrice));
+        let price = lot.basePrice;
+        let leader: SimTeam | null = null;
+        for (;;) {
+          const amount: number = leader ? next(price) : price;
+          const keen: SimTeam[] = teams.filter(
+            (team) =>
+              team !== leader &&
+              team.state.purse >= amount &&
+              botCeiling(lot, team.id, team.state, { ...room, floor }) >= amount,
+          );
+          if (keen.length === 0) break;
+          leader = keen[Math.floor(taste(lot.playerId, String(amount)) * keen.length)]!;
+          price = amount;
+        }
+        if (leader) {
+          leader.state.purse -= price;
+          leader.state.squad += 1;
+          if (lot.overseas) leader.state.overseas += 1;
+        } else unsold.push(lot);
+      }
+      pool.splice(0, pool.length, ...unsold);
+      if (teams.every((team) => team.state.squad === 5)) break;
+    }
+
+    for (const team of teams) {
+      expect(team.state.squad).toBe(5);
+      expect(team.state.purse).toBeGreaterThanOrEqual(0);
+    }
+  });
+});

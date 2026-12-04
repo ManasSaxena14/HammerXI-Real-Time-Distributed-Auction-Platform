@@ -52,7 +52,11 @@ function OwnerSelect({ team, editable }: { team: FranchiseSummary; editable: boo
   if (!editable) {
     return (
       <p className="text-small text-haze">
-        {team.owner ? `Run by ${team.owner.displayName}` : 'No owner yet'}
+        {team.owner
+          ? `Run by ${team.owner.displayName}`
+          : team.bot
+            ? 'Run by a bot'
+            : 'No owner yet'}
       </p>
     );
   }

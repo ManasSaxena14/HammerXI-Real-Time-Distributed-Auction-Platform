@@ -209,28 +209,33 @@ export function ProjectorPage() {
         </main>
 
         <footer className="grid auto-cols-fr grid-flow-col gap-[0.8vw]">
-          {[...teams.values()].map((team) => {
-            const live = snapshot.teams[team.id];
-            const leading = lot?.leaderId === team.id;
-            return (
-              <div
-                key={team.id}
-                className={cn(
-                  'flex min-w-0 flex-col items-center gap-[0.8vh] rounded-[1vw] bg-deck px-2 py-[1.4vh] transition-[box-shadow,transform] duration-300 ease-snap',
-                  leading
-                    ? '-translate-y-[0.6vh] shadow-[inset_0_0_0_2px_var(--color-gold)]'
-                    : 'shadow-[inset_0_0_0_1px_var(--color-rail)]',
-                )}
-              >
-                <Crest franchise={team} className="size-[2.6vw]" />
-                <span className="shout text-[0.9vw]">{team.code}</span>
-                <span className="text-[0.95vw] font-semibold text-gold tabular">
-                  {money(live?.purse ?? 0)}
-                </span>
-                <span className="text-[0.75vw] text-haze tabular">{live?.squad ?? 0} players</span>
-              </div>
-            );
-          })}
+          {[...teams.values()]
+            // Only the teams taking part; one sitting this auction out has no place on the big screen
+            .filter((team) => team.id in snapshot.teams)
+            .map((team) => {
+              const live = snapshot.teams[team.id];
+              const leading = lot?.leaderId === team.id;
+              return (
+                <div
+                  key={team.id}
+                  className={cn(
+                    'flex min-w-0 flex-col items-center gap-[0.8vh] rounded-[1vw] bg-deck px-2 py-[1.4vh] transition-[box-shadow,transform] duration-300 ease-snap',
+                    leading
+                      ? '-translate-y-[0.6vh] shadow-[inset_0_0_0_2px_var(--color-gold)]'
+                      : 'shadow-[inset_0_0_0_1px_var(--color-rail)]',
+                  )}
+                >
+                  <Crest franchise={team} className="size-[2.6vw]" />
+                  <span className="shout text-[0.9vw]">{team.code}</span>
+                  <span className="text-[0.95vw] font-semibold text-gold tabular">
+                    {money(live?.purse ?? 0)}
+                  </span>
+                  <span className="text-[0.75vw] text-haze tabular">
+                    {live?.squad ?? 0} players
+                  </span>
+                </div>
+              );
+            })}
         </footer>
 
         {result && (
