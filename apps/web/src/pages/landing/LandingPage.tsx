@@ -38,6 +38,7 @@ import { usePresetCatalogue } from '../../lib/auctions';
 import { cn } from '../../lib/cn';
 import { useTitle } from '../../lib/useTitle';
 import { CompetitionLogo } from '../../components/ui/CompetitionLogo';
+import { SportField } from '../../components/ui/SportField';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -495,12 +496,25 @@ function LeagueCard({
         <button
           type="button"
           onClick={onStart}
-          className="spotlight group relative flex h-full min-h-80 w-full flex-col gap-10 overflow-hidden rounded-sheet bg-deck p-7 text-left transition-transform duration-200 ease-snap active:scale-[0.99] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-gold sm:p-9"
-          style={{
-            backgroundImage: `radial-gradient(100% 120% at 100% 0%, ${accent}40, transparent 62%)`,
-            boxShadow: `inset 0 0 0 1px ${accent}45`,
-          }}
+          className="spotlight group relative isolate flex h-full min-h-80 w-full flex-col gap-10 overflow-hidden rounded-sheet bg-deck p-7 text-left transition-transform duration-200 ease-snap active:scale-[0.99] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-gold sm:p-9"
+          style={{ boxShadow: `inset 0 0 0 1px ${accent}38` }}
         >
+          {/* The sport's own markings, in the league's colour, in place of a colour wash */}
+          <span
+            aria-hidden
+            className="pointer-events-none absolute inset-y-0 right-0 -z-10 w-[62%] [mask-image:linear-gradient(to_left,black_35%,transparent)]"
+            style={{ color: accent }}
+          >
+            <SportField
+              sport={preset.sport}
+              className="absolute top-1/2 -right-[6%] h-[115%] -translate-y-1/2 -rotate-6 opacity-30 transition-[transform,opacity] duration-500 ease-snap group-hover:-rotate-3 group-hover:scale-105 group-hover:opacity-45"
+            />
+          </span>
+          <span
+            aria-hidden
+            className="absolute top-0 left-7 h-1 w-14 rounded-b-full sm:left-9"
+            style={{ background: accent }}
+          />
           <div className="flex items-start justify-between gap-4">
             <div className="flex items-center gap-4">
               <CompetitionLogo src={preset.logoUrl} name={preset.name} className="size-16" />

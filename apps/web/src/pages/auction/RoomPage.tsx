@@ -37,7 +37,7 @@ import { AutoBid } from '../../components/room/AutoBid';
 import { StartAuctionSheet } from '../../components/room/StartAuction';
 import { runBy } from '../../lib/run-by';
 import { Countdown } from '../../components/room/Countdown';
-import { LiveWire } from '../../components/room/LiveWire';
+import { NewsTicker } from '../../components/room/NewsTicker';
 import { PlayerStage } from '../../components/room/PlayerStage';
 import { RollingPrice } from '../../components/room/RollingPrice';
 import { BetweenLots, BidTrail, type TrailBid, UpNext } from '../../components/room/RoomSides';
@@ -95,6 +95,8 @@ export function RoomPage() {
   const [soundOn, setSoundOn] = useState(true);
   const [voiceOn, setVoiceOn] = useState(Announcer.supported());
   const [result, setResult] = useState<LiveResult | null>(null);
+  // Every result this screen has seen, newest first, for the news ticker
+  const [recent, setRecent] = useState<LiveResult[]>([]);
   const [selectedTeam, setSelectedTeam] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
   const [bidError, setBidError] = useState<string | null>(null);
@@ -116,6 +118,9 @@ export function RoomPage() {
   const onResult = useCallback(
     (outcome: LiveResult) => {
       setResult(outcome);
+      setRecent((current) =>
+        [outcome, ...current.filter((item) => item.seq !== outcome.seq)].slice(0, 8),
+      );
       if (outcome.type === 'sold') {
         sound.current.sold();
         const buyer = outcome.franchiseId ? teamsByIdRef.current.get(outcome.franchiseId) : null;
@@ -385,8 +390,8 @@ export function RoomPage() {
               onClick={() => void placeBid()}
               disabled={!canBid}
               className={cn(
-                'sheen shout relative flex min-h-20 w-full items-center justify-center gap-4 rounded-sheet px-5 text-[clamp(1.25rem,2.4vw,1.75rem)] transition-[transform,box-shadow,background-color,opacity] duration-150 ease-snap',
-                'bg-gold text-gold-ink shadow-[0_8px_0_var(--color-gold-deep)] enabled:hover:bg-gold-bright enabled:active:translate-y-[7px] enabled:active:shadow-[0_1px_0_var(--color-gold-deep)]',
+                'sheen shout relative flex min-h-28 w-full flex-col items-center justify-center gap-1 rounded-sheet px-5 py-4 text-[clamp(1.75rem,3vw,2.5rem)] leading-none transition-[transform,box-shadow,background-color,opacity] duration-150 ease-snap sm:min-h-32',
+                'bg-gold text-gold-ink shadow-[0_10px_0_var(--color-gold-deep),0_30px_60px_-20px_rgb(242_179_61/0.45)] enabled:hover:bg-gold-bright enabled:active:translate-y-[9px] enabled:active:shadow-[0_1px_0_var(--color-gold-deep)]',
                 'focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-gold',
                 'disabled:cursor-not-allowed disabled:bg-stand disabled:text-smoke disabled:shadow-none',
               )}
@@ -405,9 +410,11 @@ export function RoomPage() {
                 'Purse too low'
               ) : (
                 <>
-                  Bid {formatMoney(nextAmount, currency)}
-                  {bidderTeam && biddableTeamIds.length > 1 && (
-                    <span className="text-body opacity-70">for {bidderTeam.code}</span>
+                  <span className="tabular">Bid {formatMoney(nextAmount, currency)}</span>
+                  {bidderTeam && (
+                    <span className="font-sans text-small font-bold tracking-normal normal-case opacity-70">
+                      for {bidderTeam.name}
+                    </span>
                   )}
                 </>
               )}
@@ -454,7 +461,7 @@ export function RoomPage() {
 
   return (
     <MoneyContext value={currency}>
-      <div className="flex flex-col gap-6">
+      <div className="flex flex-col gap-6 pb-14">
         <div aria-live="polite" className="sr-only">
           {announcement}
         </div>
@@ -572,16 +579,7 @@ export function RoomPage() {
           </Notice>
         )}
 
-        {snapshot && (
-          <LiveWire
-            report={report.data}
-            lastResult={snapshot.lastResult}
-            teams={inPlay}
-            remainingLots={snapshot.remainingLots}
-          />
-        )}
-
-        <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_21rem] xl:grid-cols-[17rem_minmax(0,1fr)_21rem] xl:gap-8">
+        <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_23rem] xl:grid-cols-[17rem_minmax(0,1fr)_23rem] xl:gap-8">
           <aside
             aria-label="Teams in the room"
             className="hidden flex-col gap-3 xl:sticky xl:top-20 xl:flex"
@@ -611,7 +609,7 @@ export function RoomPage() {
                   />
                 </PlayerStage>
                 {/* Pinned to the bottom of a phone screen, so a team owner never scrolls to bid */}
-                {paddle && <div className="sticky bottom-3 z-20 lg:hidden">{paddle}</div>}
+                {paddle && <div className="sticky bottom-15 z-20 lg:hidden">{paddle}</div>}
                 {autoBid && <div className="lg:hidden">{autoBid}</div>}
               </>
             ) : (
@@ -653,6 +651,16 @@ export function RoomPage() {
             </div>
           </aside>
         </div>
+
+        {snapshot && (
+          <NewsTicker
+            lot={lot}
+            report={report.data}
+            recent={recent.length > 0 ? recent : snapshot.lastResult ? [snapshot.lastResult] : []}
+            teams={inPlay}
+            remainingLots={snapshot.remainingLots}
+          />
+        )}
 
         {result && (
           <SoldOverlay

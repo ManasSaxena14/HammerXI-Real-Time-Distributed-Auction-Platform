@@ -4,6 +4,7 @@ import { Link } from 'react-router';
 import { Tilt } from '../motion/Tilt';
 import { Crest } from '../ui/Crest';
 import { CompetitionLogo } from '../ui/CompetitionLogo';
+import { SportField } from '../ui/SportField';
 
 // A ready-made auction on the home page: its teams, its size and one click to start it
 export function FeaturedCard({ preset }: { preset: AuctionPreset }) {
@@ -12,12 +13,25 @@ export function FeaturedCard({ preset }: { preset: AuctionPreset }) {
     <Tilt max={5} className="h-full">
       <Link
         to={`/auctions/new?preset=${preset.id}`}
-        className="spotlight group relative flex h-full min-h-72 flex-col gap-8 overflow-hidden rounded-sheet bg-deck p-6 transition-transform duration-200 ease-snap active:scale-[0.99] sm:p-7"
-        style={{
-          backgroundImage: `radial-gradient(110% 90% at 100% 0%, ${accent}38, transparent 60%)`,
-          boxShadow: `inset 0 0 0 1px ${accent}40`,
-        }}
+        className="spotlight group relative isolate flex h-full min-h-72 flex-col gap-8 overflow-hidden rounded-sheet bg-deck p-6 transition-transform duration-200 ease-snap active:scale-[0.99] sm:p-7"
+        style={{ boxShadow: `inset 0 0 0 1px ${accent}38` }}
       >
+        {/* The sport's own markings, in the league's colour, in place of a colour wash */}
+        <span
+          aria-hidden
+          className="pointer-events-none absolute inset-y-0 right-0 -z-10 w-[62%] [mask-image:linear-gradient(to_left,black_35%,transparent)]"
+          style={{ color: accent }}
+        >
+          <SportField
+            sport={preset.sport}
+            className="absolute top-1/2 -right-[6%] h-[115%] -translate-y-1/2 -rotate-6 opacity-30 transition-[transform,opacity] duration-500 ease-snap group-hover:-rotate-3 group-hover:scale-105 group-hover:opacity-45"
+          />
+        </span>
+        <span
+          aria-hidden
+          className="absolute top-0 left-7 h-1 w-14 rounded-b-full sm:left-9"
+          style={{ background: accent }}
+        />
         <div className="flex items-start justify-between gap-3">
           <div className="flex items-center gap-3">
             <CompetitionLogo src={preset.logoUrl} name={preset.name} className="size-14" />

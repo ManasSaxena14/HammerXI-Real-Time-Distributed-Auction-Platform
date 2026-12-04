@@ -99,6 +99,21 @@ describe('the flow of a live room', () => {
     ).toMatchObject({ ok: false, code: 'no_team' });
   });
 
+  it('lets only the host bring the hammer down', async () => {
+    const { host, auction, base } = await room();
+    const owner = await signUp(t);
+    await owner.browser.post(`/api/rooms/${auction.joinCode}/join`, {
+      displayName: 'Riya',
+      franchiseId: auction.franchises[0]!.id,
+    });
+    await start(host.browser, base, auction.version);
+    await host.browser.post(`${base}/live/next`);
+    for (const action of ['sold', 'unsold', 'pause', 'next']) {
+      expect((await owner.browser.post(`${base}/live/${action}`)).statusCode).toBe(403);
+    }
+    expect((await snapshotOf(host.browser, base)).phase).toBe('bidding');
+  });
+
   it('keeps every team in play when fewer than two have owners', async () => {
     const { host, auction, base } = await room();
     const started = await start(host.browser, base, auction.version);

@@ -244,6 +244,13 @@
   animation-delay: 320ms;
 }
 
+/* The news ticker slides one copy of its stories, then starts again where the second begins */
+@keyframes marquee {
+  to {
+    transform: translateX(-50%);
+  }
+}
+
 @keyframes rise {
   from {
     opacity: 0;
