@@ -2,7 +2,7 @@ import { cn } from '../../lib/cn';
 
 const tier = (rating: number) =>
   rating >= 90
-    ? 'bg-lime text-lime-ink'
+    ? 'bg-gold text-gold-ink'
     : rating >= 80
       ? 'bg-chalk text-void'
       : rating >= 70

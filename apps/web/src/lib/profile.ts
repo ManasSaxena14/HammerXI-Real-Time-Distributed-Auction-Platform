@@ -19,6 +19,12 @@ export function profileTags(role: PlayerRole, stats: PlayerStats | null): string
     if (stats.matches >= 120) tags.push('Veteran');
     return tags;
   }
+  const wrestling = stats?.wrestling;
+  if (wrestling && stats) {
+    const tags: string[] = [];
+    if (wrestling.nickname) tags.push(wrestling.nickname);
+    return tags;
+  }
   const basketball = stats?.basketball;
   if (basketball) {
     const tags: string[] = [];

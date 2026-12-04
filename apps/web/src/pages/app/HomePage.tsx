@@ -29,8 +29,8 @@ const SportBall = lazy(() => import('../../components/motion/SportBall'));
 
 // Cards cycle through three looks so a grid of leagues never reads as one repeated tile
 const finishes = [
-  'bg-lime text-lime-ink [--muted:rgb(13_18_0/0.62)]',
-  'bg-pink text-pink-ink [--muted:rgb(31_0_17/0.6)]',
+  'bg-gold text-gold-ink [--muted:rgb(13_18_0/0.62)]',
+  'bg-coral text-coral-ink [--muted:rgb(31_0_17/0.6)]',
   'glass text-chalk [--muted:var(--color-haze)]',
 ];
 
@@ -117,11 +117,11 @@ export function HomePage() {
     <div className="flex flex-col gap-16">
       <header className="relative grid items-center gap-10 overflow-x-clip lg:overflow-x-visible lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] lg:gap-14">
         <div className="relative z-10">
-          <p className="tag text-pink">Hey {firstName}</p>
+          <p className="tag text-coral">Hey {firstName}</p>
           <Headline className="mt-4 max-w-3xl text-[clamp(2.5rem,7vw,5.25rem)] leading-[0.9]">
             <Word>Pick</Word> <Word>an</Word> <Word>auction.</Word>{' '}
-            <Word className="text-lime">Bring</Word> <Word className="text-lime">the</Word>{' '}
-            <Word className="text-lime">hammer.</Word>
+            <Word className="text-gold">Bring</Word> <Word className="text-gold">the</Word>{' '}
+            <Word className="text-gold">hammer.</Word>
           </Headline>
           <p className="mt-5 max-w-xl text-lead text-mist">
             Run a live player auction where every bid lands on every screen at once. Start a
@@ -131,7 +131,7 @@ export function HomePage() {
             {featured.length > 0 && (
               <Link
                 to="/auctions/new"
-                className="sheen shout group inline-flex h-13 items-center gap-3 rounded-control bg-lime px-6 text-body text-lime-ink shadow-[0_6px_0_var(--color-lime-deep)] transition-[transform,box-shadow,background-color] duration-150 ease-snap hover:bg-lime-bright focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-lime active:translate-y-[5px] active:shadow-[0_1px_0_var(--color-lime-deep)]"
+                className="sheen shout group inline-flex h-13 items-center gap-3 rounded-control bg-gold px-6 text-body text-gold-ink shadow-[0_6px_0_var(--color-gold-deep)] transition-[transform,box-shadow,background-color] duration-150 ease-snap hover:bg-gold-bright focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-gold active:translate-y-[5px] active:shadow-[0_1px_0_var(--color-gold-deep)]"
               >
                 <Gavel
                   aria-hidden
@@ -142,7 +142,7 @@ export function HomePage() {
             )}
             <Link
               to="/auctions/new?preset=scratch"
-              className="inline-flex h-13 items-center gap-2 rounded-control px-5 text-body font-semibold text-chalk shadow-[inset_0_0_0_1px_var(--color-rail-strong)] transition-[background-color,box-shadow] duration-150 hover:bg-stand focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-lime"
+              className="inline-flex h-13 items-center gap-2 rounded-control px-5 text-body font-semibold text-chalk shadow-[inset_0_0_0_1px_var(--color-rail-strong)] transition-[background-color,box-shadow] duration-150 hover:bg-stand focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-gold"
             >
               <Plus aria-hidden className="size-5" /> Build your own
             </Link>
@@ -195,7 +195,7 @@ export function HomePage() {
           </Notice>
         ) : (
           <>
-            <div className="stagger mt-5 grid gap-5 lg:grid-cols-2">
+            <div className="stagger mt-5 grid gap-5 lg:auto-rows-fr lg:grid-cols-2">
               {featured.map((preset) => (
                 <FeaturedCard key={preset.id} preset={preset} />
               ))}

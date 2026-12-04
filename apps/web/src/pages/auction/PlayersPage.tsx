@@ -48,26 +48,34 @@ const roleShort: Record<PlayerRole, string> = {
   small_forward: 'SF',
   power_forward: 'PF',
   center: 'C',
+  powerhouse: 'PWR',
+  high_flyer: 'FLY',
+  technician: 'TEC',
+  brawler: 'BRW',
 };
 
 const roleTint: Record<PlayerRole, string> = {
-  batter: 'bg-lime/15 text-lime',
-  wicket_keeper: 'bg-pink/15 text-pink',
+  batter: 'bg-gold/15 text-gold',
+  wicket_keeper: 'bg-coral/15 text-coral',
   all_rounder: 'bg-chalk/10 text-chalk',
   bowler: 'bg-[#5ab0ff]/15 text-[#8cc8ff]',
-  goalkeeper: 'bg-pink/15 text-pink',
+  goalkeeper: 'bg-coral/15 text-coral',
   defender: 'bg-[#5ab0ff]/15 text-[#8cc8ff]',
   midfielder: 'bg-chalk/10 text-chalk',
-  forward: 'bg-lime/15 text-lime',
+  forward: 'bg-gold/15 text-gold',
   coach: 'bg-chalk/10 text-mist',
-  raider: 'bg-lime/15 text-lime',
+  raider: 'bg-gold/15 text-gold',
   kabaddi_defender: 'bg-[#5ab0ff]/15 text-[#8cc8ff]',
   kabaddi_all_rounder: 'bg-chalk/10 text-chalk',
-  point_guard: 'bg-lime/15 text-lime',
-  shooting_guard: 'bg-lime/15 text-lime',
+  point_guard: 'bg-gold/15 text-gold',
+  shooting_guard: 'bg-gold/15 text-gold',
   small_forward: 'bg-chalk/10 text-chalk',
   power_forward: 'bg-[#5ab0ff]/15 text-[#8cc8ff]',
-  center: 'bg-pink/15 text-pink',
+  center: 'bg-coral/15 text-coral',
+  powerhouse: 'bg-coral/15 text-coral',
+  high_flyer: 'bg-gold/15 text-gold',
+  technician: 'bg-[#5ab0ff]/15 text-[#8cc8ff]',
+  brawler: 'bg-chalk/10 text-chalk',
 };
 
 const SAMPLE_CSV: Record<Sport, string> = {
@@ -87,6 +95,10 @@ Vikas Singh,All-rounder,India,no,10 L,All-rounders`,
 Jalen Cole,PG,United States,yes,4000000,Guards
 Marco Silva,SF,Brazil,yes,2500000,Wings
 Ivan Petrov,C,Serbia,no,1000000,Bigs`,
+  wrestling: `Name,Role,Country,Capped,Base Price,Set
+Max Steel,Powerhouse,United States,yes,2 Cr,Main eventers
+Kai Storm,High-flyer,Mexico,yes,1 Cr,Main eventers
+Rory Vance,Technician,Canada,no,50 L,Rising stars`,
 };
 
 function useRefreshPool() {
@@ -135,8 +147,8 @@ function ImportPlayers() {
 
   return (
     <div className="flex flex-col gap-5">
-      <label className="flex cursor-pointer flex-col items-center gap-3 rounded-card bg-pit px-6 py-8 text-center shadow-[inset_0_0_0_1.5px_var(--color-rail-strong)] transition-shadow hover:shadow-[inset_0_0_0_1.5px_var(--color-lime)] has-[:focus-visible]:shadow-[inset_0_0_0_2px_var(--color-lime)]">
-        <span className="flex size-12 items-center justify-center rounded-full bg-lime text-lime-ink">
+      <label className="flex cursor-pointer flex-col items-center gap-3 rounded-card bg-pit px-6 py-8 text-center shadow-[inset_0_0_0_1.5px_var(--color-rail-strong)] transition-shadow hover:shadow-[inset_0_0_0_1.5px_var(--color-gold)] has-[:focus-visible]:shadow-[inset_0_0_0_2px_var(--color-gold)]">
+        <span className="flex size-12 items-center justify-center rounded-full bg-gold text-gold-ink">
           <FileUp className="size-6" aria-hidden />
         </span>
         <span className="font-semibold text-chalk">{fileName ?? 'Choose a CSV file'}</span>
@@ -164,7 +176,7 @@ function ImportPlayers() {
           }}
           rows={6}
           placeholder={SAMPLE_CSV[auction.sport]}
-          className="mt-3 w-full rounded-control bg-pit p-3 font-mono text-small text-chalk shadow-[inset_0_0_0_1.5px_var(--color-rail-strong)] placeholder:text-smoke focus-visible:shadow-[inset_0_0_0_2px_var(--color-lime)] focus-visible:outline-none"
+          className="mt-3 w-full rounded-control bg-pit p-3 font-mono text-small text-chalk shadow-[inset_0_0_0_1.5px_var(--color-rail-strong)] placeholder:text-smoke focus-visible:shadow-[inset_0_0_0_2px_var(--color-gold)] focus-visible:outline-none"
         />
       </details>
 
@@ -185,7 +197,7 @@ function ImportPlayers() {
             ).map(([label, value]) => (
               <div key={label}>
                 <dt className="tag text-haze">{label}</dt>
-                <dd className="shout mt-1 text-h2 text-lime tabular">{value}</dd>
+                <dd className="shout mt-1 text-h2 text-gold tabular">{value}</dd>
               </div>
             ))}
           </dl>
@@ -300,13 +312,14 @@ function AddPlayer({ onDone }: { onDone: () => void }) {
               football: 'Forwards',
               kabaddi: 'Raiders',
               basketball: 'Guards',
+              wrestling: 'Main eventers',
             }[auction.sport]
           }
           error={fields.setName}
         />
       </div>
       <label className="flex items-center gap-3 text-body text-mist">
-        <input type="checkbox" name="capped" className="size-5 accent-lime" />
+        <input type="checkbox" name="capped" className="size-5 accent-gold" />
         Has played for their country (capped)
       </label>
       {formError && <Notice tone="danger">{formError}</Notice>}
@@ -380,7 +393,7 @@ export function PlayersPage() {
               value={search}
               onChange={(event) => setSearch(event.target.value)}
               placeholder="Search players"
-              className="h-11 w-full rounded-full bg-pit pr-4 pl-10 text-body text-chalk shadow-[inset_0_0_0_1px_var(--color-rail-strong)] placeholder:text-smoke focus-visible:shadow-[inset_0_0_0_2px_var(--color-lime)] focus-visible:outline-none"
+              className="h-11 w-full rounded-full bg-pit pr-4 pl-10 text-body text-chalk shadow-[inset_0_0_0_1px_var(--color-rail-strong)] placeholder:text-smoke focus-visible:shadow-[inset_0_0_0_2px_var(--color-gold)] focus-visible:outline-none"
             />
           </label>
           {editable && (
@@ -452,7 +465,7 @@ export function PlayersPage() {
                         player.setName ?? 'No set',
                         ...profileTags(player.role, player.stats).slice(0, 2),
                       ].join(' · ')}
-                      {!player.capped && <span className="tag text-pink">Uncapped</span>}
+                      {!player.capped && <span className="tag text-coral">Uncapped</span>}
                       <RatingBadge
                         rating={player.rating}
                         className="size-6 text-caption md:hidden"
@@ -474,13 +487,13 @@ export function PlayersPage() {
                 <span className="col-start-2 flex items-center gap-2 text-small text-mist md:col-start-auto">
                   {player.country}
                   {player.overseas && (
-                    <span className="tag rounded-full bg-pink/15 px-2 py-0.5 text-pink">OS</span>
+                    <span className="tag rounded-full bg-coral/15 px-2 py-0.5 text-coral">OS</span>
                   )}
                 </span>
                 <span className="hidden md:block">
                   <RatingBadge rating={player.rating} className="size-8 text-small" />
                 </span>
-                <span className="shout col-start-3 row-start-2 text-right text-body text-lime tabular md:col-start-auto md:row-start-auto">
+                <span className="shout col-start-3 row-start-2 text-right text-body text-gold tabular md:col-start-auto md:row-start-auto">
                   {money(player.basePrice)}
                 </span>
               </li>

@@ -18,7 +18,7 @@ export function ProfileTags({
       {tags.map((tag) => (
         <li
           key={tag}
-          className="tag rounded-full bg-lime/10 px-3 py-1.5 font-bold text-lime shadow-[inset_0_0_0_1px_rgb(212_255_58/0.25)]"
+          className="tag rounded-full bg-gold/10 px-3 py-1.5 font-bold text-gold shadow-[inset_0_0_0_1px_rgb(212_255_58/0.25)]"
         >
           {tag}
         </li>

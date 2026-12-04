@@ -120,6 +120,20 @@
       "when": 1797000003000,
       "tag": "0016_basketball",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1797000004000,
+      "tag": "0017_wrestling",
+      "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1797000005000,
+      "tag": "0018_bot_teams",
+      "breakpoints": true
     }
   ]
 }

@@ -29,6 +29,8 @@ export function spokenMoney(amount: number, currency: Currency): string {
 export class Announcer {
   private enabled = false;
   private voice: SpeechSynthesisVoice | null = null;
+  private line: SpeechSynthesisUtterance | null = null;
+  private ticket = 0;
 
   static supported(): boolean {
     return typeof window !== 'undefined' && 'speechSynthesis' in window;
@@ -65,10 +67,36 @@ export class Announcer {
   say(text: string, { interrupt = false }: { interrupt?: boolean } = {}): void {
     if (!this.enabled || !Announcer.supported()) return;
     const synth = window.speechSynthesis;
-    if (interrupt) synth.cancel();
+    const ticket = ++this.ticket;
+    if (interrupt && (synth.speaking || synth.pending)) {
+      synth.cancel();
+      // Chrome drops an utterance queued in the same tick as cancel(), so the new line waits a
+      // moment; a newer price arriving in that moment replaces it instead of queueing behind it
+      window.setTimeout(() => {
+        if (ticket === this.ticket) this.speak(text);
+      }, 80);
+      return;
+    }
+    this.speak(text);
+  }
+
+  private speak(text: string): void {
+    const synth = window.speechSynthesis;
     const line = new SpeechSynthesisUtterance(text);
-    if (this.voice) line.voice = this.voice;
+    if (this.voice) {
+      line.voice = this.voice;
+      line.lang = this.voice.lang;
+    } else {
+      line.lang = 'en-IN';
+    }
     line.rate = 1.08;
+    // Held on to, as Chrome stops speaking a line that has been garbage collected
+    this.line = line;
+    line.onend = () => {
+      if (this.line === line) this.line = null;
+    };
+    // Safari and Chrome can leave the queue paused after a cancel
+    synth.resume();
     synth.speak(line);
   }
 

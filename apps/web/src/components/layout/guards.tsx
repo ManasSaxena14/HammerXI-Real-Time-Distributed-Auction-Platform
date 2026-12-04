@@ -12,7 +12,7 @@ import { NeonSetup } from './NeonSetup';
 
 function FullPageLoader() {
   return (
-    <div className="flex min-h-dvh items-center justify-center text-lime">
+    <div className="flex min-h-dvh items-center justify-center text-gold">
       <Spinner label="Loading" />
     </div>
   );

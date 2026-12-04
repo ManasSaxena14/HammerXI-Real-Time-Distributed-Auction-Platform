@@ -46,8 +46,13 @@ const snapshotOf = async (browser: Browser, base: string) =>
   (await browser.get(`${base}/live`)).json<{ snapshot: LiveSnapshot }>().snapshot;
 
 // Polls until the room reaches a state, for the parts the hammer loop drives on its own
-async function until(browser: Browser, base: string, test: (s: LiveSnapshot) => boolean) {
-  for (let i = 0; i < 40; i++) {
+async function until(
+  browser: Browser,
+  base: string,
+  test: (s: LiveSnapshot) => boolean,
+  tries = 40,
+) {
+  for (let i = 0; i < tries; i++) {
     const snapshot = await snapshotOf(browser, base);
     if (test(snapshot)) return snapshot;
     await sleep(100);
@@ -165,6 +170,42 @@ describe('the flow of a live room', () => {
     await store.markRunner(auction.id, host.userId, later - 200_000);
     await live.watchHost(auction.id, later);
     expect((await snapshotOf(host.browser, base)).phase).toBe('bidding');
+  });
+
+  it('lets bots take empty teams chosen at the start and bid for them on their own', async () => {
+    const { host, auction, base } = await room();
+    const [owned, ...rest] = auction.franchises;
+    const owner = await signUp(t);
+    await owner.browser.post(`/api/rooms/${auction.joinCode}/join`, {
+      displayName: 'Riya',
+      franchiseId: owned!.id,
+    });
+    const bots = rest.slice(0, 3).map((team) => team.id);
+    await host.browser.post(`${base}/status`, {
+      status: 'ready',
+      expectedVersion: auction.version,
+    });
+    const started = await host.browser.post(`${base}/live/start`, { bots });
+    expect(started.statusCode, started.body).toBe(200);
+    const snapshot = started.json<{ snapshot: LiveSnapshot }>().snapshot;
+    expect(Object.keys(snapshot.teams).sort()).toEqual([owned!.id, ...bots].sort());
+
+    const detail = (await host.browser.get(base)).json<{ auction: AuctionDetail }>().auction;
+    expect(
+      detail.franchises
+        .filter((team) => team.bot)
+        .map((team) => team.id)
+        .sort(),
+    ).toEqual([...bots].sort());
+
+    // Nobody touches the paddle: the bots open the bidding between themselves
+    const bidding = await until(
+      host.browser,
+      base,
+      (s) => s.phase === 'bidding' && s.lot?.leaderId != null,
+      80,
+    );
+    expect(bots).toContain(bidding.lot!.leaderId);
   });
 
   it('never pauses for an auctioneer the room has not heard from since it was loaded', async () => {

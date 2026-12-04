@@ -170,13 +170,13 @@ export default function SportBall({ className }: { className?: string }) {
     scene.add(ball);
 
     scene.add(new AmbientLight(0xffffff, 0.45));
-    const lime = new PointLight(0xd4ff3a, 40, 30);
-    lime.position.set(4, 3, 4);
-    const pink = new PointLight(0xff3ea5, 34, 30);
-    pink.position.set(-4.5, -2.5, 3);
+    const gold = new PointLight(0xf2b33d, 40, 30);
+    gold.position.set(4, 3, 4);
+    const coral = new PointLight(0xff5c7a, 34, 30);
+    coral.position.set(-4.5, -2.5, 3);
     const rim = new PointLight(0xffffff, 14, 30);
     rim.position.set(0, 4, -3);
-    scene.add(lime, pink, rim);
+    scene.add(gold, coral, rim);
 
     const resize = () => {
       const { clientWidth: width, clientHeight: height } = host;

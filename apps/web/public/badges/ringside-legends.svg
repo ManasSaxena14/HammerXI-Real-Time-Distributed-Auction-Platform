@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" role="img" aria-label="Ringside Legends">
+  <defs>
+    <linearGradient id="gold" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fbe39a"/>
+      <stop offset="0.45" stop-color="#d9a73c"/>
+      <stop offset="1" stop-color="#8c5e12"/>
+    </linearGradient>
+    <linearGradient id="rim" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#fff1c2"/>
+      <stop offset="1" stop-color="#a87418"/>
+    </linearGradient>
+  </defs>
+  <!-- belt strap behind the plate -->
+  <rect x="2" y="46" width="116" height="28" rx="6" fill="#1a1712"/>
+  <rect x="2" y="50" width="116" height="20" rx="4" fill="none" stroke="#3a3325" stroke-width="1.5" stroke-dasharray="3 3"/>
+  <!-- side plates -->
+  <rect x="5" y="49" width="16" height="22" rx="4" fill="url(#gold)"/>
+  <rect x="99" y="49" width="16" height="22" rx="4" fill="url(#gold)"/>
+  <!-- centre plate -->
+  <path d="M60 10 L92 22 L100 60 L92 98 L60 110 L28 98 L20 60 L28 22 Z" fill="url(#gold)" stroke="url(#rim)" stroke-width="2"/>
+  <path d="M60 22 L84 31 L90 60 L84 89 L60 98 L36 89 L30 60 L36 31 Z" fill="#14110c"/>
+  <!-- ring: posts and three ropes -->
+  <g stroke="#d9a73c" stroke-linecap="round">
+    <line x1="40" y1="44" x2="40" y2="70" stroke-width="3"/>
+    <line x1="80" y1="44" x2="80" y2="70" stroke-width="3"/>
+    <line x1="40" y1="50" x2="80" y2="50" stroke-width="1.6"/>
+    <line x1="40" y1="57" x2="80" y2="57" stroke-width="1.6"/>
+    <line x1="40" y1="64" x2="80" y2="64" stroke-width="1.6"/>
+  </g>
+  <!-- crown over the ring -->
+  <path d="M48 39 L50 29 L55 35 L60 26 L65 35 L70 29 L72 39 Z" fill="url(#gold)"/>
+  <!-- name banner -->
+  <rect x="31" y="74" width="58" height="13" rx="2" fill="url(#gold)"/>
+  <text x="60" y="84" text-anchor="middle" font-family="Arial Black, Helvetica, sans-serif" font-weight="900" font-size="8.2" letter-spacing="0.6" fill="#14110c">LEGENDS</text>
+  <circle cx="60" cy="16.5" r="2" fill="#fff6d6"/>
+  <circle cx="60" cy="103.5" r="2" fill="#fff6d6"/>
+</svg>

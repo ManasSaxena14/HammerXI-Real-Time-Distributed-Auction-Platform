@@ -161,6 +161,12 @@ export const autoBidRequestSchema = z.object({
 
 export type AutoBidAck = { ok: true; max: number | null } | { ok: false; message: string };
 
+// Starting a room: the teams nobody took that the server should bid for
+export const startRequestSchema = z.object({
+  bots: z.array(z.uuid()).max(20).default([]),
+});
+export type StartRequest = z.infer<typeof startRequestSchema>;
+
 export const bidRequestSchema = z.object({
   auctionId: z.uuid(),
   franchiseId: z.uuid(),
@@ -183,12 +189,14 @@ export interface JoinAck {
   autoBids?: Record<string, number>;
 }
 
-// Which teams take part once bidding starts. A room where two or more teams have owners runs with
-// just those teams, so nobody bids against a team no one is running. With fewer owners, every
+// Which teams take part once bidding starts. A room where two or more teams have an owner or a bot
+// runs with just those teams, so nobody bids against a team no one is running. With fewer, every
 // team takes part and the auctioneer calls the bids for them, as at a table.
-export function teamsInPlay<T extends { id: string; ownerUserId: string | null }>(teams: T[]): T[] {
-  const owned = teams.filter((team) => team.ownerUserId);
-  return owned.length >= 2 ? owned : teams;
+export function teamsInPlay<T extends { id: string; ownerUserId: string | null; bot?: boolean }>(
+  teams: T[],
+): T[] {
+  const taken = teams.filter((team) => team.ownerUserId || team.bot);
+  return taken.length >= 2 ? taken : teams;
 }
 
 // Sent back for each heartbeat: the server's clock, which keeps countdowns in step

@@ -12,7 +12,7 @@ import {
   type ReconcileReport,
   teamsInPlay,
 } from '@hammerxi/shared';
-import { and, asc, count, eq, gt, ne, sql } from 'drizzle-orm';
+import { and, asc, count, eq, gt, inArray, isNull, ne, sql } from 'drizzle-orm';
 import { AuctionCache } from '../auctions/auction-cache.js';
 import type { Actor } from '../auctions/auctions.service.js';
 import { purseBalances } from '../auctions/ledger.js';
@@ -73,11 +73,25 @@ export class LiveService {
     return this.store.snapshot(auctionId, await this.remainingLots(orgId, auctionId));
   }
 
-  async start(actor: Actor, auctionId: string): Promise<LiveSnapshot> {
+  async start(actor: Actor, auctionId: string, bots: string[] = []): Promise<LiveSnapshot> {
     await this.database.withTenant({ userId: actor.userId, orgId: actor.orgId }, async (tx) => {
       const auction = await this.lockAuction(tx, actor.orgId, auctionId);
       if (auction.status !== 'ready') {
         throw new AppError('conflict', 'Mark the auction ready before starting it');
+      }
+      // Bots only ever take teams nobody owns; the choice is made afresh at each start
+      await tx.update(franchises).set({ bot: false }).where(eq(franchises.auctionId, auctionId));
+      if (bots.length > 0) {
+        await tx
+          .update(franchises)
+          .set({ bot: true })
+          .where(
+            and(
+              eq(franchises.auctionId, auctionId),
+              inArray(franchises.id, bots),
+              isNull(franchises.ownerUserId),
+            ),
+          );
       }
       await tx
         .update(auctions)
@@ -467,7 +481,7 @@ export class LiveService {
   ): Promise<Record<string, LiveTeam>> {
     const teams = teamsInPlay(
       await tx
-        .select({ id: franchises.id, ownerUserId: franchises.ownerUserId })
+        .select({ id: franchises.id, ownerUserId: franchises.ownerUserId, bot: franchises.bot })
         .from(franchises)
         .where(eq(franchises.auctionId, auctionId)),
     );
@@ -513,13 +527,27 @@ export class LiveService {
       ? await playerById(replayed.lastResult.playerId)
       : undefined;
 
+    const teams = await this.teamsFromDatabase(tx, auctionId);
+    const botTeams = (
+      await tx
+        .select({ id: franchises.id })
+        .from(franchises)
+        .where(and(eq(franchises.auctionId, auctionId), eq(franchises.bot, true)))
+    )
+      .map((row) => row.id)
+      .filter((id) => id in teams);
+    const [cheapest] = await tx
+      .select({ price: sql<number | null>`min(${players.basePrice})` })
+      .from(players)
+      .where(and(eq(players.auctionId, auctionId), ne(players.status, 'sold')));
+
     await this.store.load(auctionId, {
       orgId,
       squadMax: auction.squadMax,
       overseasMax: auction.overseasMax,
       bidMs: auction.bidSeconds ? auction.bidSeconds * 1000 : null,
       increments: auction.increments,
-      teams: await this.teamsFromDatabase(tx, auctionId),
+      teams,
       lastLot: Number(last?.lot ?? 0),
       remainingLots: await this.countRemainingIn(tx, auctionId),
       format: auction.format,
@@ -541,6 +569,11 @@ export class LiveService {
               sealed: replayed.lot.sealed,
             }
           : null,
+    });
+    await this.store.setBots(auctionId, {
+      teams: botTeams,
+      squadMin: auction.squadMin,
+      floor: Number(cheapest?.price ?? 0),
     });
     return replayed.seq > 0;
   }

@@ -14,6 +14,7 @@ import { auctionPath } from '../../lib/auctions';
 import { cn } from '../../lib/cn';
 import { useMoney } from '../../lib/money';
 import { Crest } from '../ui/Crest';
+import { runBy } from '../../lib/run-by';
 
 const short: Record<PlayerRole, string> = {
   batter: 'BAT',
@@ -33,6 +34,10 @@ const short: Record<PlayerRole, string> = {
   small_forward: 'SF',
   power_forward: 'PF',
   center: 'C',
+  powerhouse: 'PWR',
+  high_flyer: 'FLY',
+  technician: 'TEC',
+  brawler: 'BRW',
 };
 
 // Every team taking part at a glance: who runs it, what it has left to spend and the squad it
@@ -88,22 +93,20 @@ export function TeamsPanel({
             }
           >
             <details className="group" open={yours}>
-              <summary className="flex cursor-pointer list-none items-center gap-3 px-3 py-2.5 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-lime [&::-webkit-details-marker]:hidden">
+              <summary className="flex cursor-pointer list-none items-center gap-3 px-3 py-2.5 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-gold [&::-webkit-details-marker]:hidden">
                 <Crest franchise={team} className="size-10 shrink-0" />
                 <div className="min-w-0 flex-1">
                   <p className="flex items-center gap-2 text-small font-semibold text-chalk">
                     <span className="truncate">{team.name}</span>
                     {yours && (
-                      <span className="tag rounded-full bg-pink px-1.5 text-pink-ink">You</span>
+                      <span className="tag rounded-full bg-coral px-1.5 text-coral-ink">You</span>
                     )}
                   </p>
                   <p className="flex min-w-0 items-center gap-1.5 text-small text-haze">
-                    <span className="truncate">
-                      {team.owner ? team.owner.displayName : 'Auctioneer calls'}
-                    </span>
+                    <span className="truncate">{runBy(team)}</span>
                     <span aria-hidden>·</span>
                     {leading ? (
-                      <span className="shrink-0 font-semibold text-lime">Leading</span>
+                      <span className="shrink-0 font-semibold text-gold">Leading</span>
                     ) : (
                       <span className="shrink-0 tabular">
                         {size}/{auction.rules.squadMax}
@@ -111,7 +114,7 @@ export function TeamsPanel({
                     )}
                   </p>
                 </div>
-                <span className="shout shrink-0 text-body text-lime tabular">{money(purse)}</span>
+                <span className="shout shrink-0 text-body text-gold tabular">{money(purse)}</span>
                 <ChevronDown
                   aria-hidden
                   className="size-4 shrink-0 text-haze transition-transform duration-200 group-open:rotate-180"

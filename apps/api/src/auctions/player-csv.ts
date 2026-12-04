@@ -65,6 +65,15 @@ const sportAliases: Partial<Record<Sport, Partial<Record<PlayerRole, PlayerRole>
 };
 
 const roleAliases: Record<string, PlayerRole> = {
+  powerhouse: 'powerhouse',
+  power: 'powerhouse',
+  high_flyer: 'high_flyer',
+  highflyer: 'high_flyer',
+  'high-flyer': 'high_flyer',
+  flyer: 'high_flyer',
+  technician: 'technician',
+  technical: 'technician',
+  brawler: 'brawler',
   point_guard: 'point_guard',
   pointguard: 'point_guard',
   pg: 'point_guard',

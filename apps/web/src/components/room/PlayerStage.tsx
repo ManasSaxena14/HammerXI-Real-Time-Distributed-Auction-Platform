@@ -1,7 +1,7 @@
 import { useMoney } from '../../lib/money';
 import { type LiveLot, playerRoleLabels } from '@hammerxi/shared';
 import gsap from 'gsap';
-import { useLayoutEffect, useRef } from 'react';
+import { type ReactNode, useLayoutEffect, useRef } from 'react';
 import { cn } from '../../lib/cn';
 import { PlayerPhoto } from '../ui/PlayerPhoto';
 import { RatingBadge } from '../ui/RatingBadge';
@@ -9,8 +9,17 @@ import { CareerStats } from './CareerStats';
 import { ProfileTags } from './ProfileTags';
 import { prefersReducedMotion } from '../motion/motion';
 
-// The player under the hammer, as a card that swings in on its own axis when a new lot opens
-export function PlayerStage({ lot, accent }: { lot: LiveLot; accent: string | null }) {
+// The player under the hammer, as one broadcast panel: the price desk across the top, then a tall
+// portrait, the name and one line about them. It swings in on its own axis when a new lot opens.
+export function PlayerStage({
+  lot,
+  accent,
+  children,
+}: {
+  lot: LiveLot;
+  accent: string | null;
+  children?: ReactNode;
+}) {
   const { format: money } = useMoney();
   const card = useRef<HTMLDivElement>(null);
 
@@ -27,90 +36,96 @@ export function PlayerStage({ lot, accent }: { lot: LiveLot; accent: string | nu
     };
   }, [lot.playerId]);
 
+  const facts = [playerRoleLabels[lot.role], lot.country, lot.overseas ? 'Overseas' : null].filter(
+    Boolean,
+  );
+
   return (
     <div className="[perspective:1100px]">
       <div
         ref={card}
-        className="relative overflow-hidden rounded-sheet bg-deck p-5 shadow-[inset_0_0_0_1px_var(--color-rail-strong),0_40px_80px_-40px_rgb(0_0_0/0.9)] [transform-style:preserve-3d] sm:p-7"
+        className="relative overflow-hidden rounded-sheet bg-deck shadow-[inset_0_0_0_1px_var(--color-rail-strong),0_40px_80px_-40px_rgb(0_0_0/0.9)] [transform-style:preserve-3d]"
         style={{
-          backgroundImage: `radial-gradient(90% 120% at 100% 0%, ${accent ?? '#d4ff3a'}26, transparent 55%)`,
+          backgroundImage: `radial-gradient(90% 120% at 100% 0%, ${accent ?? '#f2b33d'}24, transparent 55%)`,
         }}
       >
-        <span
-          aria-hidden
-          className="shout pointer-events-none absolute -right-4 -bottom-10 text-[9rem] leading-none text-white/[0.04] tabular sm:text-[13rem]"
-        >
-          {String(lot.lot).padStart(3, '0')}
-        </span>
-        <PlayerPhoto
-          name={lot.name}
-          imageUrl={lot.imageUrl}
-          accent={accent}
-          className="absolute top-5 right-5 size-24 shadow-[0_20px_50px_-20px_rgb(0_0_0/0.9)] sm:top-6 sm:right-6 sm:size-32"
-        />
-        <div className="relative flex flex-wrap items-center gap-2">
-          <span className="tag rounded-full bg-pink px-3 py-1 font-bold text-pink-ink">
-            Lot {lot.lot}
-          </span>
-          {lot.setName && <span className="tag text-haze">{lot.setName}</span>}
-        </div>
-        <h2
-          className={cn(
-            'shout relative mt-4 max-w-[calc(100%-7rem)] leading-[0.92] text-balance sm:max-w-[calc(100%-10rem)]',
-            // A long surname steps down a size rather than running under the photo
-            lot.name.split(' ').some((word) => word.length > 9)
-              ? 'text-[clamp(1.5rem,3.4vw,2.75rem)]'
-              : 'text-[clamp(1.75rem,4vw,3.25rem)]',
-          )}
-        >
-          {lot.name}
-        </h2>
-        <div className="relative mt-4 flex flex-wrap gap-2">
-          {[
-            playerRoleLabels[lot.role],
-            lot.country,
-            lot.overseas ? 'Overseas' : null,
-            lot.capped ? 'Capped' : 'Uncapped',
-          ]
-            .filter(Boolean)
-            .map((label) => (
-              <span
-                key={label}
-                className={cn(
-                  'tag rounded-full px-3 py-1.5 font-bold',
-                  label === 'Overseas'
-                    ? 'bg-pink/15 text-pink'
-                    : 'bg-stand text-mist shadow-[inset_0_0_0_1px_var(--color-rail)]',
-                )}
-              >
-                {label}
+        {/* The price and the clock lead the panel: they are what the whole room is watching */}
+        {children && <div className="relative border-b border-rail bg-pit/40">{children}</div>}
+        <div className="relative grid md:grid-cols-[clamp(11rem,19vw,15rem)_minmax(0,1fr)]">
+          {/* The portrait runs the full height of the panel on tablets and up */}
+          <div className="relative max-md:hidden">
+            <PlayerPhoto
+              name={lot.name}
+              imageUrl={lot.imageUrl}
+              accent={accent}
+              className="absolute inset-0 size-full rounded-none shadow-none"
+            />
+            <span
+              aria-hidden
+              className="absolute inset-y-0 right-0 w-16 bg-gradient-to-r from-transparent to-deck/80"
+            />
+          </div>
+
+          <div className="relative min-w-0 p-5 sm:p-7">
+            <span
+              aria-hidden
+              className="shout pointer-events-none absolute -right-3 -bottom-8 text-[8rem] leading-none text-white/[0.035] tabular sm:text-[11rem]"
+            >
+              {String(lot.lot).padStart(3, '0')}
+            </span>
+            <PlayerPhoto
+              name={lot.name}
+              imageUrl={lot.imageUrl}
+              accent={accent}
+              className="absolute top-5 right-5 size-20 sm:size-24 md:hidden"
+            />
+            <div className="relative flex flex-wrap items-center gap-3">
+              <span className="tag rounded-full bg-coral px-3 py-1 font-bold text-coral-ink">
+                Lot {lot.lot}
               </span>
-            ))}
-        </div>
-        <ProfileTags role={lot.role} stats={lot.stats} className="relative mt-3" />
-        <div className="relative mt-5 flex flex-wrap items-center gap-x-6 gap-y-3 text-small text-haze">
-          {lot.rating != null && (
-            <span className="flex items-center gap-3">
-              <RatingBadge rating={lot.rating} className="size-12 text-h3" />
+              {lot.setName && <span className="tag text-haze">{lot.setName}</span>}
+            </div>
+            <h2
+              className={cn(
+                'shout relative mt-4 leading-[0.92] text-balance max-md:max-w-[calc(100%-6.5rem)]',
+                // A long surname steps down a size rather than crowding the panel
+                lot.name.split(' ').some((word) => word.length > 9)
+                  ? 'text-[clamp(1.5rem,2.6vw,2.4rem)]'
+                  : 'text-[clamp(1.75rem,3.2vw,3rem)]',
+              )}
+            >
+              {lot.name}
+            </h2>
+            <p className="relative mt-3 text-body text-mist">{facts.join(' · ')}</p>
+            <ProfileTags role={lot.role} stats={lot.stats} className="relative mt-4" />
+            <div className="relative mt-5 flex flex-wrap items-center gap-x-8 gap-y-3 text-small text-haze">
+              {lot.rating != null && (
+                <span className="flex items-center gap-3">
+                  <RatingBadge rating={lot.rating} className="size-11 text-h3" />
+                  <span className="leading-tight">
+                    <span className="tag block text-haze">Rating</span>
+                    <span className="text-chalk">
+                      {lot.style === 'spin'
+                        ? 'Spinners'
+                        : lot.style === 'pace'
+                          ? 'Fast bowlers'
+                          : lot.role === 'coach'
+                            ? 'Head coaches'
+                            : `${playerRoleLabels[lot.role]}s`}
+                    </span>
+                  </span>
+                </span>
+              )}
               <span className="leading-tight">
-                <span className="tag block text-haze">Rating</span>
-                <span className="text-chalk">
-                  {lot.style === 'spin'
-                    ? 'Spinners'
-                    : lot.style === 'pace'
-                      ? 'Fast bowlers'
-                      : lot.role === 'coach'
-                        ? 'Head coaches'
-                        : `${playerRoleLabels[lot.role]}s`}
+                <span className="tag block text-haze">Base price</span>
+                <span className="text-body font-semibold text-chalk tabular">
+                  {money(lot.basePrice)}
                 </span>
               </span>
-            </span>
-          )}
-          <span>
-            Base price <span className="font-semibold text-chalk">{money(lot.basePrice)}</span>
-          </span>
+            </div>
+            <CareerStats role={lot.role} stats={lot.stats} />
+          </div>
         </div>
-        <CareerStats role={lot.role} stats={lot.stats} />
       </div>
     </div>
   );

@@ -55,7 +55,7 @@ export function SealedBid({
           Sealed bid{teamCode ? ` for ${teamCode}` : ''}
         </label>
         {placed !== null && (
-          <span className="inline-flex items-center gap-1.5 text-small text-lime">
+          <span className="inline-flex items-center gap-1.5 text-small text-gold">
             <Lock className="size-3.5" aria-hidden /> Yours: {money(placed)}
           </span>
         )}
@@ -76,7 +76,7 @@ export function SealedBid({
             aria-describedby={error ? 'sealed-bid-error' : undefined}
             className={cn(
               'h-16 w-full rounded-control bg-pit pr-14 pl-4 text-h3 text-chalk tabular placeholder:text-smoke',
-              'shadow-[inset_0_0_0_1px_var(--color-rail-strong)] focus-visible:shadow-[inset_0_0_0_2px_var(--color-lime)] focus-visible:outline-none disabled:opacity-50',
+              'shadow-[inset_0_0_0_1px_var(--color-rail-strong)] focus-visible:shadow-[inset_0_0_0_2px_var(--color-gold)] focus-visible:outline-none disabled:opacity-50',
             )}
           />
           <span className="pointer-events-none absolute top-1/2 right-4 -translate-y-1/2 text-body text-haze">
@@ -88,7 +88,7 @@ export function SealedBid({
           disabled={disabled || pending}
           className={cn(
             'sheen shout flex h-16 shrink-0 items-center gap-2 rounded-sheet px-6 text-body transition-[transform,box-shadow] duration-150 ease-snap',
-            'bg-lime text-lime-ink shadow-[0_6px_0_var(--color-lime-deep)] enabled:active:translate-y-[5px] enabled:active:shadow-[0_1px_0_var(--color-lime-deep)]',
+            'bg-gold text-gold-ink shadow-[0_6px_0_var(--color-gold-deep)] enabled:active:translate-y-[5px] enabled:active:shadow-[0_1px_0_var(--color-gold-deep)]',
             'disabled:cursor-not-allowed disabled:bg-stand disabled:text-smoke disabled:shadow-none',
           )}
         >

@@ -17,6 +17,7 @@ import { MoneyContext } from '../../lib/money';
 import { useTitle } from '../../lib/useTitle';
 import { useOrganization } from '../app/organization';
 import { CompetitionLogo } from '../../components/ui/CompetitionLogo';
+import { StartAuctionSheet } from '../../components/room/StartAuction';
 
 // The host's controls before the bidding: start the auction, which locks the setup first if it
 // is still a draft, or take a ready room back to draft to change it
@@ -36,13 +37,14 @@ function HostActions({ orgId, auction }: { orgId: string; auction: AuctionDetail
       expectedVersion: version,
     });
 
+  const [choosing, setChoosing] = useState(false);
   const start = useMutation({
-    mutationFn: async () => {
+    mutationFn: async (bots: string[]) => {
       if (auction.status === 'draft') {
         const { auction: ready } = await setStatus('ready', auction.version);
         storeAuction(queryClient, orgId, ready);
       }
-      return api('POST', `${auctionPath(orgId, auction.id)}/live/start`);
+      return api('POST', `${auctionPath(orgId, auction.id)}/live/start`, { bots });
     },
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: keys.auction(orgId, auction.id) });
@@ -77,11 +79,18 @@ function HostActions({ orgId, auction }: { orgId: string; auction: AuctionDetail
       <Button
         loading={start.isPending}
         disabled={reopen.isPending}
-        onClick={() => start.mutate()}
+        onClick={() => setChoosing(true)}
         icon={<Play className="size-4" aria-hidden />}
       >
         Start auction
       </Button>
+      <StartAuctionSheet
+        auction={auction}
+        open={choosing}
+        onOpenChange={setChoosing}
+        busy={start.isPending}
+        onStart={(bots) => start.mutate(bots)}
+      />
     </>
   );
 }
@@ -130,7 +139,7 @@ function ShareRoom({ auction }: { auction: AuctionDetail }) {
             value={link}
             aria-label="Room link"
             onFocus={(event) => event.currentTarget.select()}
-            className="h-13 w-full rounded-control bg-pit px-4 font-mono text-small text-chalk shadow-[inset_0_0_0_1.5px_var(--color-rail-strong)] focus-visible:shadow-[inset_0_0_0_2px_var(--color-lime)] focus-visible:outline-none"
+            className="h-13 w-full rounded-control bg-pit px-4 font-mono text-small text-chalk shadow-[inset_0_0_0_1.5px_var(--color-rail-strong)] focus-visible:shadow-[inset_0_0_0_2px_var(--color-gold)] focus-visible:outline-none"
           />
           <div className="grid gap-2 sm:grid-cols-2">
             <Button
@@ -187,7 +196,7 @@ export function AuctionLayout() {
         <Notice tone="danger">
           {missing ? 'This auction does not exist.' : 'Could not load this auction.'}
         </Notice>
-        <Link to={`/orgs/${orgId}/auctions`} className="text-small text-lime hover:underline">
+        <Link to={`/orgs/${orgId}/auctions`} className="text-small text-gold hover:underline">
           Back to auctions
         </Link>
       </div>
@@ -219,7 +228,7 @@ export function AuctionLayout() {
         <div className="min-w-0">
           <div className="flex items-center gap-3">
             <StatusPill status={data.status} />
-            <span className="tag text-pink">
+            <span className="tag text-coral">
               Squads {data.rules.squadMin}–{data.rules.squadMax}
             </span>
           </div>
@@ -240,7 +249,7 @@ export function AuctionLayout() {
           {data.status !== 'draft' && (
             <Link
               to="room"
-              className="sheen shout inline-flex h-11 items-center gap-2 rounded-control bg-pink px-5 text-small text-pink-ink shadow-[0_6px_0_var(--color-pink-deep)] transition-[transform,box-shadow] duration-150 ease-snap hover:brightness-110 active:translate-y-[5px] active:shadow-[0_1px_0_var(--color-pink-deep)]"
+              className="sheen shout inline-flex h-11 items-center gap-2 rounded-control bg-coral px-5 text-small text-coral-ink shadow-[0_6px_0_var(--color-coral-deep)] transition-[transform,box-shadow] duration-150 ease-snap hover:brightness-110 active:translate-y-[5px] active:shadow-[0_1px_0_var(--color-coral-deep)]"
             >
               <Gavel className="size-4" aria-hidden />
               {data.status === 'live' ? 'Enter live room' : 'Open room'}
@@ -253,7 +262,7 @@ export function AuctionLayout() {
         {stats.map(([label, value]) => (
           <div key={label} className="glass spotlight relative rounded-card px-5 py-4">
             <dt className="tag text-haze">{label}</dt>
-            <dd className="shout mt-2 text-h3 whitespace-nowrap text-lime tabular sm:text-h2">
+            <dd className="shout mt-2 text-h3 whitespace-nowrap text-gold tabular sm:text-h2">
               {value}
             </dd>
           </div>

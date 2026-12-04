@@ -92,9 +92,9 @@ function CreateAuction({ orgId }: { orgId: string }) {
                   key={option.id || 'blank'}
                   className={cn(
                     'spotlight relative flex cursor-pointer flex-col gap-2 rounded-card p-5 transition-[box-shadow,background-color] duration-200 ease-snap',
-                    'has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-3 has-[:focus-visible]:outline-lime',
+                    'has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-3 has-[:focus-visible]:outline-gold',
                     selected
-                      ? 'bg-lime/10 shadow-[inset_0_0_0_2px_var(--color-lime)]'
+                      ? 'bg-gold/10 shadow-[inset_0_0_0_2px_var(--color-gold)]'
                       : 'bg-pit shadow-[inset_0_0_0_1px_var(--color-rail-strong)] hover:shadow-[inset_0_0_0_1px_rgb(255_255_255/0.3)]',
                   )}
                 >
@@ -112,14 +112,14 @@ function CreateAuction({ orgId }: { orgId: string }) {
                       className={cn(
                         'flex size-6 items-center justify-center rounded-full transition-[transform,background-color] duration-200 ease-spring',
                         selected
-                          ? 'scale-100 bg-lime text-lime-ink'
+                          ? 'scale-100 bg-gold text-gold-ink'
                           : 'scale-75 bg-stand text-transparent',
                       )}
                     >
                       <Check className="size-4" aria-hidden />
                     </span>
                   </span>
-                  <span className="tag text-pink">{option.detail}</span>
+                  <span className="tag text-coral">{option.detail}</span>
                   <span className="text-small text-haze">{option.description}</span>
                 </label>
               );
@@ -172,7 +172,7 @@ export function AuctionsPage() {
         <Notice tone="danger">Could not load auctions.</Notice>
       ) : auctions.data.length === 0 ? (
         <div className="glass flex flex-col items-start gap-3 rounded-card p-8">
-          <span className="flex size-12 items-center justify-center rounded-full bg-pink text-pink-ink">
+          <span className="flex size-12 items-center justify-center rounded-full bg-coral text-coral-ink">
             <Gavel className="size-6" aria-hidden />
           </span>
           <h2 className="shout text-h2">No auctions yet</h2>
@@ -213,7 +213,7 @@ export function AuctionsPage() {
                     ].map(([label, value]) => (
                       <div key={label}>
                         <dt className="tag text-haze">{label}</dt>
-                        <dd className="shout mt-1 text-h3 text-lime tabular">{value}</dd>
+                        <dd className="shout mt-1 text-h3 text-gold tabular">{value}</dd>
                       </div>
                     ))}
                   </dl>

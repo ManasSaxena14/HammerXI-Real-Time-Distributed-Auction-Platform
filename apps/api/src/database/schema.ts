@@ -122,7 +122,7 @@ export const auctions = pgTable('auctions', {
   format: text('format', { enum: ['open', 'sealed'] })
     .notNull()
     .default('open'),
-  sport: text('sport', { enum: ['cricket', 'football', 'kabaddi', 'basketball'] })
+  sport: text('sport', { enum: ['cricket', 'football', 'kabaddi', 'basketball', 'wrestling'] })
     .notNull()
     .default('cricket'),
   currency: text('currency', { enum: ['INR', 'EUR', 'GBP', 'USD', 'AUD'] })
@@ -153,6 +153,8 @@ export const franchises = pgTable('franchises', {
   secondaryColor: text('secondary_color').notNull(),
   logoUrl: text('logo_url'),
   ownerUserId: uuid('owner_user_id').references(() => users.id, { onDelete: 'set null' }),
+  // Bid for by the server for a team nobody took, chosen when the auction starts
+  bot: boolean('bot').notNull().default(false),
   createdAt: timestamptz('created_at').notNull().defaultNow(),
 });
 
@@ -182,6 +184,10 @@ export const players = pgTable('players', {
       'small_forward',
       'power_forward',
       'center',
+      'powerhouse',
+      'high_flyer',
+      'technician',
+      'brawler',
     ],
   }).notNull(),
   country: text('country').notNull(),

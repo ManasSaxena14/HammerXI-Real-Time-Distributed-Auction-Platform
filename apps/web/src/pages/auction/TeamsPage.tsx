@@ -63,7 +63,7 @@ function OwnerSelect({ team, editable }: { team: FranchiseSummary; editable: boo
         value={team.owner?.userId ?? ''}
         disabled={assign.isPending}
         onChange={(event) => assign.mutate(event.target.value || null)}
-        className="h-10 w-full appearance-none rounded-control bg-void/60 px-3 text-small text-chalk shadow-[inset_0_0_0_1px_var(--color-rail-strong)] transition-shadow hover:shadow-[inset_0_0_0_1px_rgb(255_255_255/0.3)] focus-visible:shadow-[inset_0_0_0_2px_var(--color-lime)] focus-visible:outline-none"
+        className="h-10 w-full appearance-none rounded-control bg-void/60 px-3 text-small text-chalk shadow-[inset_0_0_0_1px_var(--color-rail-strong)] transition-shadow hover:shadow-[inset_0_0_0_1px_rgb(255_255_255/0.3)] focus-visible:shadow-[inset_0_0_0_2px_var(--color-gold)] focus-visible:outline-none"
       >
         <option value="">No owner yet</option>
         {team.owner && <option value={team.owner.userId}>{team.owner.displayName}</option>}
@@ -99,8 +99,8 @@ function ClaimTeam({ team }: { team: FranchiseSummary }) {
   if (!user || (auction.status !== 'draft' && auction.status !== 'ready')) return null;
   if (team.owner && !mine) return null;
   return mine ? (
-    <div className="flex items-center justify-between gap-3 rounded-control bg-lime/10 px-3 py-2 shadow-[inset_0_0_0_1px_var(--color-lime)]">
-      <span className="flex items-center gap-2 text-small font-bold text-lime">
+    <div className="flex items-center justify-between gap-3 rounded-control bg-gold/10 px-3 py-2 shadow-[inset_0_0_0_1px_var(--color-gold)]">
+      <span className="flex items-center gap-2 text-small font-bold text-gold">
         <UserCheck className="size-4" aria-hidden /> Your team
       </span>
       <button
@@ -183,11 +183,11 @@ function TeamCard({ team }: { team: FranchiseSummary }) {
         <div>
           <div className="flex items-baseline justify-between gap-2">
             <span className="tag text-haze">Purse left</span>
-            <span className="shout text-h3 text-lime tabular">{money(team.purseRemaining)}</span>
+            <span className="shout text-h3 text-gold tabular">{money(team.purseRemaining)}</span>
           </div>
           <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-stand">
             <div
-              className="h-full origin-left rounded-full bg-lime transition-transform duration-500 ease-snap"
+              className="h-full origin-left rounded-full bg-gold transition-transform duration-500 ease-snap"
               style={{ transform: `scaleX(${share})` }}
             />
           </div>
@@ -207,7 +207,7 @@ function TeamCard({ team }: { team: FranchiseSummary }) {
         {team.squadSize > 0 && (
           <Link
             to={`teams/${team.id}`}
-            className="inline-flex h-10 items-center justify-center gap-2 rounded-control text-small font-bold text-chalk shadow-[inset_0_0_0_1px_var(--color-rail-strong)] transition-colors hover:bg-stand focus-visible:outline-2 focus-visible:outline-lime"
+            className="inline-flex h-10 items-center justify-center gap-2 rounded-control text-small font-bold text-chalk shadow-[inset_0_0_0_1px_var(--color-rail-strong)] transition-colors hover:bg-stand focus-visible:outline-2 focus-visible:outline-gold"
           >
             <ClipboardList className="size-4" aria-hidden />
             {
@@ -216,6 +216,7 @@ function TeamCard({ team }: { team: FranchiseSummary }) {
                 football: 'Formation and coach',
                 kabaddi: 'Playing seven',
                 basketball: 'Starting five',
+                wrestling: 'Team captain',
               }[auction.sport]
             }
           </Link>
@@ -247,8 +248,8 @@ function AddTeam({ onDone }: { onDone: () => void }) {
   const { orgId, auction } = useAuctionContext();
   const { store, notify } = useAuctionWrite(orgId);
   const { fields, formError, validate, fromError } = useFieldErrors();
-  const [primary, setPrimary] = useState('#d4ff3a');
-  const [secondary, setSecondary] = useState('#ff3ea5');
+  const [primary, setPrimary] = useState('#f2b33d');
+  const [secondary, setSecondary] = useState('#ff5c7a');
   const [code, setCode] = useState('');
   const [name, setName] = useState('');
 

@@ -34,9 +34,9 @@ const SportBall = lazy(() => import('../../components/motion/SportBall'));
 const REPO = 'https://github.com/ManasSaxena14/HammerXI-Realtime-Multi-Sport-Auction-Platform';
 
 const primary =
-  'sheen shout group inline-flex h-14 items-center gap-3 rounded-control bg-lime px-7 text-body text-lime-ink shadow-[0_6px_0_var(--color-lime-deep)] transition-[transform,box-shadow,background-color] duration-150 ease-snap hover:bg-lime-bright focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-lime active:translate-y-[5px] active:shadow-[0_1px_0_var(--color-lime-deep)] disabled:opacity-60';
+  'sheen shout group inline-flex h-14 items-center gap-3 rounded-control bg-gold px-7 text-body text-gold-ink shadow-[0_6px_0_var(--color-gold-deep)] transition-[transform,box-shadow,background-color] duration-150 ease-snap hover:bg-gold-bright focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-gold active:translate-y-[5px] active:shadow-[0_1px_0_var(--color-gold-deep)] disabled:opacity-60';
 const secondary =
-  'inline-flex h-14 items-center gap-2 rounded-control px-6 text-body font-semibold text-chalk shadow-[inset_0_0_0_1px_var(--color-rail-strong)] transition-[background-color,box-shadow] duration-150 hover:bg-stand focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-lime disabled:opacity-60';
+  'inline-flex h-14 items-center gap-2 rounded-control px-6 text-body font-semibold text-chalk shadow-[inset_0_0_0_1px_var(--color-rail-strong)] transition-[background-color,box-shadow] duration-150 hover:bg-stand focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-gold disabled:opacity-60';
 
 // Runs `active` only while the element is on screen, so loops stop when nobody can see them
 function useOnScreen<T extends Element>() {
@@ -113,7 +113,7 @@ function Landing() {
     <div ref={root} className="relative min-h-dvh overflow-x-clip bg-void">
       <a
         href="#main"
-        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-full focus:bg-lime focus:px-4 focus:py-2 focus:font-bold focus:text-lime-ink"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-full focus:bg-gold focus:px-4 focus:py-2 focus:font-bold focus:text-gold-ink"
       >
         Skip to content
       </a>
@@ -132,7 +132,7 @@ function Landing() {
         >
           <Link
             to="/"
-            className="rounded-control focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-lime"
+            className="rounded-control focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-gold"
           >
             <Wordmark className="text-body sm:text-h3" />
           </Link>
@@ -145,7 +145,7 @@ function Landing() {
               <a
                 key={href}
                 href={href}
-                className="rounded-control px-3 py-2 text-small font-semibold text-mist transition-colors hover:text-chalk focus-visible:outline-2 focus-visible:outline-lime"
+                className="rounded-control px-3 py-2 text-small font-semibold text-mist transition-colors hover:text-chalk focus-visible:outline-2 focus-visible:outline-gold"
               >
                 {label}
               </a>
@@ -154,14 +154,14 @@ function Landing() {
           <div className="flex items-center gap-2">
             <Link
               to="/sign-in"
-              className="rounded-control px-3 py-2 text-small font-semibold whitespace-nowrap text-chalk transition-colors hover:text-lime focus-visible:outline-2 focus-visible:outline-lime"
+              className="rounded-control px-3 py-2 text-small font-semibold whitespace-nowrap text-chalk transition-colors hover:text-gold focus-visible:outline-2 focus-visible:outline-gold"
             >
               Sign in
             </Link>
             <button
               type="button"
               onClick={() => gate.open('/', 'Get started')}
-              className="h-10 rounded-control bg-chalk px-4 text-small font-bold whitespace-nowrap text-void transition-[transform,background-color] duration-150 hover:bg-lime active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lime"
+              className="h-10 rounded-control bg-chalk px-4 text-small font-bold whitespace-nowrap text-void transition-[transform,background-color] duration-150 hover:bg-gold active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold"
             >
               Get started
             </button>
@@ -180,8 +180,8 @@ function Landing() {
           <div className="mx-auto grid min-h-[min(100svh,58rem)] max-w-page items-center gap-12 px-5 pt-28 pb-16 sm:px-8 lg:px-12 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] lg:gap-14 lg:pt-24">
             <div className="relative z-10 min-w-0">
               <Headline className="text-[clamp(3rem,8.5vw,6.5rem)] leading-[0.86] [overflow-wrap:break-word]">
-                <Word>The</Word> <Word>hammer</Word> <Word className="text-lime">falls</Word>{' '}
-                <Word className="text-lime">live.</Word>
+                <Word>The</Word> <Word>hammer</Word> <Word className="text-gold">falls</Word>{' '}
+                <Word className="text-gold">live.</Word>
               </Headline>
               <p className="mt-6 max-w-md text-lead text-mist">
                 Run a live player auction that every screen sees at once.
@@ -243,7 +243,7 @@ function Landing() {
         >
           <div data-reveal className="max-w-2xl">
             <h2 className="shout text-[clamp(2.25rem,5vw,3.75rem)] leading-[0.95]">
-              Pick a league. <span className="text-lime">Open the floor.</span>
+              Pick a league. <span className="text-gold">Open the floor.</span>
             </h2>
             <p className="mt-4 text-lead text-mist">
               Ready-made auctions with their teams, purses and player pools already set.
@@ -282,7 +282,7 @@ function Landing() {
             data-reveal
             className="shout max-w-3xl text-[clamp(2.25rem,5vw,3.75rem)] leading-[0.95]"
           >
-            Two ways to bid. <span className="text-pink">One clock.</span>
+            Two ways to bid. <span className="text-coral">One clock.</span>
           </h2>
           <div className="mt-12 grid grid-cols-1 gap-5 md:grid-cols-2">
             <OpenDemo teams={lead?.crests ?? []} />
@@ -320,10 +320,10 @@ function Landing() {
                 label: 'Requests lost when a server was stopped mid-auction',
               },
             ].map((figure) => (
-              <div key={figure.label} data-reveal className="border-t-2 border-lime pt-5">
+              <div key={figure.label} data-reveal className="border-t-2 border-gold pt-5">
                 <dd className="shout text-[clamp(3rem,7vw,5rem)] leading-none text-chalk tabular">
                   <CountUp value={figure.value} decimals={figure.decimals} />
-                  {figure.unit && <span className="ml-2 text-h2 text-lime">{figure.unit}</span>}
+                  {figure.unit && <span className="ml-2 text-h2 text-gold">{figure.unit}</span>}
                 </dd>
                 <dt className="mt-4 max-w-xs text-body text-mist">{figure.label}</dt>
               </div>
@@ -333,7 +333,7 @@ function Landing() {
             Measured on 3 December 2026 on one Apple M3 laptop running the whole stack.{' '}
             <a
               href={`${REPO}#measured-results`}
-              className="text-mist underline underline-offset-4 hover:text-chalk focus-visible:outline-2 focus-visible:outline-lime"
+              className="text-mist underline underline-offset-4 hover:text-chalk focus-visible:outline-2 focus-visible:outline-gold"
             >
               Method and raw results
             </a>
@@ -341,8 +341,8 @@ function Landing() {
         </section>
 
         <section className="relative isolate overflow-hidden">
-          <div aria-hidden className="absolute inset-0 -z-10 bg-lime" />
-          <div className="mx-auto flex max-w-page flex-col items-start gap-8 px-5 py-24 text-lime-ink sm:px-8 lg:px-12 lg:py-32">
+          <div aria-hidden className="absolute inset-0 -z-10 bg-gold" />
+          <div className="mx-auto flex max-w-page flex-col items-start gap-8 px-5 py-24 text-gold-ink sm:px-8 lg:px-12 lg:py-32">
             <h2
               data-reveal
               className="shout max-w-4xl text-[clamp(2.75rem,8vw,6.5rem)] leading-[0.88] [overflow-wrap:break-word]"
@@ -361,7 +361,7 @@ function Landing() {
                 type="button"
                 onClick={() => void gate.guest('/')}
                 disabled={gate.guestPending}
-                className="inline-flex h-14 items-center gap-2 rounded-control px-6 text-body font-semibold shadow-[inset_0_0_0_2px_var(--color-lime-ink)] transition-[background-color] duration-150 hover:bg-lime-bright focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-void disabled:opacity-60"
+                className="inline-flex h-14 items-center gap-2 rounded-control px-6 text-body font-semibold shadow-[inset_0_0_0_2px_var(--color-gold-ink)] transition-[background-color] duration-150 hover:bg-gold-bright focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-void disabled:opacity-60"
               >
                 <UserRound aria-hidden className="size-5" /> Try it as a guest
               </button>
@@ -381,19 +381,19 @@ function Landing() {
         <div className="flex flex-wrap gap-x-6 gap-y-2">
           <a
             href={REPO}
-            className="hover:text-chalk focus-visible:outline-2 focus-visible:outline-lime"
+            className="hover:text-chalk focus-visible:outline-2 focus-visible:outline-gold"
           >
             Source code
           </a>
           <Link
             to="/sign-in"
-            className="hover:text-chalk focus-visible:outline-2 focus-visible:outline-lime"
+            className="hover:text-chalk focus-visible:outline-2 focus-visible:outline-gold"
           >
             Sign in
           </Link>
           <Link
             to="/sign-up"
-            className="hover:text-chalk focus-visible:outline-2 focus-visible:outline-lime"
+            className="hover:text-chalk focus-visible:outline-2 focus-visible:outline-gold"
           >
             Create an account
           </Link>
@@ -412,14 +412,14 @@ function LeagueCard({
   wide: boolean;
   onStart: () => void;
 }) {
-  const accent = preset.featured?.accent ?? '#d4ff3a';
+  const accent = preset.featured?.accent ?? '#f2b33d';
   return (
     <div data-reveal className={cn(wide && 'lg:col-span-2')}>
       <Tilt max={4}>
         <button
           type="button"
           onClick={onStart}
-          className="spotlight group relative flex min-h-80 w-full flex-col justify-between gap-10 overflow-hidden rounded-sheet bg-deck p-7 text-left transition-transform duration-200 ease-snap active:scale-[0.99] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-lime sm:p-9"
+          className="spotlight group relative flex min-h-80 w-full flex-col justify-between gap-10 overflow-hidden rounded-sheet bg-deck p-7 text-left transition-transform duration-200 ease-snap active:scale-[0.99] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-gold sm:p-9"
           style={{
             backgroundImage: `radial-gradient(100% 120% at 100% 0%, ${accent}40, transparent 62%)`,
             boxShadow: `inset 0 0 0 1px ${accent}45`,
@@ -432,7 +432,7 @@ function LeagueCard({
                 {preset.featured?.sport ?? 'Auction'}
               </span>
             </div>
-            <span className="flex size-12 items-center justify-center rounded-full bg-stand transition-transform duration-200 ease-spring group-hover:rotate-45 group-hover:bg-lime group-hover:text-lime-ink">
+            <span className="flex size-12 items-center justify-center rounded-full bg-stand transition-transform duration-200 ease-spring group-hover:rotate-45 group-hover:bg-gold group-hover:text-gold-ink">
               <ArrowUpRight aria-hidden className="size-5" />
             </span>
           </div>
@@ -522,7 +522,7 @@ function OpenDemo({ teams }: { teams: PresetCrest[] }) {
       <div className="flex items-end justify-between gap-4">
         <RollingPrice
           value={price}
-          className="shout text-[clamp(2.5rem,6vw,4rem)] leading-none text-lime tabular"
+          className="shout text-[clamp(2.5rem,6vw,4rem)] leading-none text-gold tabular"
         />
         <div className="flex h-14 items-center">
           {leader && (
@@ -574,20 +574,20 @@ function SealedDemo({ teams }: { teams: PresetCrest[] }) {
               className={cn(
                 'flex size-14 items-center justify-center rounded-card transition-[transform,opacity,background-color] duration-300 ease-spring',
                 arrived ? 'translate-y-0 opacity-100' : 'translate-y-3 opacity-0',
-                won ? 'scale-110 bg-pink' : opened ? 'bg-stand opacity-40' : 'bg-stand',
+                won ? 'scale-110 bg-coral' : opened ? 'bg-stand opacity-40' : 'bg-stand',
               )}
             >
               {opened ? (
                 <Crest franchise={team} className="size-10" />
               ) : (
-                <Lock aria-hidden className="size-5 text-lime" />
+                <Lock aria-hidden className="size-5 text-gold" />
               )}
             </span>
           );
         })}
         <span
           className={cn(
-            'shout ml-auto text-h2 text-pink tabular transition-opacity duration-300',
+            'shout ml-auto text-h2 text-coral tabular transition-opacity duration-300',
             opened ? 'opacity-100' : 'opacity-0',
           )}
         >

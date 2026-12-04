@@ -9,7 +9,7 @@ const tones: Record<Tone, string> = {
   danger: 'shadow-[inset_0_0_0_1px_rgb(255_90_78/0.5)] text-chalk',
 };
 
-const markers: Record<Tone, string> = { info: 'bg-mist', success: 'bg-lime', danger: 'bg-flare' };
+const markers: Record<Tone, string> = { info: 'bg-mist', success: 'bg-gold', danger: 'bg-flare' };
 
 export function Notice({
   tone = 'info',

@@ -92,6 +92,12 @@ export interface FootballStats {
   coaching?: CoachingRecord;
 }
 
+// A wrestler's calling cards: the name the crowd chants and the move that ends the match
+export interface WrestlingStats {
+  nickname?: string;
+  finisher: string;
+}
+
 // An NBA career: regular-season totals and averages where the record gives them, and honours
 export interface BasketballStats {
   points?: number;
@@ -121,11 +127,12 @@ export interface PlayerStats {
   football?: FootballStats;
   kabaddi?: KabaddiStats;
   basketball?: BasketballStats;
+  wrestling?: WrestlingStats;
 }
 
 // The sports an auction can be run for. Each has its own positions; the auction engine, purses,
 // rules and formats are the same for all of them.
-export const sports = ['cricket', 'football', 'kabaddi', 'basketball'] as const;
+export const sports = ['cricket', 'football', 'kabaddi', 'basketball', 'wrestling'] as const;
 export type Sport = (typeof sports)[number];
 
 export const sportLabels: Record<Sport, string> = {
@@ -133,6 +140,7 @@ export const sportLabels: Record<Sport, string> = {
   football: 'Football',
   kabaddi: 'Kabaddi',
   basketball: 'Basketball',
+  wrestling: 'Wrestling',
 };
 
 export const rolesBySport = {
@@ -140,6 +148,7 @@ export const rolesBySport = {
   football: ['goalkeeper', 'defender', 'midfielder', 'forward', 'coach'],
   kabaddi: ['raider', 'kabaddi_defender', 'kabaddi_all_rounder'],
   basketball: ['point_guard', 'shooting_guard', 'small_forward', 'power_forward', 'center'],
+  wrestling: ['powerhouse', 'high_flyer', 'technician', 'brawler'],
 } as const satisfies Record<Sport, readonly string[]>;
 
 export const playerRoles = [
@@ -147,6 +156,7 @@ export const playerRoles = [
   ...rolesBySport.football,
   ...rolesBySport.kabaddi,
   ...rolesBySport.basketball,
+  ...rolesBySport.wrestling,
 ] as const;
 export type PlayerRole = (typeof playerRoles)[number];
 
@@ -168,6 +178,10 @@ export const playerRoleLabels: Record<PlayerRole, string> = {
   small_forward: 'Small forward',
   power_forward: 'Power forward',
   center: 'Center',
+  powerhouse: 'Powerhouse',
+  high_flyer: 'High-flyer',
+  technician: 'Technician',
+  brawler: 'Brawler',
 };
 
 export const sportOfRole = (role: PlayerRole): Sport =>
@@ -433,6 +447,8 @@ export interface FranchiseSummary {
   secondaryColor: string;
   logoUrl: string | null;
   owner: { userId: string; displayName: string } | null;
+  // The server bids for this team
+  bot: boolean;
   purseRemaining: number;
   squadSize: number;
   overseasCount: number;

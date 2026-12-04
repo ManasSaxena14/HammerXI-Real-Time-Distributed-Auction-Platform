@@ -28,9 +28,16 @@ const keys = (auctionId: string) => {
     sealed: `${base}:sealed`,
     proxy: `${base}:proxy`,
     runners: `${base}:runners`,
+    bots: `${base}:bots`,
     base,
   };
 };
+
+export interface BotRoom {
+  teams: string[];
+  squadMin: number;
+  floor: number;
+}
 
 type LotDetails = Omit<LiveLot, 'price' | 'leaderId' | 'deadline' | 'remainingMs'>;
 
@@ -173,7 +180,7 @@ export class LiveStore {
     }
     const transaction = this.redis
       .multi()
-      .del(k.live, k.teams, k.sealed, k.proxy, k.runners)
+      .del(k.live, k.teams, k.sealed, k.proxy, k.runners, k.bots)
       .hset(k.live, {
         format: input.format,
         phase: input.lot ? 'paused' : 'idle',
@@ -306,6 +313,40 @@ export class LiveStore {
   }
 
   // --- the event stream, read by the persistence worker ------------------------------------------
+
+  // The teams the server bids for, with what it needs to bid sensibly: the smallest squad each
+  // must finish with and the cheapest player left, which is what a remaining slot costs at least
+  async setBots(auctionId: string, bots: BotRoom): Promise<void> {
+    const k = keys(auctionId);
+    if (bots.teams.length === 0) {
+      await this.redis.del(k.bots);
+      return;
+    }
+    await this.redis.hset(k.bots, {
+      teams: JSON.stringify(bots.teams),
+      squadMin: bots.squadMin,
+      floor: bots.floor,
+    });
+  }
+
+  async limits(auctionId: string): Promise<{ squadMax: number; overseasMax: number }> {
+    const [squadMax, overseasMax] = await this.redis.hmget(
+      keys(auctionId).live,
+      'squadMax',
+      'overseasMax',
+    );
+    return { squadMax: Number(squadMax ?? 0), overseasMax: Number(overseasMax ?? 0) };
+  }
+
+  async bots(auctionId: string): Promise<BotRoom | null> {
+    const raw = await this.redis.hgetall(keys(auctionId).bots);
+    if (!raw.teams) return null;
+    return {
+      teams: JSON.parse(raw.teams) as string[],
+      squadMin: Number(raw.squadMin ?? 0),
+      floor: Number(raw.floor ?? 0),
+    };
+  }
 
   activeAuctions(): Promise<string[]> {
     return this.redis.smembers(ACTIVE);

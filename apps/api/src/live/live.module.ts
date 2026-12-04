@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { AuctionsModule } from '../auctions/auctions.module.js';
 import { OrganizationGuard } from '../organizations/organization.guard.js';
+import { BotService } from './bots.js';
 import { EventLogService } from './event-log.service.js';
 import { HammerService } from './hammer.service.js';
 import { LiveController } from './live.controller.js';
@@ -19,6 +20,7 @@ import { PersistenceWorker } from './persistence.worker.js';
     EventLogService,
     PersistenceWorker,
     LiveService,
+    BotService,
     HammerService,
     LiveGateway,
     OrganizationGuard,

@@ -2,14 +2,15 @@ import type { ButtonHTMLAttributes, ReactNode } from 'react';
 import { cn } from '../../lib/cn';
 import { Spinner } from './Spinner';
 
-type Variant = 'primary' | 'pink' | 'secondary' | 'ghost' | 'danger';
+type Variant = 'primary' | 'coral' | 'secondary' | 'ghost' | 'danger';
 type Size = 'lg' | 'md' | 'sm';
 
 // Primary buttons sit on a hard ledge and sink into it when pressed
 const variants: Record<Variant, string> = {
   primary:
-    'bg-lime text-lime-ink shadow-[0_6px_0_var(--color-lime-deep)] enabled:hover:bg-lime-bright enabled:active:translate-y-[5px] enabled:active:shadow-[0_1px_0_var(--color-lime-deep)] disabled:opacity-50',
-  pink: 'bg-pink text-pink-ink shadow-[0_6px_0_var(--color-pink-deep)] enabled:hover:brightness-110 enabled:active:translate-y-[5px] enabled:active:shadow-[0_1px_0_var(--color-pink-deep)] disabled:opacity-50',
+    'bg-gold text-gold-ink shadow-[0_6px_0_var(--color-gold-deep)] enabled:hover:bg-gold-bright enabled:active:translate-y-[5px] enabled:active:shadow-[0_1px_0_var(--color-gold-deep)] disabled:opacity-50',
+  coral:
+    'bg-coral text-coral-ink shadow-[0_6px_0_var(--color-coral-deep)] enabled:hover:brightness-110 enabled:active:translate-y-[5px] enabled:active:shadow-[0_1px_0_var(--color-coral-deep)] disabled:opacity-50',
   secondary:
     'bg-stand text-chalk shadow-[inset_0_0_0_1px_var(--color-rail-strong)] enabled:hover:bg-tier enabled:active:scale-[0.97] disabled:text-smoke',
   ghost:
@@ -49,7 +50,7 @@ export function Button({
       aria-busy={loading || undefined}
       className={cn(
         'inline-flex shrink-0 items-center justify-center rounded-control whitespace-nowrap select-none',
-        (variant === 'primary' || variant === 'pink') && 'sheen',
+        (variant === 'primary' || variant === 'coral') && 'sheen',
         'transition-[background-color,color,transform,box-shadow,filter] duration-150 ease-snap',
         'disabled:cursor-not-allowed',
         variants[variant],

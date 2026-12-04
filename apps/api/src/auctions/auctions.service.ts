@@ -965,6 +965,7 @@ export class AuctionsService {
         franchise.ownerUserId && ownerName
           ? { userId: franchise.ownerUserId, displayName: ownerName }
           : null,
+      bot: franchise.bot,
       purseRemaining: balances.get(franchise.id) ?? 0,
       squadSize: squadBy.get(franchise.id)?.size ?? 0,
       overseasCount: squadBy.get(franchise.id)?.overseas ?? 0,

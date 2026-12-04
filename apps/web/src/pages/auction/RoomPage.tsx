@@ -34,6 +34,8 @@ import {
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router';
 import { AutoBid } from '../../components/room/AutoBid';
+import { StartAuctionSheet } from '../../components/room/StartAuction';
+import { runBy } from '../../lib/run-by';
 import { Countdown } from '../../components/room/Countdown';
 import { LiveWire } from '../../components/room/LiveWire';
 import { PlayerStage } from '../../components/room/PlayerStage';
@@ -66,10 +68,10 @@ const connectionNotice: Partial<Record<Connection, string>> = {
 
 function statusOf(snapshot: LiveSnapshot | null): [string, string] {
   if (!snapshot) return ['Not started', 'bg-stand text-mist'];
-  if (snapshot.phase === 'bidding') return ['Live', 'bg-lime text-lime-ink'];
+  if (snapshot.phase === 'bidding') return ['Live', 'bg-gold text-gold-ink'];
   if (snapshot.phase === 'paused') return ['Paused', 'bg-chalk text-void'];
   if (snapshot.phase === 'ended') return ['Finished', 'bg-stand text-mist'];
-  return ['Between lots', 'bg-pink text-pink-ink'];
+  return ['Between lots', 'bg-coral text-coral-ink'];
 }
 
 // The room keeps a little memory of its own: which teams take part, what each lot has drawn and
@@ -254,10 +256,10 @@ export function RoomPage() {
     return () => window.removeEventListener('keydown', onKey);
   }, [placeBid, lot, bidder]);
 
-  async function command(action: string) {
+  async function command(action: string, body?: unknown) {
     setBusy(action);
     try {
-      await api('POST', `${auctionPath(orgId, auctionId)}/live/${action}`);
+      await api('POST', `${auctionPath(orgId, auctionId)}/live/${action}`, body);
       if (action === 'start' || action === 'end') {
         await queryClient.invalidateQueries({ queryKey: keys.auction(orgId, auctionId) });
       }
@@ -362,9 +364,9 @@ export function RoomPage() {
               onClick={() => void placeBid()}
               disabled={!canBid}
               className={cn(
-                'sheen shout relative flex min-h-20 w-full items-center justify-center gap-4 rounded-sheet px-6 text-[clamp(1.25rem,3.5vw,2rem)] transition-[transform,box-shadow,background-color,opacity] duration-150 ease-snap',
-                'bg-lime text-lime-ink shadow-[0_8px_0_var(--color-lime-deep)] enabled:hover:bg-lime-bright enabled:active:translate-y-[7px] enabled:active:shadow-[0_1px_0_var(--color-lime-deep)]',
-                'focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-lime',
+                'sheen shout relative flex min-h-20 w-full items-center justify-center gap-4 rounded-sheet px-5 text-[clamp(1.25rem,2.4vw,1.75rem)] transition-[transform,box-shadow,background-color,opacity] duration-150 ease-snap',
+                'bg-gold text-gold-ink shadow-[0_8px_0_var(--color-gold-deep)] enabled:hover:bg-gold-bright enabled:active:translate-y-[7px] enabled:active:shadow-[0_1px_0_var(--color-gold-deep)]',
+                'focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-gold',
                 'disabled:cursor-not-allowed disabled:bg-stand disabled:text-smoke disabled:shadow-none',
               )}
             >
@@ -431,7 +433,7 @@ export function RoomPage() {
 
   return (
     <MoneyContext value={currency}>
-      <div className="flex flex-col gap-5">
+      <div className="flex flex-col gap-6">
         <div aria-live="polite" className="sr-only">
           {announcement}
         </div>
@@ -444,7 +446,7 @@ export function RoomPage() {
           <Link
             to={`/orgs/${orgId}/auctions/${auctionId}`}
             aria-label="Back to setup"
-            className="flex size-10 shrink-0 items-center justify-center rounded-control text-haze shadow-[inset_0_0_0_1px_var(--color-rail)] transition-colors hover:text-chalk focus-visible:outline-2 focus-visible:outline-lime"
+            className="flex size-10 shrink-0 items-center justify-center rounded-control text-haze shadow-[inset_0_0_0_1px_var(--color-rail)] transition-colors hover:text-chalk focus-visible:outline-2 focus-visible:outline-gold"
           >
             <ArrowLeft className="size-4" aria-hidden />
           </Link>
@@ -549,7 +551,16 @@ export function RoomPage() {
           </Notice>
         )}
 
-        <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-[minmax(0,1fr)_21rem] xl:grid-cols-[18.5rem_minmax(0,1fr)_21rem]">
+        {snapshot && (
+          <LiveWire
+            report={report.data}
+            lastResult={snapshot.lastResult}
+            teams={inPlay}
+            remainingLots={snapshot.remainingLots}
+          />
+        )}
+
+        <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_21rem] xl:grid-cols-[17rem_minmax(0,1fr)_21rem] xl:gap-8">
           <aside
             aria-label="Teams in the room"
             className="hidden flex-col gap-3 xl:sticky xl:top-20 xl:flex"
@@ -558,25 +569,26 @@ export function RoomPage() {
             {teams}
           </aside>
 
-          <section aria-label="Auction floor" className="flex min-w-0 flex-col gap-5">
+          <section aria-label="Auction floor" className="flex min-w-0 flex-col gap-4">
             {!snapshot ? (
               <NotStarted
                 auction={auction}
                 inPlay={inPlay}
                 canRun={canRun}
                 busy={busy === 'start'}
-                onStart={() => void command('start')}
+                onStart={(bots) => void command('start', { bots })}
               />
             ) : lot ? (
               <>
-                <PlayerStage lot={lot} accent={leader?.primaryColor ?? null} />
-                <PriceDesk
-                  lot={lot}
-                  leader={leader}
-                  sealed={sealed}
-                  serverNow={serverNow}
-                  onTick={() => sound.current.tick()}
-                />
+                <PlayerStage lot={lot} accent={leader?.primaryColor ?? null}>
+                  <PriceDesk
+                    lot={lot}
+                    leader={leader}
+                    sealed={sealed}
+                    serverNow={serverNow}
+                    onTick={() => sound.current.tick()}
+                  />
+                </PlayerStage>
                 {/* Pinned to the bottom of a phone screen, so a team owner never scrolls to bid */}
                 {paddle && <div className="sticky bottom-3 z-20 lg:hidden">{paddle}</div>}
                 {autoBid && <div className="lg:hidden">{autoBid}</div>}
@@ -590,26 +602,21 @@ export function RoomPage() {
               />
             )}
 
-            {snapshot && (
-              <LiveWire
-                report={report.data}
-                lastResult={snapshot.lastResult}
-                teams={inPlay}
-                remainingLots={snapshot.remainingLots}
-              />
+            {canRun && snapshot && snapshot.phase !== 'ended' && (
+              <AuctioneerControls snapshot={snapshot} busy={busy} onCommand={command} />
             )}
           </section>
 
-          <aside aria-label="Room details" className="flex min-w-0 flex-col gap-5">
+          <aside
+            aria-label="Room details"
+            className="flex min-w-0 flex-col gap-7 lg:sticky lg:top-20"
+          >
             {/* On wide screens the paddle sits up here, always in reach beside the trail */}
             {paddle && (
               <div className="hidden flex-col gap-3 lg:flex">
                 {paddle}
                 {autoBid}
               </div>
-            )}
-            {canRun && snapshot && snapshot.phase !== 'ended' && (
-              <AuctioneerControls snapshot={snapshot} busy={busy} onCommand={command} />
             )}
             {snapshot && (
               <BidTrail
@@ -640,7 +647,7 @@ export function RoomPage() {
 }
 
 const barLink =
-  'inline-flex h-10 items-center gap-2 rounded-control px-3 text-small font-semibold text-haze shadow-[inset_0_0_0_1px_var(--color-rail)] transition-colors hover:text-chalk focus-visible:outline-2 focus-visible:outline-lime';
+  'inline-flex h-10 items-center gap-2 rounded-control px-3 text-small font-semibold text-haze shadow-[inset_0_0_0_1px_var(--color-rail)] transition-colors hover:text-chalk focus-visible:outline-2 focus-visible:outline-gold';
 
 function ToggleButton({
   on,
@@ -662,7 +669,7 @@ function ToggleButton({
       aria-pressed={on}
       className={cn(
         barLink,
-        on && 'bg-lime/10 text-lime shadow-[inset_0_0_0_1px_var(--color-lime)] hover:text-lime',
+        on && 'bg-gold/10 text-gold shadow-[inset_0_0_0_1px_var(--color-gold)] hover:text-gold',
       )}
     >
       {on ? <On className="size-4" aria-hidden /> : <Off className="size-4" aria-hidden />}
@@ -686,7 +693,7 @@ function PriceDesk({
   onTick: () => void;
 }) {
   return (
-    <div className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-5 rounded-sheet bg-deck p-5 shadow-[inset_0_0_0_1px_var(--color-rail-strong)] sm:gap-6 sm:p-7">
+    <div className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-5 p-5 sm:gap-7 sm:px-8 sm:py-6">
       <Countdown
         lot={lot}
         serverNow={serverNow}
@@ -696,8 +703,8 @@ function PriceDesk({
       {sealed ? (
         <div className="min-w-0">
           <p className="tag text-haze">Sealed bids</p>
-          <p className="shout mt-1 flex items-center gap-4 text-[clamp(2.75rem,7vw,5rem)] leading-none text-lime tabular">
-            <Lock className="size-[0.7em] text-lime/60" aria-hidden />
+          <p className="shout mt-1 flex items-center gap-4 text-[clamp(2.75rem,7vw,5rem)] leading-none text-gold tabular">
+            <Lock className="size-[0.7em] text-gold/60" aria-hidden />
             <span key={lot.sealedCount} className="animate-[pop_300ms_var(--ease-spring)]">
               {lot.sealedCount ?? 0}
             </span>
@@ -708,13 +715,15 @@ function PriceDesk({
           </p>
         </div>
       ) : (
-        <div className="min-w-0">
-          <p className="tag text-haze">{leader ? 'Highest bid' : 'Opening at'}</p>
-          <RollingPrice
-            value={lot.price}
-            className="shout mt-1 text-[clamp(2.75rem,7vw,5rem)] leading-none text-lime tabular"
-          />
-          <div className="mt-3 flex min-h-11 items-center gap-3">
+        <div className="flex min-w-0 flex-wrap items-end justify-between gap-x-6 gap-y-3">
+          <div className="min-w-0">
+            <p className="tag text-haze">{leader ? 'Highest bid' : 'Opening at'}</p>
+            <RollingPrice
+              value={lot.price}
+              className="shout mt-1 text-[clamp(2.5rem,6vw,4.5rem)] leading-none text-gold tabular"
+            />
+          </div>
+          <div className="flex min-h-11 items-center gap-3">
             {leader ? (
               <>
                 <Crest
@@ -724,11 +733,7 @@ function PriceDesk({
                 />
                 <span className="min-w-0">
                   <span className="block truncate font-semibold text-chalk">{leader.name}</span>
-                  {leader.owner && (
-                    <span className="block truncate text-small text-haze">
-                      {leader.owner.displayName}
-                    </span>
-                  )}
+                  <span className="block truncate text-small text-haze">{runBy(leader)}</span>
                 </span>
               </>
             ) : (
@@ -757,15 +762,16 @@ function AuctioneerControls({
   return (
     <section
       aria-labelledby="auctioneer"
-      className="flex flex-col gap-3 rounded-sheet bg-deck p-4 shadow-[inset_0_0_0_1px_var(--color-rail)]"
+      className="rounded-card bg-deck/70 p-2 shadow-[inset_0_0_0_1px_var(--color-rail)]"
     >
-      <div className="flex items-center justify-between gap-3">
-        <h2 id="auctioneer" className="tag text-haze">
-          Auctioneer
-        </h2>
-        <span className="text-small text-haze">Players come up on their own</span>
-      </div>
-      <div role="toolbar" aria-label="Auctioneer controls" className="grid grid-cols-2 gap-2">
+      <h2 id="auctioneer" className="sr-only">
+        Auctioneer
+      </h2>
+      <div
+        role="toolbar"
+        aria-label="Auctioneer controls"
+        className="grid grid-cols-3 gap-2 md:grid-cols-6"
+      >
         <Button
           size="sm"
           disabled={!idle}
@@ -793,7 +799,7 @@ function AuctioneerControls({
         </Button>
         <Button
           size="sm"
-          variant="pink"
+          variant="coral"
           disabled={!lot?.leaderId}
           loading={busy === 'sold'}
           onClick={() => void onCommand('sold')}
@@ -819,7 +825,7 @@ function AuctioneerControls({
           onClick={() => void onCommand('undo')}
           icon={<Undo2 className="size-4" aria-hidden />}
         >
-          Undo last
+          Undo
         </Button>
         <Button
           size="sm"
@@ -848,12 +854,13 @@ function NotStarted({
   inPlay: FranchiseSummary[];
   canRun: boolean;
   busy: boolean;
-  onStart: () => void;
+  onStart: (bots: string[]) => void;
 }) {
+  const [choosing, setChoosing] = useState(false);
   const owned = inPlay.filter((team) => team.owner).length;
   return (
     <div className="flex flex-col items-start gap-5 rounded-sheet bg-deck p-6 shadow-[inset_0_0_0_1px_var(--color-rail-strong)] sm:p-8">
-      <span className="flex size-14 items-center justify-center rounded-full bg-lime text-lime-ink">
+      <span className="flex size-14 items-center justify-center rounded-full bg-gold text-gold-ink">
         <Gavel className="size-7" aria-hidden />
       </span>
       <h2 className="shout text-h2">
@@ -865,8 +872,8 @@ function NotStarted({
       </h2>
       <p className="max-w-xl text-body text-mist">
         {owned >= 2
-          ? `${owned} teams have owners, so only they take part. Anyone who joins later can watch.`
-          : 'Fewer than two teams have owners, so every team takes part and the auctioneer calls the bids.'}
+          ? `${owned} teams have owners, so only they take part, plus any bots you add when you start. Anyone who joins later can watch.`
+          : 'Add bots for the empty teams when you start, or every team takes part and the auctioneer calls the bids.'}
       </p>
       {auction.status === 'draft' && (
         <p className="text-body text-haze">
@@ -874,14 +881,23 @@ function NotStarted({
         </p>
       )}
       {canRun && auction.status === 'ready' && (
-        <Button
-          size="lg"
-          loading={busy}
-          onClick={onStart}
-          icon={<Play className="size-5" aria-hidden />}
-        >
-          Start auction
-        </Button>
+        <>
+          <Button
+            size="lg"
+            loading={busy}
+            onClick={() => setChoosing(true)}
+            icon={<Play className="size-5" aria-hidden />}
+          >
+            Start auction
+          </Button>
+          <StartAuctionSheet
+            auction={auction}
+            open={choosing}
+            onOpenChange={setChoosing}
+            busy={busy}
+            onStart={onStart}
+          />
+        </>
       )}
       {!canRun && auction.status === 'ready' && (
         <p className="text-body text-haze">Waiting for the auctioneer to start.</p>

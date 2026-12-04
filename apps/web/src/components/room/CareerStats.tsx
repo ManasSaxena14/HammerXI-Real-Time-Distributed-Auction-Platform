@@ -17,6 +17,7 @@ export function CareerStats({ role, stats }: { role: PlayerRole; stats: PlayerSt
   if (stats.football) return <FootballCareer role={role} stats={stats} />;
   if (stats.kabaddi) return <KabaddiCareer role={role} stats={stats} />;
   if (stats.basketball) return <BasketballCareer stats={stats} />;
+  if (stats.wrestling) return <WrestlingCareer stats={stats} />;
   const { bat, bowl } = stats;
   const showBat = bat && role !== 'bowler';
   const showBowl = bowl && (role === 'bowler' || role === 'all_rounder');
@@ -152,6 +153,26 @@ function BasketballCareer({ stats }: { stats: PlayerStats }) {
         {stats.seasons[0].slice(0, 4)}–
         {stats.seasons[1] === 'present' ? 'now' : stats.seasons[1].slice(0, 4)}
       </p>
+    </div>
+  );
+}
+
+// No box score in wrestling: the move that ends it and the years in the ring; the nickname is
+// already on the panel as a tag
+function WrestlingCareer({ stats }: { stats: PlayerStats }) {
+  const w = stats.wrestling!;
+  return (
+    <div className="relative mt-6 flex flex-col gap-5 border-t border-rail pt-5">
+      <dl className="grid grid-cols-2 gap-x-4 gap-y-4">
+        <div className="min-w-0">
+          <dt className="tag text-haze">Finisher</dt>
+          <dd className="shout mt-1 text-h3">{w.finisher}</dd>
+        </div>
+        <Stat
+          label="In the ring"
+          value={`${stats.seasons[0]}–${stats.seasons[1] === 'present' ? 'now' : stats.seasons[1]}`}
+        />
+      </dl>
     </div>
   );
 }

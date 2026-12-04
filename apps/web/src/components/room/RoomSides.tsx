@@ -10,6 +10,7 @@ import { cn } from '../../lib/cn';
 import { useMoney } from '../../lib/money';
 import { Crest } from '../ui/Crest';
 import { PlayerPhoto } from '../ui/PlayerPhoto';
+import { runBy } from '../../lib/run-by';
 
 export interface TrailBid {
   price: number;
@@ -50,7 +51,7 @@ export function BidTrail({
                   className={cn(
                     'flex items-center gap-3 rounded-card px-3 py-2',
                     i === 0
-                      ? 'bg-lime/10 shadow-[inset_0_0_0_1px_var(--color-lime)] motion-safe:animate-[rise_240ms_var(--ease-snap)]'
+                      ? 'bg-gold/10 shadow-[inset_0_0_0_1px_var(--color-gold)] motion-safe:animate-[rise_240ms_var(--ease-snap)]'
                       : 'bg-deck shadow-[inset_0_0_0_1px_var(--color-rail)]',
                   )}
                 >
@@ -59,14 +60,12 @@ export function BidTrail({
                     <p className="truncate text-small font-semibold text-chalk">
                       {team?.name ?? 'A team'}
                     </p>
-                    {team?.owner && (
-                      <p className="truncate text-small text-haze">{team.owner.displayName}</p>
-                    )}
+                    {team && <p className="truncate text-small text-haze">{runBy(team)}</p>}
                   </div>
                   <span
                     className={cn(
                       'shout shrink-0 text-body tabular',
-                      i === 0 ? 'text-lime' : 'text-mist',
+                      i === 0 ? 'text-gold' : 'text-mist',
                     )}
                   >
                     {money(bid.price)}
@@ -152,7 +151,7 @@ export function BetweenLots({
   if (snapshot.phase === 'ended') {
     return (
       <div className="flex flex-col items-start gap-4 rounded-sheet bg-deck p-8 shadow-[inset_0_0_0_1px_var(--color-rail-strong)]">
-        <span className="flex size-14 items-center justify-center rounded-full bg-lime text-lime-ink">
+        <span className="flex size-14 items-center justify-center rounded-full bg-gold text-gold-ink">
           <Trophy className="size-7" aria-hidden />
         </span>
         <h2 className="shout text-h2">That&apos;s a wrap</h2>
@@ -195,7 +194,7 @@ export function BetweenLots({
             className="size-20 rounded-card sm:size-24"
           />
           <div className="min-w-0">
-            <p className={cn('tag', last.type === 'sold' ? 'text-lime' : 'text-pink')}>
+            <p className={cn('tag', last.type === 'sold' ? 'text-gold' : 'text-coral')}>
               {last.type === 'sold' ? 'Sold' : 'Unsold'}
             </p>
             <h2 className="shout mt-1 text-[clamp(1.75rem,4vw,2.75rem)] leading-[0.95] text-balance">
@@ -212,7 +211,7 @@ export function BetweenLots({
         </div>
       ) : (
         <div>
-          <p className="tag text-pink">Floor is open</p>
+          <p className="tag text-coral">Floor is open</p>
           <h2 className="shout mt-1 text-h2">{snapshot.remainingLots} players in the pool</h2>
         </div>
       )}
@@ -226,7 +225,7 @@ export function BetweenLots({
         ) : (
           <p className="flex items-baseline gap-2 text-body text-mist">
             Next player in
-            <span className="shout text-h3 text-lime tabular">{seconds ?? '…'}</span>
+            <span className="shout text-h3 text-gold tabular">{seconds ?? '…'}</span>
             {seconds === 1 ? 'second' : 'seconds'}
           </p>
         )}

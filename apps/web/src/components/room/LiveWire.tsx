@@ -12,7 +12,7 @@ const BIG_NAME = 80;
 interface Story {
   key: string;
   label: string;
-  tone: 'lime' | 'pink' | 'mist';
+  tone: 'gold' | 'coral' | 'mist';
   title: string;
   detail: string;
   player?: { name: string; imageUrl: string | null };
@@ -46,7 +46,7 @@ export function LiveWire({
           ? {
               key: `last-${lastResult.seq}`,
               label: 'Just sold',
-              tone: 'lime',
+              tone: 'gold',
               title: lastResult.name,
               detail: `${money(lastResult.price ?? 0)} to ${buyer?.name ?? 'a team'}`,
               player: { name: lastResult.name, imageUrl: lastResult.imageUrl ?? null },
@@ -54,7 +54,7 @@ export function LiveWire({
           : {
               key: `last-${lastResult.seq}`,
               label: 'Unsold',
-              tone: 'pink',
+              tone: 'coral',
               title: lastResult.name,
               detail: 'No team raised a paddle',
               player: { name: lastResult.name, imageUrl: lastResult.imageUrl ?? null },
@@ -68,7 +68,7 @@ export function LiveWire({
       list.push({
         key: `record-${record.id}`,
         label: 'Record buy',
-        tone: 'lime',
+        tone: 'gold',
         title: record.name,
         detail: `${money(record.price ?? 0)} · ${team?.name ?? ''}`,
         player: record,
@@ -91,7 +91,7 @@ export function LiveWire({
       list.push({
         key: `unsold-${bigUnsold.id}`,
         label: 'Big name unsold',
-        tone: 'pink',
+        tone: 'coral',
         title: bigUnsold.name,
         detail: `Rated ${bigUnsold.rating} and nobody bid`,
         player: bigUnsold,
@@ -158,8 +158,8 @@ export function LiveWire({
       onBlur={() => setResting(false)}
       className="flex min-h-18 items-center gap-4 overflow-hidden rounded-card bg-deck px-4 py-3 shadow-[inset_0_0_0_1px_var(--color-rail)]"
     >
-      <span className="tag flex shrink-0 items-center gap-2 text-pink max-sm:hidden">
-        <span aria-hidden className="size-1.5 rounded-full bg-pink motion-safe:animate-pulse" />
+      <span className="tag flex shrink-0 items-center gap-2 text-coral max-sm:hidden">
+        <span aria-hidden className="size-1.5 rounded-full bg-coral motion-safe:animate-pulse" />
         Live wire
       </span>
       <span aria-hidden className="h-8 w-px shrink-0 bg-rail max-sm:hidden" />
@@ -181,10 +181,10 @@ export function LiveWire({
             <p
               className={cn(
                 'tag',
-                story.tone === 'lime'
-                  ? 'text-lime'
-                  : story.tone === 'pink'
-                    ? 'text-pink'
+                story.tone === 'gold'
+                  ? 'text-gold'
+                  : story.tone === 'coral'
+                    ? 'text-coral'
                     : 'text-haze',
               )}
             >
@@ -209,7 +209,7 @@ export function LiveWire({
               aria-selected={i === index % stories.length}
               aria-label={item.label}
               onClick={() => setIndex(i)}
-              className="group flex h-6 items-center px-0.5 focus-visible:outline-2 focus-visible:outline-lime"
+              className="group flex h-6 items-center px-0.5 focus-visible:outline-2 focus-visible:outline-gold"
             >
               <span
                 className={cn(

@@ -7,12 +7,12 @@ import { CompetitionLogo } from '../ui/CompetitionLogo';
 
 // A ready-made auction on the home page: its teams, its size and one click to start it
 export function FeaturedCard({ preset }: { preset: AuctionPreset }) {
-  const accent = preset.featured?.accent ?? '#d4ff3a';
+  const accent = preset.featured?.accent ?? '#f2b33d';
   return (
-    <Tilt max={5}>
+    <Tilt max={5} className="h-full">
       <Link
         to={`/auctions/new?preset=${preset.id}`}
-        className="spotlight group relative flex min-h-72 flex-col justify-between gap-8 overflow-hidden rounded-sheet bg-deck p-6 transition-transform duration-200 ease-snap active:scale-[0.99] sm:p-7"
+        className="spotlight group relative flex h-full min-h-72 flex-col gap-8 overflow-hidden rounded-sheet bg-deck p-6 transition-transform duration-200 ease-snap active:scale-[0.99] sm:p-7"
         style={{
           backgroundImage: `radial-gradient(110% 90% at 100% 0%, ${accent}38, transparent 60%)`,
           boxShadow: `inset 0 0 0 1px ${accent}40`,
@@ -33,8 +33,8 @@ export function FeaturedCard({ preset }: { preset: AuctionPreset }) {
           </span>
         </div>
 
-        <div>
-          <h3 className="shout text-[clamp(1.75rem,4vw,2.5rem)] leading-[0.95] break-words">
+        <div className="flex-1">
+          <h3 className="shout text-[clamp(1.75rem,4vw,2.5rem)] leading-[0.95] text-balance break-words">
             {preset.name}
           </h3>
           <p className="mt-3 max-w-md text-body text-mist">

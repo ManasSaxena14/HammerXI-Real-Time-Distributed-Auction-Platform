@@ -10,14 +10,14 @@ export function NotFoundPage() {
       <Link to="/" className="w-fit text-h3" aria-label="HammerXI home">
         <Wordmark />
       </Link>
-      <p className="tag mt-16 text-pink">404 · Unsold</p>
+      <p className="tag mt-16 text-coral">404 · Unsold</p>
       <Headline className="mt-4 text-[clamp(2.75rem,9vw,6rem)] leading-[0.9]">
-        <Word>No</Word> <Word>bids</Word> <Word className="text-lime">here.</Word>
+        <Word>No</Word> <Word>bids</Word> <Word className="text-gold">here.</Word>
       </Headline>
       <p className="mt-5 text-lead text-mist">This page does not exist or has moved.</p>
       <Link
         to="/"
-        className="mt-10 flex h-14 w-fit items-center rounded-control bg-lime px-6 font-bold text-lime-ink shadow-[0_6px_0_var(--color-lime-deep)] transition-transform active:translate-y-[5px] active:shadow-[0_1px_0_var(--color-lime-deep)]"
+        className="mt-10 flex h-14 w-fit items-center rounded-control bg-gold px-6 font-bold text-gold-ink shadow-[0_6px_0_var(--color-gold-deep)] transition-transform active:translate-y-[5px] active:shadow-[0_1px_0_var(--color-gold-deep)]"
       >
         Back to HammerXI
       </Link>

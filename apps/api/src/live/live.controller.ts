@@ -1,4 +1,5 @@
-import { Controller, Get, HttpCode, Param, Post, Query, UseGuards } from '@nestjs/common';
+import { startRequestSchema } from '@hammerxi/shared';
+import { Body, Controller, Get, HttpCode, Param, Post, Query, UseGuards } from '@nestjs/common';
 import { z } from 'zod';
 import { Auth, Membership } from '../common/decorators.js';
 import { parseId, parseInput } from '../common/parse.js';
@@ -30,8 +31,12 @@ export class LiveController {
     @Auth() auth: AuthContext,
     @Membership() membership: MembershipContext,
     @Param('auctionId') id: string,
+    @Body() body: unknown,
   ) {
-    return { snapshot: await this.live.start(actorOf(auth, membership), parseId(id, 'Auction')) };
+    const { bots } = parseInput(startRequestSchema, body);
+    return {
+      snapshot: await this.live.start(actorOf(auth, membership), parseId(id, 'Auction'), bots),
+    };
   }
 
   @Post('next')

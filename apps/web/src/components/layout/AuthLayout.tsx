@@ -31,16 +31,16 @@ export function AuthLayout({
     <div className="relative min-h-dvh overflow-hidden bg-void">
       <div
         aria-hidden
-        className="pointer-events-none absolute -top-40 -left-40 size-[38rem] rounded-full bg-lime/10 blur-[140px]"
+        className="pointer-events-none absolute -top-40 -left-40 size-[38rem] rounded-full bg-gold/10 blur-[140px]"
       />
       <div
         aria-hidden
-        className="pointer-events-none absolute -right-40 bottom-0 size-[34rem] rounded-full bg-pink/12 blur-[140px]"
+        className="pointer-events-none absolute -right-40 bottom-0 size-[34rem] rounded-full bg-coral/12 blur-[140px]"
       />
-      <Floodlight className="-left-[18rem] [--from:-14deg] [--to:10deg]" tint="212 255 58" />
+      <Floodlight className="-left-[18rem] [--from:-14deg] [--to:10deg]" tint="242 179 61" />
       <Floodlight
         className="-right-[18rem] [--from:12deg] [--to:-9deg] [animation-delay:-4s]"
-        tint="255 62 165"
+        tint="255 92 122"
       />
 
       <div className="relative mx-auto grid min-h-dvh max-w-page lg:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)]">
@@ -61,9 +61,9 @@ export function AuthLayout({
               </Suspense>
             </div>
             <Headline className="relative z-10 mt-40 text-[clamp(2.75rem,7vw,6rem)] leading-[0.9] max-lg:hidden">
-              <Word>Bid</Word> <Word className="text-lime">loud.</Word>
+              <Word>Bid</Word> <Word className="text-gold">loud.</Word>
               <br />
-              <Word>Build</Word> <Word>your</Word> <Word className="text-pink">XI.</Word>
+              <Word>Build</Word> <Word>your</Word> <Word className="text-coral">XI.</Word>
             </Headline>
             <p className="relative z-10 mt-6 max-w-md text-lead text-mist max-lg:hidden">
               Run live player auctions with your league, in cricket, football, kabaddi, basketball

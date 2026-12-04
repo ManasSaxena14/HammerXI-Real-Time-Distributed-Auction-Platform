@@ -36,8 +36,8 @@ Redis. Cricket and football are built in; the engine, rules and formats are the 
 
 - Every auction names its sport. Cricket (batters, wicket-keepers, all-rounders, bowlers), football
   (goalkeepers, defenders, midfielders, forwards and head coaches), kabaddi (raiders, defenders,
-  all-rounders) and basketball (point guards, shooting guards, small forwards, power forwards and
-  centers) are built in; a player's position must belong to the auction's sport, and CSV imports
+  all-rounders), basketball (point guards, shooting guards, small forwards, power forwards and
+  centers) and, for fun, wrestling (powerhouses, high-flyers, technicians and brawlers) are built in; a player's position must belong to the auction's sport, and CSV imports
   accept the usual short forms such as GK, DF, MF, FW, PG, SF and C
 - Purses and bids are counted in the auction's currency: rupees in crores and lakhs, or euros,
   pounds, US and Australian dollars in millions and thousands. Everything on screen, from the bid button to the reports, follows it
@@ -49,6 +49,7 @@ Redis. Cricket and football are built in; the engine, rules and formats are the 
   Ballon d'Or wins and preferred foot, from public records
 - A basketball player's card shows points, rebounds and assists per game where the record has them,
   and championships, MVP awards and All-Star selections
+- A wrestler's card shows their nickname, finishing move and years in the ring
 
 **Team sheets**
 
@@ -138,6 +139,10 @@ Redis. Cricket and football are built in; the engine, rules and formats are the 
   bid one step at a time, up to it, through the same atomic script as a human bid. Two ceilings
   settle one step above the lower, as they would in a live room. Only the team sees its ceiling, and
   closing the lot clears every ceiling
+- Bots: when the auction starts, the host can hand any team nobody took to a bot. Bots bid from the
+  server through the same atomic script as people, after a short think, and value each player from
+  their rating, the purse left and the slots still to fill, keeping enough back to finish the squad.
+  The host cannot bid for a bot's team
 - A projector view for a big screen: the player, price, clock and every team's purse, sized to be
   read across a hall, with no controls
 - A results dashboard for organisers: purse used by each team, the biggest buys, squads by role and
@@ -465,8 +470,10 @@ Every endpoint except health needs `Authorization: Bearer <Neon Auth JWT>`. Erro
 ## Auction presets
 
 Presets live in `apps/api/presets/<id>/` as a `preset.json` (rules and franchises) and a
-`players.csv`, with an optional `stats.json` of ratings and figures. The repository ships six
-leagues (IPL, Champions League, Pro Kabaddi, Big Bash, ISL and NBA, all-time squads) and
+`players.csv`, with an optional `stats.json` of ratings and figures. The repository ships seven
+leagues (IPL, Champions League, Pro Kabaddi, Big Bash, ISL and NBA, all-time squads, plus Ringside
+Legends, a just-for-fun wrestling auction of fifty famous wrestlers with a badge drawn for it in
+`apps/web/public/badges/`) and
 `sample-league`,
 a made-up league used only when no other preset is present. Private presets go in
 `apps/api/presets/local/`, and their files in `apps/web/public/presets/<id>/`; both folders are

@@ -116,7 +116,7 @@ export function SoldOverlay({
     }
     const stop =
       sold && canvas.current
-        ? burst(canvas.current, [team.primaryColor, team.secondaryColor, '#d4ff3a', '#ffffff'])
+        ? burst(canvas.current, [team.primaryColor, team.secondaryColor, '#f2b33d', '#ffffff'])
         : () => undefined;
     const q = gsap.utils.selector(element);
     const timeline = gsap
@@ -192,7 +192,7 @@ export function SoldOverlay({
           className="shout mt-[-1.75rem] inline-block rounded-2xl px-6 py-2 text-[clamp(3.5rem,11vw,8rem)] leading-none shadow-[0_20px_60px_-10px_rgb(0_0_0/0.8)]"
           style={
             sold
-              ? { background: '#d4ff3a', color: '#0d1200' }
+              ? { background: '#f2b33d', color: '#1a1203' }
               : { background: '#1d1d2a', color: '#b4b4c6', boxShadow: 'inset 0 0 0 3px #55556a' }
           }
         >
@@ -214,7 +214,7 @@ export function SoldOverlay({
             <>
               <p
                 data-line
-                className="shout mt-3 text-[clamp(2.25rem,6vw,4rem)] leading-none text-lime tabular"
+                className="shout mt-3 text-[clamp(2.25rem,6vw,4rem)] leading-none text-gold tabular"
               >
                 {money(result.price ?? 0)}
               </p>

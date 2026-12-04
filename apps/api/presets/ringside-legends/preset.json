@@ -1,0 +1,114 @@
+{
+  "name": "Ringside Legends",
+  "description": "A just-for-fun auction: eight wrestling promotions each build a five-strong stable from fifty of the most famous wrestlers of all time.",
+  "badge": "ringside-legends.svg",
+  "sport": "wrestling",
+  "featured": {
+    "sport": "Wrestling",
+    "tagline": "Fifty all-time greats from the Undertaker to Rhea Ripley. Eight promotions, five-strong stables.",
+    "accent": "#d4a53c",
+    "order": 7
+  },
+  "rules": {
+    "purse": 600000000,
+    "squadMin": 5,
+    "squadMax": 5,
+    "overseasMax": 5,
+    "homeCountry": "United States",
+    "format": "open",
+    "currency": "INR",
+    "increments": [
+      { "upTo": 20000000, "step": 1000000 },
+      { "upTo": 50000000, "step": 2500000 },
+      { "upTo": 100000000, "step": 5000000 },
+      { "upTo": null, "step": 10000000 }
+    ]
+  },
+  "franchises": [
+    {
+      "name": "Raw",
+      "code": "RAW",
+      "primaryColor": "#c8102e",
+      "secondaryColor": "#111111",
+      "logoUrl": "https://en.wikipedia.org/wiki/Special:FilePath/WWE_RAW_Logo_2025.svg"
+    },
+    {
+      "name": "SmackDown",
+      "code": "SD",
+      "primaryColor": "#1f4fd8",
+      "secondaryColor": "#c9d1dc",
+      "logoUrl": "https://en.wikipedia.org/wiki/Special:FilePath/WWE_SmackDown_(2024)_Logo.svg"
+    },
+    {
+      "name": "NXT",
+      "code": "NXT",
+      "primaryColor": "#e8c21a",
+      "secondaryColor": "#111111",
+      "logoUrl": "https://en.wikipedia.org/wiki/Special:FilePath/WWE_NXT_2024_Logo.svg"
+    },
+    {
+      "name": "TNA",
+      "code": "TNA",
+      "primaryColor": "#0e7490",
+      "secondaryColor": "#f1f5f9",
+      "logoUrl": "https://en.wikipedia.org/wiki/Special:FilePath/TNA-logo-June-2024-v2.png"
+    },
+    {
+      "name": "AEW",
+      "code": "AEW",
+      "primaryColor": "#b8924a",
+      "secondaryColor": "#0b0b0b",
+      "logoUrl": "https://en.wikipedia.org/wiki/Special:FilePath/All_Elite_Wrestling_logo_2024.svg"
+    },
+    {
+      "name": "WCW",
+      "code": "WCW",
+      "primaryColor": "#1e3a8a",
+      "secondaryColor": "#e5e7eb",
+      "logoUrl": "https://en.wikipedia.org/wiki/Special:FilePath/WCW_(1988-1999)_Logo.svg"
+    },
+    {
+      "name": "ECW",
+      "code": "ECW",
+      "primaryColor": "#3f3f46",
+      "secondaryColor": "#e4e4e7",
+      "logoUrl": "https://en.wikipedia.org/wiki/Special:FilePath/ECW_logo_2001.svg"
+    },
+    {
+      "name": "New Japan",
+      "code": "NJPW",
+      "primaryColor": "#7f1d1d",
+      "secondaryColor": "#fbbf24",
+      "logoUrl": "https://en.wikipedia.org/wiki/Special:FilePath/New_Japan_Pro_Wrestling_Logo_2.svg"
+    }
+  ],
+  "modes": [
+    {
+      "mode": "mega",
+      "label": "Five-strong stables",
+      "purse": 600000000,
+      "squadMin": 5,
+      "squadMax": 5,
+      "overseasMax": 5,
+      "poolSize": null
+    },
+    {
+      "mode": "mini",
+      "label": "Triple threat",
+      "purse": 400000000,
+      "squadMin": 3,
+      "squadMax": 3,
+      "overseasMax": 3,
+      "poolSize": 36
+    },
+    {
+      "mode": "small",
+      "label": "Tag teams",
+      "purse": 250000000,
+      "squadMin": 2,
+      "squadMax": 2,
+      "overseasMax": 2,
+      "poolSize": 24
+    }
+  ]
+}

@@ -1,8 +1,8 @@
 @import 'tailwindcss';
 
 /*
-  Stadium Rave: a floodlit night match turned up loud.
-  Near-black stands, acid lime for anything live or actionable, hot pink for identity and
+  Gold Room: an auction house under floodlights.
+  Midnight-navy stands, auction gold for anything live or actionable, coral for identity and
   highlights. Big uppercase display type, chunky press-down buttons, glass panels that tilt.
 */
 @theme {
@@ -10,32 +10,32 @@
   --font-sans: 'Geist Variable', ui-sans-serif, system-ui, sans-serif;
   --font-mono: 'Geist Mono Variable', ui-monospace, Menlo, monospace;
 
-  /* Stands: one cool near-black hue, a few points lighter per level */
-  --color-void: #07070b;
-  --color-deck: #0e0e16;
-  --color-stand: #15151f;
-  --color-tier: #1d1d2a;
-  --color-pit: #050508;
+  /* Stands: one midnight-navy hue, a few points lighter per level */
+  --color-void: #080b12;
+  --color-deck: #0e131d;
+  --color-stand: #151b28;
+  --color-tier: #1e2534;
+  --color-pit: #05070c;
 
   /* Text, primary to disabled */
-  --color-chalk: #f4f4f7;
-  --color-mist: #b4b4c6;
-  --color-haze: #858599;
-  --color-smoke: #55556a;
+  --color-chalk: #f3f5f9;
+  --color-mist: #b3bccb;
+  --color-haze: #8792a6;
+  --color-smoke: #566175;
 
-  --color-rail: rgb(255 255 255 / 0.08);
-  --color-rail-strong: rgb(255 255 255 / 0.16);
+  --color-rail: rgb(186 200 230 / 0.09);
+  --color-rail-strong: rgb(186 200 230 / 0.18);
 
-  /* Acid lime: live, primary actions, focus. Hot pink: identity and highlights */
-  --color-lime: #d4ff3a;
-  --color-lime-bright: #e4ff7a;
-  --color-lime-deep: #8aa61e;
-  --color-lime-ink: #0d1200;
-  --color-pink: #ff3ea5;
-  --color-pink-deep: #b3176c;
-  --color-pink-ink: #1f0011;
-  --color-flare: #ff5a4e;
-  --color-flare-deep: #3d0f0c;
+  /* Auction gold: live, primary actions, focus. Coral: identity and highlights */
+  --color-gold: #f2b33d;
+  --color-gold-bright: #ffd27a;
+  --color-gold-deep: #a8791c;
+  --color-gold-ink: #1a1203;
+  --color-coral: #ff5c7a;
+  --color-coral-deep: #b3264a;
+  --color-coral-ink: #22030c;
+  --color-flare: #ff6b4a;
+  --color-flare-deep: #3d140c;
 
   --text-caption: 0.6875rem;
   --text-caption--line-height: 1rem;
@@ -110,13 +110,13 @@
   }
 
   :focus-visible {
-    outline: 2px solid var(--color-lime);
+    outline: 2px solid var(--color-gold);
     outline-offset: 3px;
   }
 
   ::selection {
-    background: var(--color-pink);
-    color: var(--color-pink-ink);
+    background: var(--color-coral);
+    color: var(--color-coral-ink);
   }
 }
 
@@ -164,7 +164,7 @@
     opacity: 0;
     background: radial-gradient(
       26rem circle at var(--mx, 50%) var(--my, 50%),
-      rgb(212 255 58 / 0.11),
+      rgb(242 179 61 / 0.11),
       transparent 60%
     );
     transition: opacity 300ms var(--ease-snap);
@@ -315,7 +315,7 @@
 .floodlight {
   background: linear-gradient(
     to bottom,
-    color-mix(in oklab, var(--color-lime) 26%, transparent),
+    color-mix(in oklab, var(--color-gold) 26%, transparent),
     transparent 72%
   );
   filter: blur(48px);
@@ -326,7 +326,7 @@
 .floodlight-late {
   background: linear-gradient(
     to bottom,
-    color-mix(in oklab, var(--color-pink) 24%, transparent),
+    color-mix(in oklab, var(--color-coral) 24%, transparent),
     transparent 72%
   );
   transform: rotate(-18deg);

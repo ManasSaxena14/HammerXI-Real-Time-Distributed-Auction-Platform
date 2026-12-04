@@ -44,7 +44,7 @@ export function AutoBid({ current, minimum, disabled, onSet }: AutoBidProps) {
       {current !== null ? (
         <div className="flex items-center justify-between gap-3">
           <span className="flex min-w-0 items-center gap-2 text-small">
-            <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-lime/15 text-lime">
+            <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-gold/15 text-gold">
               <Bot className="size-4" aria-hidden />
             </span>
             <span className="truncate text-mist">
@@ -56,7 +56,7 @@ export function AutoBid({ current, minimum, disabled, onSet }: AutoBidProps) {
             type="button"
             onClick={() => void clear()}
             disabled={saving}
-            className="inline-flex h-9 shrink-0 items-center gap-1 rounded-control px-3 text-small font-semibold text-haze transition-colors hover:bg-stand hover:text-chalk focus-visible:outline-2 focus-visible:outline-lime disabled:opacity-50"
+            className="inline-flex h-9 shrink-0 items-center gap-1 rounded-control px-3 text-small font-semibold text-haze transition-colors hover:bg-stand hover:text-chalk focus-visible:outline-2 focus-visible:outline-gold disabled:opacity-50"
           >
             <X className="size-4" aria-hidden /> Stop
           </button>
@@ -71,7 +71,7 @@ export function AutoBid({ current, minimum, disabled, onSet }: AutoBidProps) {
             htmlFor="auto-bid"
             className="flex shrink-0 items-center gap-2 text-small text-mist"
           >
-            <Bot className="size-4 text-lime" aria-hidden />
+            <Bot className="size-4 text-gold" aria-hidden />
             <span className="max-sm:sr-only">Auto-bid to</span>
           </label>
           <div className="relative min-w-0 flex-1">
@@ -89,7 +89,7 @@ export function AutoBid({ current, minimum, disabled, onSet }: AutoBidProps) {
               aria-describedby={error ? 'auto-bid-error' : undefined}
               className={cn(
                 'h-10 w-full rounded-control bg-pit pr-10 pl-3 text-body text-chalk tabular placeholder:text-smoke',
-                'shadow-[inset_0_0_0_1px_var(--color-rail-strong)] focus-visible:shadow-[inset_0_0_0_2px_var(--color-lime)] focus-visible:outline-none',
+                'shadow-[inset_0_0_0_1px_var(--color-rail-strong)] focus-visible:shadow-[inset_0_0_0_2px_var(--color-gold)] focus-visible:outline-none',
                 'disabled:opacity-50',
               )}
             />
@@ -100,7 +100,7 @@ export function AutoBid({ current, minimum, disabled, onSet }: AutoBidProps) {
           <button
             type="submit"
             disabled={disabled || saving}
-            className="h-10 shrink-0 rounded-control bg-chalk px-4 text-small font-bold text-void transition-[filter,transform] duration-150 hover:brightness-90 active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lime disabled:opacity-50"
+            className="h-10 shrink-0 rounded-control bg-chalk px-4 text-small font-bold text-void transition-[filter,transform] duration-150 hover:brightness-90 active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold disabled:opacity-50"
           >
             Arm
           </button>

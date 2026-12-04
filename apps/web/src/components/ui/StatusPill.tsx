@@ -3,8 +3,8 @@ import { cn } from '../../lib/cn';
 
 const statusStyles: Record<AuctionStatus, string> = {
   draft: 'bg-stand text-mist shadow-[inset_0_0_0_1px_var(--color-rail-strong)]',
-  ready: 'bg-lime text-lime-ink',
-  live: 'bg-pink text-pink-ink',
+  ready: 'bg-gold text-gold-ink',
+  live: 'bg-coral text-coral-ink',
   paused: 'bg-chalk text-void',
   completed: 'bg-tier text-haze',
 };
