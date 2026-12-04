@@ -1,7 +1,5 @@
 import { type Currency, CRORE, LAKH } from '@hammerxi/shared';
 
-const STORAGE_KEY = 'hx:voice';
-
 const trim = (value: number) => String(Number(value.toFixed(2)));
 
 const currencyWords: Record<Exclude<Currency, 'INR'>, string> = {
@@ -36,27 +34,16 @@ export class Announcer {
     return typeof window !== 'undefined' && 'speechSynthesis' in window;
   }
 
-  // Off until the person turns it on; their choice is remembered on this device
-  static remembered(): boolean {
-    try {
-      return localStorage.getItem(STORAGE_KEY) === 'on';
-    } catch {
-      return false;
-    }
-  }
-
   enable(): void {
     if (!Announcer.supported()) return;
     this.enabled = true;
     this.pickVoice();
     window.speechSynthesis.onvoiceschanged = () => this.pickVoice();
-    this.remember('on');
   }
 
   disable(): void {
     this.enabled = false;
     if (Announcer.supported()) window.speechSynthesis.cancel();
-    this.remember('off');
   }
 
   get on(): boolean {
@@ -89,7 +76,10 @@ export class Announcer {
     } else {
       line.lang = 'en-IN';
     }
-    line.rate = 1.08;
+    // Normal speed and full volume: a touch slower than before, so prices are heard clearly
+    line.rate = 1;
+    line.pitch = 1;
+    line.volume = 1;
     // Held on to, as Chrome stops speaking a line that has been garbage collected
     this.line = line;
     line.onend = () => {
@@ -100,20 +90,21 @@ export class Announcer {
     synth.speak(line);
   }
 
+  // The clearest English voice on the device: the high-quality ones first (Google's in Chrome,
+  // the Premium and Enhanced ones on Apple devices, Microsoft's Natural ones), then Indian,
+  // British and American English. macOS novelty voices are never picked.
   private pickVoice(): void {
-    const voices = window.speechSynthesis.getVoices();
-    this.voice =
-      voices.find((voice) => voice.lang === 'en-IN') ??
-      voices.find((voice) => voice.lang === 'en-GB') ??
-      voices.find((voice) => voice.lang.startsWith('en')) ??
-      null;
-  }
-
-  private remember(value: 'on' | 'off'): void {
-    try {
-      localStorage.setItem(STORAGE_KEY, value);
-    } catch {
-      // Private browsing: the choice lasts for this visit only
-    }
+    const voices = window.speechSynthesis
+      .getVoices()
+      .filter((voice) => voice.lang.toLowerCase().startsWith('en') && !NOVELTY.test(voice.name));
+    const score = (voice: SpeechSynthesisVoice) =>
+      (CLEAR.test(voice.name) ? 10 : 0) +
+      ({ 'en-in': 3, 'en-gb': 2, 'en-us': 1 }[voice.lang.toLowerCase().replace('_', '-')] ?? 0) +
+      (voice.localService ? 0 : 1);
+    this.voice = [...voices].sort((a, b) => score(b) - score(a))[0] ?? null;
   }
 }
+
+const CLEAR = /google|premium|enhanced|natural|neural/i;
+const NOVELTY =
+  /albert|bad news|bahh|bells|boing|bubbles|cellos|good news|jester|organ|superstar|trinoids|whisper|wobble|zarvox|fred|junior|ralph|kathy/i;

@@ -6,7 +6,8 @@ import { Crest } from '../ui/Crest';
 import { PlayerPhoto } from '../ui/PlayerPhoto';
 import { prefersReducedMotion } from '../motion/motion';
 
-const HOLD_MS = 2600;
+// Short, as the next player is already up behind it
+const HOLD_MS = 1800;
 
 interface Piece {
   x: number;

@@ -88,9 +88,9 @@ Redis. Cricket and football are built in; the engine, rules and formats are the 
   offset estimation, and connection state shown to every bidder
 - Sales settle into PostgreSQL once, with a balanced ledger entry; a running auction is rebuilt from
   PostgreSQL if Redis loses its state
-- Players come up one after another on their own: a few seconds after each hammer the next lot
-  opens, scheduled in a Redis sorted set and claimed by exactly one node. The auctioneer can hold
-  the flow between lots, bring a player up early, or undo, which also holds it
+- Players come up one after another on their own: the next lot opens straight after each hammer
+  (or after `LIVE_NEXT_MS`), scheduled in a Redis sorted set and claimed by exactly one node. The
+  auctioneer can pause, bring a player up, or undo, which holds the flow until they resume
 - Only teams with owners take part once two or more are taken; with fewer, every team plays and the
   auctioneer calls the bids. The Lua bid script refuses any team outside the room
 - Auctioneer controls for next lot, sold, unsold, pause, hold, resume and end; team owners bid from
@@ -426,7 +426,8 @@ in, so the sign-in provider accepts it.
 | `LOG_LEVEL`                                      | No         | `info`                  | Pino log level                                                                                       |
 | `DEPENDENCY_TIMEOUT_MS`                          | No         | `2000`                  | Limit for database and Redis calls                                                                   |
 | `LIVE_OPEN_MS` / `LIVE_EXTEND_MS`                | No         | `15000` / `10000`       | Lot clock, and time left after a bid                                                                 |
-| `LIVE_NEXT_MS`                                   | No         | `5000`                  | Pause after a hammer before the next player comes up on their own; `0` leaves it to the auctioneer   |
+| `LIVE_AUTO_NEXT`                                 | No         | `true`                  | Whether the next player comes up on their own after a hammer; `false` leaves it to the auctioneer    |
+| `LIVE_NEXT_MS`                                   | No         | `0`                     | Pause after a hammer before the next player comes up on their own                                    |
 | `LIVE_WORKER_INTERVAL_MS` / `LIVE_RETRY_IDLE_MS` | No         | `100` / `3000`          | How often the event writer polls, and the wait before retrying an event                              |
 | `LIVE_MAX_DELIVERIES` / `LIVE_SNAPSHOT_EVERY`    | No         | `5` / `50`              | Attempts before an event is set aside, and events between snapshots                                  |
 | `NODE_ID`                                        | No         | host name and PID       | Names the node in logs and the `X-Served-By` header                                                  |

@@ -91,8 +91,9 @@ export function RoomPage() {
   const { notify } = useToast();
   const sound = useRef(new RoomSound());
   const voice = useRef(new Announcer());
-  const [soundOn, setSoundOn] = useState(false);
-  const [voiceOn, setVoiceOn] = useState(false);
+  // Sound and voice are on in every room; either can be turned off for the visit
+  const [soundOn, setSoundOn] = useState(true);
+  const [voiceOn, setVoiceOn] = useState(Announcer.supported());
   const [result, setResult] = useState<LiveResult | null>(null);
   const [selectedTeam, setSelectedTeam] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
@@ -185,9 +186,10 @@ export function RoomPage() {
         playerId: lot.playerId,
         bids: lot.leaderId ? [{ price: lot.price, teamId: lot.leaderId, seq: 0 }] : [],
       });
+      // Queued, not cut in: the next player comes up straight after the hammer, so this
+      // follows the "Sold!" line rather than drowning it
       voice.current.say(
         `Lot ${lot.lot}. ${lot.name}, ${playerRoleLabels[lot.role]}. Opening at ${spokenMoney(lot.basePrice, currency)}.`,
-        { interrupt: true },
       );
       return;
     }
@@ -207,6 +209,25 @@ export function RoomPage() {
       setAlert(`You have been outbid at ${formatMoney(lot.price, currency)}`);
     }
   }, [lot, teamsById, biddable, currency]);
+
+  // Switched on as the room opens. Browsers only let a page make sound once it has been tapped or
+  // a key pressed, so the first touch anywhere unlocks both.
+  const presetId = auction?.presetId ?? null;
+  useEffect(() => {
+    const sounds = sound.current;
+    const speech = voice.current;
+    void sounds.enable(presetId);
+    speech.enable();
+    const unlock = () => sounds.unlock();
+    window.addEventListener('pointerdown', unlock);
+    window.addEventListener('keydown', unlock);
+    return () => {
+      window.removeEventListener('pointerdown', unlock);
+      window.removeEventListener('keydown', unlock);
+      sounds.disable();
+      speech.disable();
+    };
+  }, [presetId]);
 
   const awayBefore = useRef(false);
   useEffect(() => {

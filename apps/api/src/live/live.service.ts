@@ -107,7 +107,7 @@ export class LiveService {
       await this.loadFromDatabase(tx, actor.orgId, auctionId);
     });
     await this.cache.invalidate(actor.orgId, auctionId);
-    // The first player comes up on their own too, after the same short beat as every other
+    // The first player comes up on their own too, the same way as every other
     await this.queueNext(actor.orgId, auctionId, this.env.LIVE_NEXT_MS);
     return this.broadcastSnapshot(actor.orgId, auctionId);
   }
@@ -390,7 +390,7 @@ export class LiveService {
   // Puts the next player on the schedule, unless the flow is held, the room is not between lots,
   // or nobody is left to bring up
   private async queueNext(orgId: string, auctionId: string, delayMs: number): Promise<void> {
-    if (this.env.LIVE_NEXT_MS <= 0) return;
+    if (!this.env.LIVE_AUTO_NEXT) return;
     const { phase, held, awayHold } = await this.store.phaseAndFlow(auctionId);
     if (phase !== 'idle' || held || awayHold) return;
     if ((await this.remainingLots(orgId, auctionId)) === 0) {

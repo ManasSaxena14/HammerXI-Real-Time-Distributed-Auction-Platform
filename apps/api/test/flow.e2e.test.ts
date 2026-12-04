@@ -11,7 +11,12 @@ let live: LiveService;
 let store: LiveStore;
 
 beforeAll(async () => {
-  t = await startTestApp({ LIVE_OPEN_MS: '20000', LIVE_EXTEND_MS: '10000', LIVE_NEXT_MS: '600' });
+  t = await startTestApp({
+    LIVE_OPEN_MS: '20000',
+    LIVE_EXTEND_MS: '10000',
+    LIVE_AUTO_NEXT: 'true',
+    LIVE_NEXT_MS: '600',
+  });
   live = t.app.get(LiveService);
   store = t.app.get(LiveStore);
 });

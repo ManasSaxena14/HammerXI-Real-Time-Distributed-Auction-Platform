@@ -2,8 +2,9 @@ import { z } from 'zod';
 import type { AuctionFormat, BowlingStyle, PlayerRole, PlayerStats } from './auctions.js';
 
 // A lot opens with this long on the clock; any bid leaves at least EXTEND_MS to answer it
-// nextMs: the pause after a hammer before the next player comes up on their own
-export const liveTiming = { openMs: 15_000, extendMs: 10_000, nextMs: 5000 } as const;
+// nextMs: the pause after a hammer before the next player comes up on their own; none, so the
+// room goes straight from one player to the next
+export const liveTiming = { openMs: 15_000, extendMs: 10_000, nextMs: 0 } as const;
 
 export const LIVE_SOCKET_PATH = '/api/live';
 

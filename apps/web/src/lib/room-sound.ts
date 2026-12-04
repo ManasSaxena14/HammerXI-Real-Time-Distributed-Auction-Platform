@@ -6,10 +6,12 @@ export class RoomSound {
   private custom: HTMLAudioElement | null = null;
   enabled = false;
 
+  // On from the moment the room opens. A browser keeps audio suspended until the first tap or key
+  // press on the page, so this never waits for it; unlock() resumes it then.
   async enable(presetId: string | null): Promise<void> {
     this.context ??= new AudioContext();
-    await this.context.resume();
     this.enabled = true;
+    void this.context.resume().catch(() => undefined);
     if (presetId && !this.custom) {
       const url = `/presets/${presetId}/sold.mp3`;
       try {
@@ -23,6 +25,10 @@ export class RoomSound {
         // No custom track; the synthesised fanfare plays instead
       }
     }
+  }
+
+  unlock(): void {
+    if (this.enabled && this.context?.state === 'suspended') void this.context.resume();
   }
 
   disable(): void {
