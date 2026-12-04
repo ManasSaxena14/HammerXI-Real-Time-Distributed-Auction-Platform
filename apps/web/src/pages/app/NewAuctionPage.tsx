@@ -6,6 +6,8 @@ import {
   createOrganizationRequestSchema,
   formatMoney,
   type OrganizationDetail,
+  sideNames,
+  sideSizes,
 } from '@hammerxi/shared';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { ArrowLeft, ArrowRight, Plus } from 'lucide-react';
@@ -16,6 +18,7 @@ import {
   FormatPicker,
   FranchisePicker,
   OverseasStepper,
+  SquadSizeChips,
   Switch,
 } from '../../components/auctions/ControlRoom';
 import { Button } from '../../components/ui/Button';
@@ -29,7 +32,7 @@ import { api, ApiError } from '../../lib/api';
 import { auctionPath, usePresetCatalogue } from '../../lib/auctions';
 import { useCurrentUser } from '../../lib/auth';
 import { cn } from '../../lib/cn';
-import { defaultChoices, type RoomChoices } from '../../lib/room-choices';
+import { defaultChoices, megaSizes, type RoomChoices } from '../../lib/room-choices';
 import { useOrganizations } from '../../lib/organizations';
 import { keys } from '../../lib/query';
 import { useTitle } from '../../lib/useTitle';
@@ -161,6 +164,8 @@ function ControlRoomPage({ preset }: { preset: AuctionPreset | null }) {
   const league = leagueId ?? leagues[0]?.id ?? NEW_LEAGUE;
   const mode = preset?.modes.find((item) => item.mode === choices?.mode);
   const team = preset?.teams.find((item) => item.code === choices?.franchiseCode);
+  const squadLimit =
+    mode?.mode === 'mega' && choices?.squadMax != null ? choices.squadMax : (mode?.squadMax ?? 0);
   const auctionName = name ?? (preset ? `${preset.name}${mode ? ` · ${mode.label}` : ''}` : '');
   const firstName = user?.displayName.split(' ')[0] ?? 'My';
   const update = (patch: Partial<RoomChoices>) =>
@@ -226,6 +231,9 @@ function ControlRoomPage({ preset }: { preset: AuctionPreset | null }) {
               unsoldReturn: choices.unsoldReturn,
               hideUpcoming: choices.hideUpcoming,
               overseasMax: choices.overseasMax,
+              ...(choices.mode === 'mega' && choices.squadMax !== null
+                ? { squadMax: choices.squadMax }
+                : {}),
             },
           }
         : {}),
@@ -352,10 +360,27 @@ function ControlRoomPage({ preset }: { preset: AuctionPreset | null }) {
                   onChange={(hideUpcoming) => update({ hideUpcoming })}
                 />
               </div>
+              {mode.mode === 'mega' && choices.squadMax !== null && (
+                <SquadSizeChips
+                  sizes={megaSizes(preset)}
+                  side={sideSizes[preset.sport]}
+                  sideName={sideNames[preset.sport]}
+                  value={choices.squadMax}
+                  onChange={(squadMax) =>
+                    update({
+                      squadMax,
+                      overseasMax:
+                        choices.overseasMax === null
+                          ? null
+                          : Math.min(choices.overseasMax, squadMax),
+                    })
+                  }
+                />
+              )}
               <OverseasStepper
                 value={choices.overseasMax}
-                usual={Math.min(mode.overseasMax, mode.squadMax)}
-                squadMax={mode.squadMax}
+                usual={Math.min(mode.overseasMax, squadLimit)}
+                squadMax={squadLimit}
                 onChange={(overseasMax) => update({ overseasMax })}
               />
             </>

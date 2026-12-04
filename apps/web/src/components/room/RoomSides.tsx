@@ -5,12 +5,40 @@ import {
   playerRoleLabels,
 } from '@hammerxi/shared';
 import { Hourglass, PauseCircle, Trophy, WifiOff } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { type ReactNode, useEffect, useState } from 'react';
 import { cn } from '../../lib/cn';
 import { useMoney } from '../../lib/money';
 import { Crest } from '../ui/Crest';
 import { PlayerPhoto } from '../ui/PlayerPhoto';
 import { runBy } from '../../lib/run-by';
+
+// A section of the room's side columns: a number, a name and a hairline that runs to the edge,
+// so the paddle, the trail and what comes next read as separate places at a glance
+export function RailHeading({
+  id,
+  index,
+  children,
+  aside,
+}: {
+  id?: string;
+  index?: string;
+  children: ReactNode;
+  aside?: ReactNode;
+}) {
+  return (
+    <div className="flex min-h-6 items-center gap-2.5">
+      {index && <span className="font-mono text-caption text-gold/70 tabular">{index}</span>}
+      <h2 id={id} className="tag shrink-0 font-bold text-mist">
+        {children}
+      </h2>
+      <span
+        aria-hidden
+        className="h-px min-w-6 flex-1 bg-gradient-to-r from-rail-strong to-transparent"
+      />
+      {aside}
+    </div>
+  );
+}
 
 export interface TrailBid {
   price: number;
@@ -31,9 +59,19 @@ export function BidTrail({
   const { format: money } = useMoney();
   return (
     <section aria-labelledby="bid-trail" className="flex flex-col gap-3">
-      <h2 id="bid-trail" className="tag text-haze">
+      <RailHeading
+        id="bid-trail"
+        index="02"
+        aside={
+          trail.length > 0 && (
+            <span className="tag text-haze tabular">
+              {trail.length} {trail.length === 1 ? 'bid' : 'bids'}
+            </span>
+          )
+        }
+      >
         Bid trail
-      </h2>
+      </RailHeading>
       {trail.length === 0 ? (
         <p className="rounded-card bg-deck px-4 py-5 text-small text-haze shadow-[inset_0_0_0_1px_var(--color-rail)]">
           {openingPrice === null ? 'Bids show here once a player is up.' : 'No bids yet.'}
@@ -80,14 +118,32 @@ export function BidTrail({
 }
 
 // The next few players, for owners planning their purse; hidden when the room keeps them secret
-export function UpNext({ players }: { players: PlayerSummary[] }) {
+export function UpNext({
+  players,
+  onShowAll,
+}: {
+  players: PlayerSummary[];
+  onShowAll: () => void;
+}) {
   const { format: money } = useMoney();
   if (players.length === 0) return null;
   return (
     <section aria-labelledby="up-next" className="flex flex-col gap-3">
-      <h2 id="up-next" className="tag text-haze">
+      <RailHeading
+        id="up-next"
+        index="03"
+        aside={
+          <button
+            type="button"
+            onClick={onShowAll}
+            className="tag -my-2 flex min-h-10 items-center rounded-control px-2 font-bold text-gold transition-colors hover:text-gold-bright focus-visible:outline-2 focus-visible:outline-gold"
+          >
+            All players
+          </button>
+        }
+      >
         Up next
-      </h2>
+      </RailHeading>
       <ol className="flex flex-col gap-1.5">
         {players.map((player) => (
           <li

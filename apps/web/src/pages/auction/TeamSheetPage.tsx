@@ -7,6 +7,10 @@ import {
   type PlayerRole,
   playerRoleLabels,
   type PlayerSummary,
+  playingSide,
+  sideNames,
+  sideSizes,
+  type Sport,
   type TeamSheet,
   type TeamSheetView,
 } from '@hammerxi/shared';
@@ -108,7 +112,17 @@ export function TeamSheetPage() {
   const { squad, canEdit } = view.data;
   const sheet = draft ?? view.data.sheet;
   const dirty = draft !== null;
-  const update = (patch: Partial<TeamSheet>) => setDraft({ ...sheet, ...patch });
+  // A new line-up can leave the captain out of the side; whoever drops out gives up the role
+  const update = (patch: Partial<TeamSheet>) => {
+    const next = { ...sheet, ...patch };
+    const playing = playingSide(auction.sport, next, squad.length);
+    if (playing) {
+      if (next.captainId && !playing.has(next.captainId)) next.captainId = null;
+      if (next.viceCaptainId && !playing.has(next.viceCaptainId)) next.viceCaptainId = null;
+    }
+    setDraft(next);
+  };
+  const playing = playingSide(auction.sport, sheet, squad.length);
 
   return (
     <Leaders value={{ captainId: sheet.captainId, viceCaptainId: sheet.viceCaptainId }}>
@@ -150,6 +164,8 @@ export function TeamSheetPage() {
         {squad.length > 0 && (
           <CaptainPicker
             squad={squad}
+            sport={auction.sport}
+            playing={playing}
             captainId={sheet.captainId}
             viceCaptainId={sheet.viceCaptainId}
             editable={canEdit}
@@ -189,19 +205,28 @@ const Leaders = createContext<{ captainId: string | null; viceCaptainId: string 
 
 function CaptainPicker({
   squad,
+  sport,
+  playing,
   captainId,
   viceCaptainId,
   editable,
   onChange,
 }: {
   squad: PlayerSummary[];
+  sport: Sport;
+  // The playing side, when the sheet has one; only they can lead it
+  playing: Set<string> | null;
   captainId: string | null;
   viceCaptainId: string | null;
   editable: boolean;
   onChange: (patch: Partial<TeamSheet>) => void;
 }) {
-  // Head coaches run the side from the bench, so they cannot captain it
-  const eligible = squad.filter((p) => p.role !== 'coach').sort(byRating);
+  // Head coaches run the side from the bench, so they cannot captain it, and neither can anyone
+  // else on the bench
+  const eligible = squad
+    .filter((p) => p.role !== 'coach' && (!playing || playing.has(p.id)))
+    .sort(byRating);
+  const side = sideNames[sport];
   const pick = (
     label: string,
     id: string,
@@ -216,7 +241,7 @@ function CaptainPicker({
       <select
         id={id}
         value={value ?? ''}
-        disabled={!editable}
+        disabled={!editable || eligible.length === 0}
         onChange={(event) => {
           const next = event.target.value || null;
           // Choosing the vice-captain as captain swaps the two rather than refusing
@@ -248,7 +273,11 @@ function CaptainPicker({
           Captain
         </h3>
         <p className="text-small text-haze">
-          {captain ? `${captain.name} leads the side` : 'Appoint who leads the side on the field'}
+          {captain
+            ? `${captain.name} leads the side`
+            : eligible.length === 0
+              ? `Pick your ${side} first, then appoint a captain from it`
+              : `Appoint a captain from your ${side}`}
         </p>
       </div>
       <div className="flex flex-col gap-4 sm:flex-row">
@@ -318,6 +347,7 @@ function BattingOrder({
 }) {
   const byId = useMemo(() => new Map(squad.map((p) => [p.id, p])), [squad]);
   const [dragging, setDragging] = useState<number | null>(null);
+  const side = sideSizes.cricket;
   const move = (from: number, to: number) => {
     if (to < 0 || to >= order.length || from === to) return;
     const next = [...order];
@@ -340,7 +370,7 @@ function BattingOrder({
           </h3>
           <p className="mt-1 text-small text-haze">
             {editable
-              ? 'Drag a player, or use the arrows, to change where they bat.'
+              ? 'Drag a player, or use the arrows, to change where they bat. The top eleven play; the rest wait on the bench.'
               : 'Top of the order first.'}
           </p>
         </div>
@@ -359,7 +389,13 @@ function BattingOrder({
         {order.map((id, index) => {
           const player = byId.get(id);
           if (!player) return null;
-          return (
+          return [
+            index === 0 && order.length > side && (
+              <SideRule key="playing" label={sideNames.cricket} count={side} />
+            ),
+            index === side && (
+              <SideRule key="bench" label="Bench" count={order.length - side} bench />
+            ),
             <li
               key={id}
               draggable={editable}
@@ -370,7 +406,7 @@ function BattingOrder({
               className={cn(
                 'flex items-center gap-2 rounded-card bg-deck p-2.5 pr-3 shadow-[inset_0_0_0_1px_var(--color-rail)] transition-[opacity,box-shadow] duration-150',
                 dragging === index && 'opacity-50',
-                index === 11 && 'mt-4',
+                index >= side && 'bg-deck/50',
               )}
             >
               {editable && (
@@ -399,14 +435,22 @@ function BattingOrder({
                   </button>
                 </div>
               )}
-            </li>
-          );
+            </li>,
+          ];
         })}
       </ol>
-      {order.length > 11 && (
-        <p className="text-small text-haze">Players after number 11 are the reserves.</p>
-      )}
     </section>
+  );
+}
+
+// Where the playing side starts and where the bench begins, in a list of players
+function SideRule({ label, count, bench }: { label: string; count: number; bench?: boolean }) {
+  return (
+    <li role="presentation" className={cn('flex items-center gap-3 px-1', bench ? 'mt-4' : '')}>
+      <span className={cn('tag font-bold', bench ? 'text-haze' : 'text-gold')}>{label}</span>
+      <span className="tag text-haze tabular">{count}</span>
+      <span aria-hidden className="h-px flex-1 bg-rail" />
+    </li>
   );
 }
 

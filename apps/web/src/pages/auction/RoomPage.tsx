@@ -42,7 +42,13 @@ import { NewsTicker } from '../../components/room/NewsTicker';
 import { PlayerListSheet } from '../../components/room/PlayerList';
 import { PlayerStage } from '../../components/room/PlayerStage';
 import { RollingPrice } from '../../components/room/RollingPrice';
-import { BetweenLots, BidTrail, type TrailBid, UpNext } from '../../components/room/RoomSides';
+import {
+  BetweenLots,
+  BidTrail,
+  RailHeading,
+  type TrailBid,
+  UpNext,
+} from '../../components/room/RoomSides';
 import { SealedBid } from '../../components/room/SealedBid';
 import { SoldOverlay } from '../../components/room/SoldOverlay';
 import { TeamsPanel } from '../../components/room/TeamsPanel';
@@ -592,7 +598,7 @@ export function RoomPage() {
             aria-label="Teams in the room"
             className="hidden flex-col gap-3 xl:sticky xl:top-20 xl:flex"
           >
-            <h2 className="tag text-haze">Teams in the room</h2>
+            <RailHeading>Teams in the room</RailHeading>
             {teams}
           </aside>
 
@@ -636,14 +642,17 @@ export function RoomPage() {
 
           <aside
             aria-label="Room details"
-            className="flex min-w-0 flex-col gap-7 lg:sticky lg:top-20"
+            className="flex min-w-0 flex-col gap-8 lg:sticky lg:top-20"
           >
             {/* On wide screens the paddle sits up here, always in reach beside the trail */}
             {paddle && (
-              <div className="hidden flex-col gap-3 lg:flex">
+              <section aria-labelledby="your-paddle" className="hidden flex-col gap-3 lg:flex">
+                <RailHeading id="your-paddle" index="01">
+                  Your paddle
+                </RailHeading>
                 {paddle}
                 {autoBid}
-              </div>
+              </section>
             )}
             {snapshot && (
               <BidTrail
@@ -652,9 +661,11 @@ export function RoomPage() {
                 openingPrice={lot?.basePrice ?? null}
               />
             )}
-            {snapshot && snapshot.phase !== 'ended' && <UpNext players={upNext} />}
+            {snapshot && snapshot.phase !== 'ended' && (
+              <UpNext players={upNext} onShowAll={() => setListOpen(true)} />
+            )}
             <div className="flex flex-col gap-3 xl:hidden">
-              <h2 className="tag text-haze">Teams in the room</h2>
+              <RailHeading>Teams in the room</RailHeading>
               {teams}
             </div>
           </aside>

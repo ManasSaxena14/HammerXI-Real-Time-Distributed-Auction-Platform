@@ -15,6 +15,7 @@ import {
   type PlayerStats,
   auctionModes,
   type PresetMode,
+  sideSizes,
   type Sport,
 } from '@hammerxi/shared';
 import { z } from 'zod';
@@ -368,15 +369,6 @@ const crestOf = (team: {
   logoUrl: team.logoUrl,
 });
 
-// A playing side in each sport, which is what a mini auction asks every team to buy
-const sideSize: Record<Sport, number> = {
-  cricket: 11,
-  football: 11,
-  kabaddi: 7,
-  basketball: 5,
-  wrestling: 5,
-};
-
 // The three modes of a league. A preset can spell each one out; otherwise mega is the preset's own
 // rules with the whole list, mini is one playing side from a random 135, and small is five players
 // from sixty. A pool never asks for more players than the list has.
@@ -386,7 +378,8 @@ export function modesFor(
   given: PresetMode[],
   listSize: number,
 ): PresetMode[] {
-  const side = sideSize[sport];
+  // A mini auction asks every team to buy one playing side
+  const side = sideSizes[sport];
   const defaults: Record<PresetMode['mode'], PresetMode> = {
     mega: {
       mode: 'mega',

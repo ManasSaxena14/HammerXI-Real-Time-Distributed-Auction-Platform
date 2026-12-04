@@ -11,14 +11,15 @@ export function ProfileTags({
   stats: PlayerStats | null;
   className?: string;
 }) {
-  const tags = profileTags(role, stats);
+  // Three at most: the panel names the kind of player, it does not list every honour
+  const tags = profileTags(role, stats).slice(0, 3);
   if (tags.length === 0) return null;
   return (
     <ul className={cn('flex flex-wrap gap-2', className)} aria-label="Player type">
       {tags.map((tag) => (
         <li
           key={tag}
-          className="tag rounded-full bg-gold/10 px-3 py-1.5 font-bold text-gold shadow-[inset_0_0_0_1px_rgb(212_255_58/0.25)]"
+          className="tag rounded-full px-2.5 py-1 font-bold text-gold-bright shadow-[inset_0_0_0_1px_rgb(242_179_61/0.35)]"
         >
           {tag}
         </li>

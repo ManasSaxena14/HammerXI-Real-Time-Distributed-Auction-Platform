@@ -217,6 +217,60 @@ export function ClockChips({
   );
 }
 
+// The most players a mega squad may hold: a full playing side, and the rest on the bench
+export function SquadSizeChips({
+  sizes,
+  side,
+  sideName,
+  value,
+  onChange,
+}: {
+  sizes: number[];
+  side: number;
+  sideName: string;
+  value: number;
+  onChange: (size: number) => void;
+}) {
+  return (
+    <fieldset>
+      <legend className="text-small font-semibold">Squad size</legend>
+      <div
+        className="mt-2.5 grid gap-1.5"
+        style={{ gridTemplateColumns: `repeat(${sizes.length}, minmax(0, 1fr))` }}
+      >
+        {sizes.map((size) => {
+          const selected = value === size;
+          return (
+            <label
+              key={size}
+              className={cn(
+                'flex h-11 cursor-pointer items-center justify-center rounded-control text-small font-semibold tabular',
+                'transition-[background-color,color,box-shadow,transform] duration-150 ease-snap active:scale-95',
+                'has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-gold',
+                selected
+                  ? 'bg-gold text-gold-ink'
+                  : 'bg-stand text-mist shadow-[inset_0_0_0_1px_var(--color-rail)] hover:text-chalk',
+              )}
+            >
+              <input
+                type="radio"
+                name="squad-size"
+                checked={selected}
+                onChange={() => onChange(size)}
+                className="sr-only"
+              />
+              {size}
+            </label>
+          );
+        })}
+      </div>
+      <p className="mt-2 text-caption text-haze tabular">
+        {side} in the {sideName}, up to {value - side} on the bench.
+      </p>
+    </fieldset>
+  );
+}
+
 export function Switch({
   label,
   hint,

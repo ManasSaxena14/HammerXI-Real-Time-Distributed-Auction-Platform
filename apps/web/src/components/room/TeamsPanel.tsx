@@ -9,12 +9,14 @@ import {
 } from '@hammerxi/shared';
 import { useQuery } from '@tanstack/react-query';
 import { ChevronDown } from 'lucide-react';
+import { useState } from 'react';
 import { api } from '../../lib/api';
 import { auctionPath } from '../../lib/auctions';
 import { cn } from '../../lib/cn';
 import { useMoney } from '../../lib/money';
 import { Crest } from '../ui/Crest';
 import { runBy } from '../../lib/run-by';
+import { SquadAdvice } from './SquadAdvice';
 
 const short: Record<PlayerRole, string> = {
   batter: 'BAT',
@@ -67,6 +69,15 @@ export function TeamsPanel({
   const squads = new Map(report.data?.teams.map((team) => [team.id, team]) ?? []);
   const roles = rolesBySport[auction.sport];
   const leader = snapshot?.lot?.leaderId;
+  // Cards start closed, your own included; opening yours brings up advice on the squad
+  const [open, setOpen] = useState<Set<string>>(() => new Set());
+  const toggle = (id: string, isOpen: boolean) =>
+    setOpen((current) => {
+      const next = new Set(current);
+      if (isOpen) next.add(id);
+      else next.delete(id);
+      return next;
+    });
 
   return (
     <ol className="flex flex-col gap-2">
@@ -92,7 +103,10 @@ export function TeamsPanel({
                 : undefined
             }
           >
-            <details className="group" open={yours}>
+            <details
+              className="group"
+              onToggle={(event) => toggle(team.id, event.currentTarget.open)}
+            >
               <summary className="flex cursor-pointer list-none items-center gap-3 px-3 py-2.5 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-gold [&::-webkit-details-marker]:hidden">
                 <Crest franchise={team} className="size-10 shrink-0" />
                 <div className="min-w-0 flex-1">
@@ -121,6 +135,15 @@ export function TeamsPanel({
                 />
               </summary>
               <div className="flex flex-col gap-3 border-t border-rail px-3 py-3">
+                {yours && open.has(team.id) && (
+                  <SquadAdvice
+                    orgId={orgId}
+                    auction={auction}
+                    franchiseId={team.id}
+                    purse={purse}
+                    version={lastSale}
+                  />
+                )}
                 <dl className="flex flex-wrap gap-1.5">
                   {roles.map((role) => (
                     <div

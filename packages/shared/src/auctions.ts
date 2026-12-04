@@ -311,6 +311,8 @@ export const createAuctionRequestSchema = z.object({
       hideUpcoming: z.boolean().optional(),
       // null removes the limit on overseas players
       overseasMax: z.number().int().min(0).max(40).nullable().optional(),
+      // Mega auctions only: the most players a squad may hold, from the range the sport allows
+      squadMax: z.number().int().min(1).max(40).optional(),
     })
     .optional(),
 });

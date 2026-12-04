@@ -1,178 +1,171 @@
 import { type PlayerRole, type PlayerStats } from '@hammerxi/shared';
+import { cn } from '../../lib/cn';
 
-function Stat({ label, value }: { label: string; value: string | number }) {
-  return (
-    <div className="min-w-0">
-      <dt className="tag text-haze">{label}</dt>
-      <dd className="shout mt-1 text-h3 tabular">{value}</dd>
-    </div>
-  );
+interface Figure {
+  label: string;
+  value: string | number;
 }
 
-// The numbers an auctioneer reaches for, picked by the player's sport and position. In cricket,
-// batters and keepers show batting, bowlers show bowling and all-rounders show both; in football,
-// league and international records, with goals leading for outfield players.
-export function CareerStats({ role, stats }: { role: PlayerRole; stats: PlayerStats | null }) {
-  if (!stats) return null;
-  if (stats.football) return <FootballCareer role={role} stats={stats} />;
-  if (stats.kabaddi) return <KabaddiCareer role={role} stats={stats} />;
-  if (stats.basketball) return <BasketballCareer stats={stats} />;
-  if (stats.wrestling) return <WrestlingCareer stats={stats} />;
-  const { bat, bowl } = stats;
-  const showBat = bat && role !== 'bowler';
-  const showBowl = bowl && (role === 'bowler' || role === 'all_rounder');
-  const dismissals = stats.catches + stats.stumpings;
+const years = (stats: PlayerStats) =>
+  `${stats.seasons[0].slice(0, 4)}–${stats.seasons[1] === 'present' ? 'now' : stats.seasons[1].slice(0, 4)}`;
 
-  return (
-    <div className="relative mt-6 flex flex-col gap-5 border-t border-rail pt-5">
-      {showBat && bat && (
-        <dl className="grid grid-cols-3 gap-x-4 gap-y-4 sm:grid-cols-6">
-          <Stat label="Runs" value={bat.runs.toLocaleString('en-IN')} />
-          <Stat label="Avg" value={bat.avg.toFixed(1)} />
-          <Stat label="SR" value={bat.sr.toFixed(1)} />
-          <Stat label="HS" value={`${bat.hs}${bat.hsNotOut ? '*' : ''}`} />
-          <Stat label="50s" value={bat.fifties} />
-          <Stat label="100s" value={bat.hundreds} />
-        </dl>
-      )}
-      {showBowl && bowl && (
-        <dl className="grid grid-cols-3 gap-x-4 gap-y-4 sm:grid-cols-6">
-          <Stat label="Wkts" value={bowl.wkts} />
-          <Stat label="Econ" value={bowl.econ.toFixed(2)} />
-          <Stat label="Avg" value={bowl.avg === null ? '–' : bowl.avg.toFixed(1)} />
-          <Stat label="SR" value={bowl.sr === null ? '–' : bowl.sr.toFixed(1)} />
-          <Stat label="Best" value={bowl.best} />
-          <Stat label="4w+" value={bowl.w4} />
-        </dl>
-      )}
-      {role === 'wicket_keeper' && dismissals > 0 && (
-        <dl className="grid grid-cols-3 gap-4 sm:grid-cols-6">
-          <Stat label="Catches" value={stats.catches} />
-          <Stat label="Stumpings" value={stats.stumpings} />
-        </dl>
-      )}
-      <p className="tag text-smoke">
-        {stats.competition ?? 'League'} career · {stats.matches} matches ·{' '}
-        {stats.seasons[0].slice(0, 4)}–{stats.seasons[1].slice(0, 4)}
-      </p>
-    </div>
-  );
-}
-
-function FootballCareer({ role, stats }: { role: PlayerRole; stats: PlayerStats }) {
-  const career = stats.football!;
-  const coaching = career.coaching;
-  if (role === 'coach' && coaching) {
-    const years = Number(coaching.to.slice(0, 4)) - Number(coaching.from.slice(0, 4));
-    return (
-      <div className="relative mt-6 flex flex-col gap-5 border-t border-rail pt-5">
-        <dl className="grid grid-cols-3 gap-x-4 gap-y-4 sm:grid-cols-6">
-          <Stat label="European Cups" value={coaching.europeanCups} />
-          <Stat label="Teams" value={coaching.teams.length} />
-          <Stat label="Years" value={years} />
-          {career.caps > 0 && <Stat label="Caps" value={career.caps} />}
-        </dl>
-        <p className="tag text-smoke">
-          Coaching {coaching.from.slice(0, 4)}–{coaching.to.slice(0, 4)} ·{' '}
-          {coaching.teams.slice(0, 4).join(', ')}
-        </p>
-      </div>
-    );
+// The four numbers that say most about a player, picked by sport and position, and one line on
+// where they come from. Four, not a box score: the room reads them from across the floor.
+function keyFigures(
+  role: PlayerRole,
+  stats: PlayerStats,
+): { figures: Figure[]; source: string } | null {
+  const football = stats.football;
+  if (football) {
+    const coaching = football.coaching;
+    if (role === 'coach' && coaching) {
+      return {
+        figures: [
+          { label: 'European Cups', value: coaching.europeanCups },
+          { label: 'Teams', value: coaching.teams.length },
+          {
+            label: 'Years',
+            value: Number(coaching.to.slice(0, 4)) - Number(coaching.from.slice(0, 4)),
+          },
+          { label: 'Caps', value: football.caps },
+        ],
+        source: `Coaching ${coaching.from.slice(0, 4)}–${coaching.to.slice(0, 4)} · ${coaching.teams.slice(0, 3).join(', ')}`,
+      };
+    }
+    const perGame = football.leagueApps > 0 ? football.leagueGoals / football.leagueApps : 0;
+    const keeper = role === 'goalkeeper';
+    return {
+      figures: [
+        { label: 'Club apps', value: football.leagueApps.toLocaleString('en-GB') },
+        keeper
+          ? { label: 'Major awards', value: football.honours.majorAwards }
+          : { label: 'Club goals', value: football.leagueGoals.toLocaleString('en-GB') },
+        keeper
+          ? { label: 'Clubs', value: football.clubs.length }
+          : { label: 'Goals a game', value: perGame.toFixed(2) },
+        football.honours.ballonDor > 0
+          ? { label: "Ballon d'Or", value: football.honours.ballonDor }
+          : { label: 'Caps', value: football.caps },
+      ],
+      source: `Career ${years(stats)}${football.clubs.length > 0 ? ` · ${football.clubs.slice(0, 3).join(', ')}` : ''}`,
+    };
   }
-  const keeper = role === 'goalkeeper';
-  const perGame = career.leagueApps > 0 ? career.leagueGoals / career.leagueApps : 0;
-  return (
-    <div className="relative mt-6 flex flex-col gap-5 border-t border-rail pt-5">
-      <dl className="grid grid-cols-3 gap-x-4 gap-y-4 sm:grid-cols-6">
-        <Stat label="Club apps" value={career.leagueApps.toLocaleString('en-GB')} />
-        {!keeper && <Stat label="Club goals" value={career.leagueGoals.toLocaleString('en-GB')} />}
-        {!keeper && <Stat label="Goals/game" value={perGame.toFixed(2)} />}
-        <Stat label="Caps" value={career.caps} />
-        {!keeper && <Stat label="Intl goals" value={career.intGoals} />}
-        {career.honours.ballonDor > 0 && (
-          <Stat label="Ballon d'Or" value={career.honours.ballonDor} />
-        )}
-      </dl>
-      <p className="tag text-smoke">
-        Career {stats.seasons[0].slice(0, 4)}–{stats.seasons[1].slice(0, 4)}
-        {career.clubs.length > 0 && ` · ${career.clubs.slice(0, 3).join(', ')}`}
-      </p>
-    </div>
-  );
+  const kabaddi = stats.kabaddi;
+  if (kabaddi) {
+    const perMatch = stats.matches > 0 ? kabaddi.totalPoints / stats.matches : 0;
+    return {
+      figures: [
+        { label: 'Matches', value: stats.matches },
+        { label: 'Per match', value: perMatch.toFixed(2) },
+        role === 'kabaddi_defender'
+          ? { label: 'Tackle pts', value: kabaddi.tacklePoints }
+          : { label: 'Raid pts', value: kabaddi.raidPoints.toLocaleString('en-IN') },
+        role === 'raider'
+          ? { label: 'Super 10s', value: kabaddi.super10s }
+          : { label: 'High 5s', value: kabaddi.high5s },
+      ],
+      source: `${stats.competition ?? 'League'} career to ${stats.seasons[1].slice(0, 4)}`,
+    };
+  }
+  const basketball = stats.basketball;
+  if (basketball) {
+    const averages: Figure[] = (
+      [
+        ['PPG', basketball.ppg],
+        ['RPG', basketball.rpg],
+        ['APG', basketball.apg],
+      ] as const
+    )
+      .filter(([, value]) => value !== undefined)
+      .map(([label, value]) => ({ label, value: value!.toFixed(1) }));
+    return {
+      figures: [...averages, { label: 'Titles', value: basketball.championships }].slice(0, 4),
+      source: `${stats.competition ?? 'League'} career · ${years(stats)}`,
+    };
+  }
+  const wrestling = stats.wrestling;
+  if (wrestling) {
+    return {
+      figures: [
+        { label: 'Finisher', value: wrestling.finisher },
+        { label: 'In the ring', value: years(stats) },
+      ],
+      source: '',
+    };
+  }
+  const { bat, bowl } = stats;
+  const batting: Figure[] = bat
+    ? [
+        { label: 'Runs', value: bat.runs.toLocaleString('en-IN') },
+        { label: 'Average', value: bat.avg.toFixed(1) },
+        { label: 'Strike rate', value: bat.sr.toFixed(1) },
+        { label: 'Best', value: `${bat.hs}${bat.hsNotOut ? '*' : ''}` },
+      ]
+    : [];
+  const bowling: Figure[] = bowl
+    ? [
+        { label: 'Wickets', value: bowl.wkts },
+        { label: 'Economy', value: bowl.econ.toFixed(2) },
+        { label: 'Average', value: bowl.avg === null ? '–' : bowl.avg.toFixed(1) },
+        { label: 'Best', value: bowl.best },
+      ]
+    : [];
+  const figures =
+    role === 'bowler'
+      ? bowling
+      : role === 'all_rounder' && bowling.length > 0
+        ? [batting[0], batting[2], bowling[0], bowling[1]].filter((f): f is Figure => Boolean(f))
+        : role === 'wicket_keeper'
+          ? [
+              ...batting.slice(0, 3),
+              { label: 'Dismissals', value: stats.catches + stats.stumpings },
+            ]
+          : batting;
+  if (figures.length === 0) return null;
+  return {
+    figures,
+    source: `${stats.competition ?? 'League'} career · ${stats.matches} matches · ${years(stats)}`,
+  };
 }
 
-// Raiders lead with raid points, defenders with tackles, all-rounders show both
-function KabaddiCareer({ role, stats }: { role: PlayerRole; stats: PlayerStats }) {
-  const k = stats.kabaddi!;
-  const perMatch = stats.matches > 0 ? k.totalPoints / stats.matches : 0;
-  const raids = role !== 'kabaddi_defender';
-  const tackles = role !== 'raider';
+// The figures as a single row of cells split by hairlines, with where they come from beneath
+export function CareerStats({ role, stats }: { role: PlayerRole; stats: PlayerStats | null }) {
+  const key = stats ? keyFigures(role, stats) : null;
+  if (!key) return null;
   return (
-    <div className="relative mt-6 flex flex-col gap-5 border-t border-rail pt-5">
-      <dl className="grid grid-cols-3 gap-x-4 gap-y-4 sm:grid-cols-6">
-        <Stat label="Matches" value={stats.matches} />
-        <Stat label="Points" value={k.totalPoints.toLocaleString('en-IN')} />
-        <Stat label="Per match" value={perMatch.toFixed(2)} />
-        {raids && <Stat label="Raid pts" value={k.raidPoints.toLocaleString('en-IN')} />}
-        {raids && <Stat label="Super 10s" value={k.super10s} />}
-        {tackles && <Stat label="Tackle pts" value={k.tacklePoints} />}
-        {tackles && <Stat label="High 5s" value={k.high5s} />}
-        {tackles && role === 'kabaddi_defender' && (
-          <Stat label="Super tackles" value={k.superTackles} />
+    <div className="flex flex-col gap-3">
+      <dl
+        className={cn(
+          'grid overflow-hidden rounded-card bg-pit/50 shadow-[inset_0_0_0_1px_var(--color-rail)]',
+          key.figures.length === 2 ? 'grid-cols-2' : 'grid-cols-2 @lg:grid-cols-4',
         )}
+      >
+        {key.figures.map((figure, i) => (
+          <div
+            key={figure.label}
+            className={cn(
+              'min-w-0 px-4 py-3',
+              // Hairlines between cells, across both the two-up and four-up layouts
+              i % 2 === 1 && 'shadow-[inset_1px_0_0_var(--color-rail)]',
+              i >= 2 &&
+                'shadow-[inset_0_1px_0_var(--color-rail)] @lg:shadow-[inset_1px_0_0_var(--color-rail)]',
+              i === 3 &&
+                'shadow-[inset_1px_1px_0_var(--color-rail)] @lg:shadow-[inset_1px_0_0_var(--color-rail)]',
+            )}
+          >
+            <dt className="tag truncate text-haze">{figure.label}</dt>
+            <dd
+              className={cn(
+                'shout mt-1 truncate leading-tight tabular',
+                String(figure.value).length > 9 ? 'text-body' : 'text-h3',
+              )}
+            >
+              {figure.value}
+            </dd>
+          </div>
+        ))}
       </dl>
-      <p className="tag text-smoke">
-        {stats.competition ?? 'League'} career, all seasons to {stats.seasons[1].slice(0, 4)}
-      </p>
-    </div>
-  );
-}
-
-// Averages where the record has them, then the honours that decide where a player stands
-function BasketballCareer({ stats }: { stats: PlayerStats }) {
-  const b = stats.basketball!;
-  const averages = [
-    ['PPG', b.ppg],
-    ['RPG', b.rpg],
-    ['APG', b.apg],
-  ] as const;
-  return (
-    <div className="relative mt-6 flex flex-col gap-5 border-t border-rail pt-5">
-      <dl className="grid grid-cols-3 gap-x-4 gap-y-4 sm:grid-cols-6">
-        {averages.map(
-          ([label, value]) =>
-            value !== undefined && <Stat key={label} label={label} value={value.toFixed(1)} />,
-        )}
-        <Stat label="Titles" value={b.championships} />
-        <Stat label="MVPs" value={b.mvps} />
-        <Stat label="All-Star" value={b.allStars} />
-      </dl>
-      <p className="tag text-smoke">
-        {stats.competition ?? 'League'} career
-        {stats.matches > 0 && ` · ${stats.matches.toLocaleString('en-US')} games`} ·{' '}
-        {stats.seasons[0].slice(0, 4)}–
-        {stats.seasons[1] === 'present' ? 'now' : stats.seasons[1].slice(0, 4)}
-      </p>
-    </div>
-  );
-}
-
-// No box score in wrestling: the move that ends it and the years in the ring; the nickname is
-// already on the panel as a tag
-function WrestlingCareer({ stats }: { stats: PlayerStats }) {
-  const w = stats.wrestling!;
-  return (
-    <div className="relative mt-6 flex flex-col gap-5 border-t border-rail pt-5">
-      <dl className="grid grid-cols-2 gap-x-4 gap-y-4">
-        <div className="min-w-0">
-          <dt className="tag text-haze">Finisher</dt>
-          <dd className="shout mt-1 text-h3">{w.finisher}</dd>
-        </div>
-        <Stat
-          label="In the ring"
-          value={`${stats.seasons[0]}–${stats.seasons[1] === 'present' ? 'now' : stats.seasons[1]}`}
-        />
-      </dl>
+      {key.source && <p className="tag truncate text-smoke">{key.source}</p>}
     </div>
   );
 }

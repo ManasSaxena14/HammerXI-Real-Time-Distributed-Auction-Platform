@@ -39,6 +39,14 @@ export function PlayerStage({
   const facts = [playerRoleLabels[lot.role], lot.country, lot.overseas ? 'Overseas' : null].filter(
     Boolean,
   );
+  const ratedAmong =
+    lot.style === 'spin'
+      ? 'Spinners'
+      : lot.style === 'pace'
+        ? 'Pace'
+        : lot.role === 'coach'
+          ? 'Coaches'
+          : `${playerRoleLabels[lot.role]}s`;
 
   return (
     <div className="[perspective:1100px]">
@@ -66,63 +74,55 @@ export function PlayerStage({
             />
           </div>
 
-          <div className="relative min-w-0 p-5 sm:p-7">
-            <span
-              aria-hidden
-              className="shout pointer-events-none absolute -right-3 -bottom-8 text-[8rem] leading-none text-white/[0.035] tabular sm:text-[11rem]"
-            >
-              {String(lot.lot).padStart(3, '0')}
-            </span>
+          {/* Three bands, top to bottom: who is up, what kind of player, and their numbers */}
+          <div className="@container relative flex min-w-0 flex-col gap-5 p-5 sm:p-7">
             <PlayerPhoto
               name={lot.name}
               imageUrl={lot.imageUrl}
               accent={accent}
               className="absolute top-5 right-5 size-20 sm:size-24 md:hidden"
             />
-            <div className="relative flex flex-wrap items-center gap-3">
-              <span className="tag rounded-full bg-coral px-3 py-1 font-bold text-coral-ink">
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-2 max-md:pr-28">
+              <span className="tag rounded-full bg-coral px-3 py-1 font-bold text-coral-ink tabular">
                 Lot {lot.lot}
               </span>
               {lot.setName && <span className="tag text-haze">{lot.setName}</span>}
-            </div>
-            <h2
-              className={cn(
-                'shout relative mt-4 leading-[0.92] text-balance max-md:max-w-[calc(100%-6.5rem)]',
-                // A long surname steps down a size rather than crowding the panel
-                lot.name.split(' ').some((word) => word.length > 9)
-                  ? 'text-[clamp(1.5rem,2.6vw,2.4rem)]'
-                  : 'text-[clamp(1.75rem,3.2vw,3rem)]',
-              )}
-            >
-              {lot.name}
-            </h2>
-            <p className="relative mt-3 text-body text-mist">{facts.join(' · ')}</p>
-            <ProfileTags role={lot.role} stats={lot.stats} className="relative mt-4" />
-            <div className="relative mt-5 flex flex-wrap items-center gap-x-8 gap-y-3 text-small text-haze">
               {lot.rating != null && (
-                <span className="flex items-center gap-3">
-                  <RatingBadge rating={lot.rating} className="size-11 text-h3" />
-                  <span className="leading-tight">
-                    <span className="tag block text-haze">Rating</span>
-                    <span className="text-chalk">
-                      {lot.style === 'spin'
-                        ? 'Spinners'
-                        : lot.style === 'pace'
-                          ? 'Fast bowlers'
-                          : lot.role === 'coach'
-                            ? 'Head coaches'
-                            : `${playerRoleLabels[lot.role]}s`}
-                    </span>
-                  </span>
+                <span className="ml-auto flex items-center gap-2 max-md:hidden">
+                  <span className="tag text-haze">{ratedAmong}</span>
+                  <RatingBadge rating={lot.rating} className="size-10 text-h3" />
                 </span>
               )}
-              <span className="leading-tight">
-                <span className="tag block text-haze">Base price</span>
+            </div>
+
+            <div className="min-w-0 max-md:pr-28">
+              <h2
+                className={cn(
+                  'shout leading-[0.92] text-balance break-words',
+                  // Sized by the panel, so a long surname never runs out of it
+                  lot.name.split(' ').some((word) => word.length > 9)
+                    ? 'text-[clamp(1.5rem,7.5cqi,2.6rem)]'
+                    : 'text-[clamp(1.75rem,9cqi,3rem)]',
+                )}
+              >
+                {lot.name}
+              </h2>
+              <p className="mt-2 text-body text-mist">{facts.join(' · ')}</p>
+            </div>
+
+            <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 border-y border-rail py-3.5">
+              <ProfileTags role={lot.role} stats={lot.stats} />
+              <span className="flex items-baseline gap-2">
+                <span className="tag text-haze">Base</span>
                 <span className="text-body font-semibold text-chalk tabular">
                   {money(lot.basePrice)}
                 </span>
+                {lot.rating != null && (
+                  <span className="tag text-haze md:hidden">· Rated {lot.rating}</span>
+                )}
               </span>
             </div>
+
             <CareerStats role={lot.role} stats={lot.stats} />
           </div>
         </div>

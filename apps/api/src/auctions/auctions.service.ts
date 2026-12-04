@@ -11,6 +11,7 @@ import {
   type AuctionRules,
   type AuctionSummary,
   defaultAuctionRules,
+  megaSquadRange,
   type FranchiseSummary,
   type ImportResult,
   type PlayerPage,
@@ -119,6 +120,12 @@ export function roomRules(
       }
     : { ...base };
   if (!settings) return rules;
+  // A chosen squad size keeps the league's minimum, unless that is now above the maximum
+  if (settings.squadMax !== undefined) {
+    rules.squadMax = settings.squadMax;
+    rules.squadMin = Math.min(rules.squadMin, settings.squadMax);
+    rules.overseasMax = Math.min(rules.overseasMax, settings.squadMax);
+  }
   return {
     ...rules,
     bidSeconds: settings.bidSeconds ?? rules.bidSeconds,
@@ -228,6 +235,21 @@ export class AuctionsService {
       if (!preset.franchises.some((team) => team.code === input.franchiseCode)) {
         throw new AppError('validation_failed', 'Check the highlighted fields', {
           franchiseCode: 'This league has no such team',
+        });
+      }
+    }
+    const squadMax = input.settings?.squadMax;
+    if (squadMax !== undefined) {
+      const allowed =
+        preset && mode?.mode === 'mega'
+          ? megaSquadRange(sport, mode.poolSize ?? preset.players.length, preset.franchises.length)
+          : [];
+      if (!allowed.includes(squadMax)) {
+        throw new AppError('validation_failed', 'Check the highlighted fields', {
+          squadMax:
+            allowed.length > 0
+              ? `Choose a squad of ${allowed[0]} to ${allowed.at(-1)}`
+              : 'Squad size can only be chosen for a mega auction',
         });
       }
     }

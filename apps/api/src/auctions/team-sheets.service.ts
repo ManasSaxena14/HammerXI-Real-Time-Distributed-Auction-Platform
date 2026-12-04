@@ -2,6 +2,8 @@ import { Injectable } from '@nestjs/common';
 import {
   can,
   formationSport,
+  playingSide,
+  sideNames,
   type TeamSheet,
   type TeamSheetView,
   type teamSheetRequestSchema,
@@ -128,6 +130,20 @@ export class TeamSheetsService {
       }
       if (input.formation === null && placed.length > 0) {
         throw new AppError('validation_failed', 'Choose a formation first');
+      }
+      // Only someone in the playing side can lead it on the field
+      const sport = auction?.sport ?? 'cricket';
+      const side = playingSide(sport, input, squad.length);
+      for (const [label, id] of [
+        ['captain', input.captainId],
+        ['vice-captain', input.viceCaptainId],
+      ] as const) {
+        if (id && side && !side.has(id)) {
+          throw new AppError(
+            'validation_failed',
+            `The ${label} must be in the ${sideNames[sport]}`,
+          );
+        }
       }
 
       const sheet = {
