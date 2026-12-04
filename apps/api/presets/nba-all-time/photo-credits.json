@@ -1,0 +1,912 @@
+{
+ "nba-michael-jordan": {
+  "name": "Michael Jordan",
+  "file": "Michael Jordan in 2014.jpg",
+  "licence": "Public domain",
+  "artist": "DOD photo by D. Myles Cullen",
+  "source": "Wikimedia Commons"
+ },
+ "nba-kareem-abdul-jabbar": {
+  "name": "Kareem Abdul-Jabbar",
+  "file": "Kareem Abdul-Jabbar May 2014.jpg",
+  "licence": "CC BY 2.0",
+  "artist": "Yahoo from Sunnyvale, California, USA",
+  "source": "Wikimedia Commons"
+ },
+ "nba-lebron-james": {
+  "name": "LeBron James",
+  "file": "LeBron James (51959977144) (cropped2).jpg",
+  "licence": "CC BY 2.0",
+  "artist": "Erik Drost",
+  "source": "Wikimedia Commons"
+ },
+ "nba-bill-russell": {
+  "name": "Bill Russell",
+  "file": "Bill russell dribbling (cropped).jpg",
+  "licence": "Public domain",
+  "artist": "Unknown authorUnknown author",
+  "source": "Wikimedia Commons"
+ },
+ "nba-wilt-chamberlain": {
+  "name": "Wilt Chamberlain",
+  "file": "Wilt Chamberlain 1960 (cropped) (cropped).jpg",
+  "licence": "Public domain",
+  "artist": "Bill Allen",
+  "source": "Wikimedia Commons"
+ },
+ "nba-magic-johnson": {
+  "name": "Magic Johnson",
+  "file": "Magic Johnson at SXSW 2022 (51958828669) (cropped).jpg",
+  "licence": "CC BY 2.0",
+  "artist": "Daniel Benavides from Austin, TX",
+  "source": "Wikimedia Commons"
+ },
+ "nba-tim-duncan": {
+  "name": "Tim Duncan",
+  "file": "Tim Duncan.jpg",
+  "licence": "CC BY-SA 2.0",
+  "artist": "Keith Allison from Owings Mills, USA",
+  "source": "Wikimedia Commons"
+ },
+ "nba-kobe-bryant": {
+  "name": "Kobe Bryant",
+  "file": "Kobe Bryant 2015.jpg",
+  "licence": "CC BY-SA 2.0",
+  "artist": "Keith Allison from Hanover, MD, USA",
+  "source": "Wikimedia Commons"
+ },
+ "nba-larry-bird": {
+  "name": "Larry Bird",
+  "file": "Larrybird.jpg",
+  "licence": "CC BY-SA 2.0",
+  "artist": "Kurt Shimala",
+  "source": "Wikimedia Commons"
+ },
+ "nba-shaquille-o-neal": {
+  "name": "Shaquille O'Neal",
+  "file": "TechCrunch Disrupt 2023 - Day 1 (cropped).jpg",
+  "licence": "CC BY 2.0",
+  "artist": "TechCrunch",
+  "source": "Wikimedia Commons"
+ },
+ "nba-kevin-durant": {
+  "name": "Kevin Durant",
+  "file": "Kevin Durant, Paris 2024 (cropped).jpg",
+  "licence": "CC BY-SA 4.0",
+  "artist": "Clément Bardot",
+  "source": "Wikimedia Commons"
+ },
+ "nba-stephen-curry": {
+  "name": "Stephen Curry",
+  "file": "Stephen Curry, Olympic Games 2024 (cropped).jpg",
+  "licence": "CC BY-SA 4.0",
+  "artist": "Clément Bardot",
+  "source": "Wikimedia Commons"
+ },
+ "nba-moses-malone": {
+  "name": "Moses Malone",
+  "file": "Moses Malone cropped portrait.jpg",
+  "licence": "Public domain",
+  "artist": "Cpl. Lameen Witter",
+  "source": "Wikimedia Commons"
+ },
+ "nba-john-havlicek": {
+  "name": "John Havlicek",
+  "file": "John Havliceck, Boston Celtics, 1960s.jpg",
+  "licence": "Public domain",
+  "artist": "Unknown authorUnknown author",
+  "source": "Wikimedia Commons"
+ },
+ "nba-bob-cousy": {
+  "name": "Bob Cousy",
+  "file": "Bob Cousy (1).jpeg",
+  "licence": "Public domain",
+  "artist": "Unknown authorUnknown author",
+  "source": "Wikimedia Commons"
+ },
+ "nba-nikola-jokic": {
+  "name": "Nikola Jokić",
+  "file": "Nikola Jokic free throw (cropped).jpg",
+  "licence": "CC BY-SA 2.0",
+  "artist": "All-Pro Reels",
+  "source": "Wikimedia Commons"
+ },
+ "nba-hakeem-olajuwon": {
+  "name": "Hakeem Olajuwon",
+  "file": "Nigerian President Buhari Stands With Secretary Kerry, U.S. Delegation After They Attended His Inauguration Ceremony (cropped).jpg",
+  "licence": "Public domain",
+  "artist": "U.S. Department of State",
+  "source": "Wikimedia Commons"
+ },
+ "nba-karl-malone": {
+  "name": "Karl Malone",
+  "file": "NBA HOF’er Karl Malone visits Barksdale (9) (cropped).jpg",
+  "licence": "Public domain",
+  "artist": "Airman 1st Class Jacob B. Wrightsman",
+  "source": "Wikimedia Commons"
+ },
+ "nba-giannis-antetokounmpo": {
+  "name": "Giannis Antetokounmpo",
+  "file": "Giannis Antetokounmpo (51915153421) (cropped).jpg",
+  "licence": "CC BY 2.0",
+  "artist": "Erik Drost",
+  "source": "Wikimedia Commons"
+ },
+ "nba-bob-pettit": {
+  "name": "Bob Pettit",
+  "file": "Bob Pettit 1961.jpeg",
+  "licence": "Public domain",
+  "artist": "Unknown authorUnknown author",
+  "source": "Wikimedia Commons"
+ },
+ "nba-dirk-nowitzki": {
+  "name": "Dirk Nowitzki",
+  "file": "Dirk Nowitzki 2 (cropped).jpg",
+  "licence": "CC BY-SA 2.0",
+  "artist": "Keith Allison from Baltimore, USA",
+  "source": "Wikimedia Commons"
+ },
+ "nba-jerry-west": {
+  "name": "Jerry West",
+  "file": "Jerry West 1972.jpeg",
+  "licence": "Public domain",
+  "artist": "Malcolm W. Emmons",
+  "source": "Wikimedia Commons"
+ },
+ "nba-dwyane-wade": {
+  "name": "Dwyane Wade",
+  "file": "Dwyane Wade e1.jpg",
+  "licence": "CC BY-SA 2.0",
+  "artist": "Flickr user Keith Allison",
+  "source": "Wikimedia Commons"
+ },
+ "nba-oscar-robertson": {
+  "name": "Oscar Robertson",
+  "file": "Oscar Robertson 2024.jpg",
+  "licence": "Public domain",
+  "artist": "Governor Eric Holcomb",
+  "source": "Wikimedia Commons"
+ },
+ "nba-kevin-garnett": {
+  "name": "Kevin Garnett",
+  "file": "Kevin Garnett 2008-01-13.jpg",
+  "licence": "CC BY-SA 2.0",
+  "artist": "Keith Allison from Baltimore, USA",
+  "source": "Wikimedia Commons"
+ },
+ "nba-shai-gilgeous-alexander": {
+  "name": "Shai Gilgeous-Alexander",
+  "file": "2023-08-09 Deutschland gegen Kanada (Basketball-Länderspiel) by Sandro Halank–109.jpg",
+  "licence": "CC BY-SA 4.0",
+  "artist": "Sandro Halank, Wikimedia Commons",
+  "source": "Wikimedia Commons"
+ },
+ "nba-julius-erving": {
+  "name": "Julius Erving",
+  "file": "Julius Erving 2016.jpg",
+  "licence": "CC BY 2.0",
+  "artist": "Ash Carter",
+  "source": "Wikimedia Commons"
+ },
+ "nba-willis-reed": {
+  "name": "Willis Reed",
+  "file": "Willis Reed 1972 publicity photo.jpg",
+  "licence": "Public domain",
+  "artist": "New York Knicks",
+  "source": "Wikimedia Commons"
+ },
+ "nba-allen-iverson": {
+  "name": "Allen Iverson",
+  "file": "Allen Iverson 08 B.jpg",
+  "licence": "CC BY-SA 2.0",
+  "artist": "Keith Allison",
+  "source": "Wikimedia Commons"
+ },
+ "nba-david-robinson": {
+  "name": "David Robinson",
+  "file": "David Robinson (Team USA).jpg",
+  "licence": "Public domain",
+  "artist": "Petty Officer 1st Class Chad J. McNeeley, U.S. Navy.",
+  "source": "Wikimedia Commons"
+ },
+ "nba-tom-heinsohn": {
+  "name": "Tom Heinsohn",
+  "file": "Tom heinsohn press photo 1970.jpg",
+  "licence": "Public domain",
+  "artist": "Unknown authorUnknown author",
+  "source": "Wikimedia Commons"
+ },
+ "nba-isiah-thomas": {
+  "name": "Isiah Thomas",
+  "file": "Isiah Thomas 2007 (cropped).jpg",
+  "licence": "CC BY-SA 2.0",
+  "artist": "Keith Allison",
+  "source": "Wikimedia Commons"
+ },
+ "nba-james-harden": {
+  "name": "James Harden",
+  "file": "Harden dribbling midcourt, Cavaliers vs Nets on January 17, 2022 (cropped).jpg",
+  "licence": "CC BY 2.0",
+  "artist": "Erik Drost",
+  "source": "Wikimedia Commons"
+ },
+ "nba-charles-barkley": {
+  "name": "Charles Barkley",
+  "file": "Charles Barkley in 2026.jpg",
+  "licence": "Public domain",
+  "artist": "Wright-Patt AFB",
+  "source": "Wikimedia Commons"
+ },
+ "nba-sam-jones": {
+  "name": "Sam Jones",
+  "file": "Sam Jones, Boston Celtics, 1969.jpg",
+  "licence": "Public domain",
+  "artist": "Unknown authorUnknown author",
+  "source": "Wikimedia Commons"
+ },
+ "nba-kawhi-leonard": {
+  "name": "Kawhi Leonard",
+  "file": "Kawhi Leonard (7440607) (cropped).jpg",
+  "licence": "Public domain",
+  "artist": "U.S. Marine Corps photo by Lance Cpl. Mhecaela J. Watts",
+  "source": "Wikimedia Commons"
+ },
+ "nba-joel-embiid": {
+  "name": "Joel Embiid",
+  "file": "Joel Embiid 2019.jpg",
+  "licence": "CC BY-SA 2.0",
+  "artist": "All-Pro Reels",
+  "source": "Wikimedia Commons"
+ },
+ "nba-elgin-baylor": {
+  "name": "Elgin Baylor",
+  "file": "Elgin Baylor Night program-(cropped).jpg",
+  "licence": "Public domain",
+  "artist": "Unknown authorUnknown author",
+  "source": "Wikimedia Commons"
+ },
+ "nba-rick-barry": {
+  "name": "Rick Barry",
+  "file": "Rick Barry.jpg",
+  "licence": "CC BY 2.0",
+  "artist": "Corey Carter from Fremont, US",
+  "source": "Wikimedia Commons"
+ },
+ "nba-scottie-pippen": {
+  "name": "Scottie Pippen",
+  "file": "Scottie Pippen 5-2-22 (cropped).jpg",
+  "licence": "CC BY-SA 4.0",
+  "artist": "Sea Cow",
+  "source": "Wikimedia Commons"
+ },
+ "nba-elvin-hayes": {
+  "name": "Elvin Hayes",
+  "file": "Elvin Hayes 1975.jpeg",
+  "licence": "Public domain",
+  "artist": "George Gojkovich",
+  "source": "Wikimedia Commons"
+ },
+ "nba-paul-pierce": {
+  "name": "Paul Pierce",
+  "file": "Paul Pierce 2008-01-13 (cropped).jpg",
+  "licence": "CC BY-SA 2.0",
+  "artist": "Keith Allison from Baltimore, USA",
+  "source": "Wikimedia Commons"
+ },
+ "nba-dave-cowens": {
+  "name": "Dave Cowens",
+  "file": "Dave Cowens - 2005 NBA Legends Tour - 1-21-05.jpg",
+  "licence": "Public domain",
+  "artist": "Cpl. Lameen Witter",
+  "source": "Wikimedia Commons"
+ },
+ "nba-chris-bosh": {
+  "name": "Chris Bosh",
+  "file": "Chris Bosh Open Congress 2022.jpg",
+  "licence": "CC BY 4.0",
+  "artist": "Larry D. Moore",
+  "source": "Wikimedia Commons"
+ },
+ "nba-steve-nash": {
+  "name": "Steve Nash",
+  "file": "SteveNash2014.jpg",
+  "licence": "CC BY-SA 2.0",
+  "artist": "Scott L from Los Angeles, United States of America",
+  "source": "Wikimedia Commons"
+ },
+ "nba-russell-westbrook": {
+  "name": "Russell Westbrook",
+  "file": "Russell Westbrook (March 21, 2022) (cropped).jpg",
+  "licence": "CC BY 2.0",
+  "artist": "Erik Drost",
+  "source": "Wikimedia Commons"
+ },
+ "nba-bob-mcadoo": {
+  "name": "Bob McAdoo",
+  "file": "Mcadoo 1973.jpg",
+  "licence": "Public domain",
+  "artist": "Unknown authorUnknown author",
+  "source": "Wikimedia Commons"
+ },
+ "nba-patrick-ewing": {
+  "name": "Patrick Ewing",
+  "file": "Patrick Ewing 2021 (cropped).jpg",
+  "licence": "CC BY-SA 2.0",
+  "artist": "AlexanderJonesi",
+  "source": "Wikimedia Commons"
+ },
+ "nba-paul-arizin": {
+  "name": "Paul Arizin",
+  "file": "Paul Arizin 50-62.JPG",
+  "licence": "Public domain",
+  "artist": "Philadelphia Warriors / NBA",
+  "source": "Wikimedia Commons"
+ },
+ "nba-bill-sharman": {
+  "name": "Bill Sharman",
+  "file": "SharmanatUSCjpeg.jpeg",
+  "licence": "Public domain",
+  "artist": "Unidentified (El Rodeo is the USC yearbook published by Associated Students of U",
+  "source": "Wikimedia Commons"
+ },
+ "nba-james-worthy": {
+  "name": "James Worthy",
+  "file": "James Worthy 2011 (cropped).webp",
+  "licence": "Public domain",
+  "artist": "1st Lt. Eric Connor",
+  "source": "Wikimedia Commons"
+ },
+ "nba-george-mikan": {
+  "name": "George Mikan",
+  "file": "George Mikan 1945.jpeg",
+  "licence": "Public domain",
+  "artist": "Unknown authorUnknown author",
+  "source": "Wikimedia Commons"
+ },
+ "nba-dolph-schayes": {
+  "name": "Dolph Schayes",
+  "file": "Dolph Schayes 1955 (2).jpeg",
+  "licence": "Public domain",
+  "artist": "Unknown authorUnknown author",
+  "source": "Wikimedia Commons"
+ },
+ "nba-robert-parish": {
+  "name": "Robert Parish",
+  "file": "Robert Parish.jpg",
+  "licence": "Public domain",
+  "artist": "Basketball_Legends.jpg: Cpl. Lameen Witter\nderivative work: JoeJohnson2 (talk)",
+  "source": "Wikimedia Commons"
+ },
+ "nba-ray-allen": {
+  "name": "Ray Allen",
+  "file": "Ray Allen 161208-A-HE359-046 (31482070191).jpg",
+  "licence": "CC BY 2.0",
+  "artist": "7th Army  Training Command from Grafenwoehr, Germany",
+  "source": "Wikimedia Commons"
+ },
+ "nba-kyrie-irving": {
+  "name": "Kyrie Irving",
+  "file": "Kyrie Irving (51830909437) (cropped).jpg",
+  "licence": "CC BY 2.0",
+  "artist": "Erik Drost",
+  "source": "Wikimedia Commons"
+ },
+ "nba-tony-parker": {
+  "name": "Tony Parker",
+  "file": "Tony Parker France 20260704 (2).jpg",
+  "licence": "CC BY 4.0",
+  "artist": "Zafer",
+  "source": "Wikimedia Commons"
+ },
+ "nba-clyde-drexler": {
+  "name": "Clyde Drexler",
+  "file": "Clyde Drexler 01.jpg",
+  "licence": "Public domain",
+  "artist": "University of Houston",
+  "source": "Wikimedia Commons"
+ },
+ "nba-george-gervin": {
+  "name": "George Gervin",
+  "file": "George Gervin ABA.jpeg",
+  "licence": "Public domain",
+  "artist": "Kevin Fitzgerald",
+  "source": "Wikimedia Commons"
+ },
+ "nba-damian-lillard": {
+  "name": "Damian Lillard",
+  "file": "Damian Lillard (2021) (cropped).jpg",
+  "licence": "CC BY 2.0",
+  "artist": "Erik Drost",
+  "source": "Wikimedia Commons"
+ },
+ "nba-dominique-wilkins": {
+  "name": "Dominique Wilkins",
+  "file": "Dominique Wilkins 2022.jpg",
+  "licence": "CC BY 2.0",
+  "artist": "Erik Drost",
+  "source": "Wikimedia Commons"
+ },
+ "nba-carmelo-anthony": {
+  "name": "Carmelo Anthony",
+  "file": "Carmelo Anthony at 2025 NBA All Star Weekend (cropped).jpg",
+  "licence": "CC BY 4.0",
+  "artist": "Tripsdubs",
+  "source": "Wikimedia Commons"
+ },
+ "nba-hal-greer": {
+  "name": "Hal Greer",
+  "file": "Hal Greer 1969.jpeg",
+  "licence": "Public domain",
+  "artist": "Unknown authorUnknown author",
+  "source": "Wikimedia Commons"
+ },
+ "nba-luka-doncic": {
+  "name": "Luka Dončić",
+  "file": "Luka Dončić and Marines, 2026 (cropped).jpg",
+  "licence": "Public domain",
+  "artist": "U.S. Embassy Ljubljana",
+  "source": "Wikimedia Commons"
+ },
+ "nba-wes-unseld": {
+  "name": "Wes Unseld",
+  "file": "Wes Unseld 1975.jpeg",
+  "licence": "Public domain",
+  "artist": "Louis Requena",
+  "source": "Wikimedia Commons"
+ },
+ "nba-kevin-mchale": {
+  "name": "Kevin McHale",
+  "file": "Kevin McHale 2012 press conference - headshot.jpg",
+  "licence": "CC BY-SA 2.0",
+  "artist": "thepanamerican",
+  "source": "Wikimedia Commons"
+ },
+ "nba-chris-paul": {
+  "name": "Chris Paul",
+  "file": "Chris Paul (2022 All-Star Weekend) (cropped).jpg",
+  "licence": "CC BY 2.0",
+  "artist": "Erik Drost",
+  "source": "Wikimedia Commons"
+ },
+ "nba-klay-thompson": {
+  "name": "Klay Thompson",
+  "file": "Klay Thompson (cropped).jpg",
+  "licence": "CC BY-SA 2.0",
+  "artist": "Keith Allison from Hanover, MD, USA",
+  "source": "Wikimedia Commons"
+ },
+ "nba-joe-dumars": {
+  "name": "Joe Dumars",
+  "file": "Joe Dumars.jpg",
+  "licence": "Public domain",
+  "artist": "2004_Detroit_Pistons_congratulated_by_George_Bush.jpg: White House Press Secreta",
+  "source": "Wikimedia Commons"
+ },
+ "nba-donovan-mitchell": {
+  "name": "Donovan Mitchell",
+  "file": "Donovan Mitchell Pregame.jpg",
+  "licence": "CC BY 2.0",
+  "artist": "Erik Drost",
+  "source": "Wikimedia Commons"
+ },
+ "nba-dennis-johnson": {
+  "name": "Dennis Johnson",
+  "file": "Dennis Johnson Lipofsky.jpg",
+  "licence": "CC BY-SA 3.0",
+  "artist": "Steve Lipofsky at basketballphoto.com.",
+  "source": "Wikimedia Commons"
+ },
+ "nba-walt-frazier": {
+  "name": "Walt Frazier",
+  "file": "Walt Frazier (cropped).jpg",
+  "licence": "CC BY-SA 2.0",
+  "artist": "All-Pro Reels",
+  "source": "Wikimedia Commons"
+ },
+ "nba-paul-george": {
+  "name": "Paul George",
+  "file": "1 paul george 2026 (cropped) (cropped).jpg",
+  "licence": "CC BY-SA 4.0",
+  "artist": "Chensiyuan",
+  "source": "Wikimedia Commons"
+ },
+ "nba-jayson-tatum": {
+  "name": "Jayson Tatum",
+  "file": "Celtics at Wizards 2024-12-044 (cropped 2).jpg",
+  "licence": "CC BY-SA 4.0",
+  "artist": "Hameltion",
+  "source": "Wikimedia Commons"
+ },
+ "nba-dave-debusschere": {
+  "name": "Dave DeBusschere",
+  "file": "Dave DeBusschere.jpeg",
+  "licence": "Public domain",
+  "artist": "Unknown authorUnknown author",
+  "source": "Wikimedia Commons"
+ },
+ "nba-jason-kidd": {
+  "name": "Jason Kidd",
+  "file": "Jason Kidd Nets coach cropped.jpg",
+  "licence": "CC BY-SA 3.0",
+  "artist": "File:Jason Kidd Nets coach.jpg: Keith Allison\nderivative work: Chrishmt0423",
+  "source": "Wikimedia Commons"
+ },
+ "nba-bill-walton": {
+  "name": "Bill Walton",
+  "file": "Bill walton blazers photo.jpg",
+  "licence": "Public domain",
+  "artist": "Portland Trail Blazers",
+  "source": "Wikimedia Commons"
+ },
+ "nba-anthony-davis": {
+  "name": "Anthony Davis",
+  "file": "Anthony Davis pre-game (cropped).jpg",
+  "licence": "CC BY 2.0",
+  "artist": "Erik Drost",
+  "source": "Wikimedia Commons"
+ },
+ "nba-lenny-wilkens": {
+  "name": "Lenny Wilkens",
+  "file": "Lenny Wilkens 1968 (cropped).jpeg",
+  "licence": "Public domain",
+  "artist": "Malcolm Emmons",
+  "source": "Wikimedia Commons"
+ },
+ "nba-alex-english": {
+  "name": "Alex English",
+  "file": "Alex English.jpg",
+  "licence": "CC BY 2.0",
+  "artist": "Gamecock Central",
+  "source": "Wikimedia Commons"
+ },
+ "nba-gary-payton": {
+  "name": "Gary Payton",
+  "file": "Gary Payton, Miami Heat circa 2007 (cropped).jpg",
+  "licence": "CC BY-SA 2.0",
+  "artist": "Keith Allison",
+  "source": "Wikimedia Commons"
+ },
+ "nba-adrian-dantley": {
+  "name": "Adrian Dantley",
+  "file": "Adrian Dantley (38259978012) (cropped).jpg",
+  "licence": "Public domain",
+  "artist": "U.S. Navy photo by Mass Communication Specialist 2nd Class William Phillips/Rele",
+  "source": "Wikimedia Commons"
+ },
+ "nba-bob-lanier": {
+  "name": "Bob Lanier",
+  "file": "BobLanier.jpg",
+  "licence": "CC BY 2.0",
+  "artist": "photo taken by flickr user compujeramey (Jeramey Jannene)",
+  "source": "Wikimedia Commons"
+ },
+ "nba-robert-horry": {
+  "name": "Robert Horry",
+  "file": "Robert Horry 2012.jpg",
+  "licence": "CC BY-SA 2.0",
+  "artist": "thepanamerican",
+  "source": "Wikimedia Commons"
+ },
+ "nba-mitch-richmond": {
+  "name": "Mitch Richmond",
+  "file": "Mitch Richmond cropped.jpg",
+  "licence": "CC BY 2.0",
+  "artist": "inboundpass",
+  "source": "Wikimedia Commons"
+ },
+ "nba-yao-ming": {
+  "name": "Yao Ming",
+  "file": "Yao Ming in 2014 (cropped).jpg",
+  "licence": "CC BY 2.0",
+  "artist": "World Travel & Tourism Council",
+  "source": "Wikimedia Commons"
+ },
+ "nba-pau-gasol": {
+  "name": "Pau Gasol",
+  "file": "PauCaptura.jpg",
+  "licence": "CC BY-SA 4.0",
+  "artist": "Dabryna",
+  "source": "Wikimedia Commons"
+ },
+ "nba-john-stockton": {
+  "name": "John Stockton",
+  "file": "John Stockton 2022.jpg",
+  "licence": "CC BY-SA 2.0",
+  "artist": "All-Pro Reels",
+  "source": "Wikimedia Commons"
+ },
+ "nba-draymond-green": {
+  "name": "Draymond Green",
+  "file": "Draymond Green 2022.jpg",
+  "licence": "CC BY 2.0",
+  "artist": "Erik Drost",
+  "source": "Wikimedia Commons"
+ },
+ "nba-dwight-howard": {
+  "name": "Dwight Howard",
+  "file": "Dwight Howard pre-game (cropped).jpg",
+  "licence": "CC BY 2.0",
+  "artist": "Erik Drost",
+  "source": "Wikimedia Commons"
+ },
+ "nba-devin-booker": {
+  "name": "Devin Booker",
+  "file": "Devin Booker, Olympic Games 2024 (cropped).jpg",
+  "licence": "CC BY-SA 4.0",
+  "artist": "Clément Bardot",
+  "source": "Wikimedia Commons"
+ },
+ "nba-pete-maravich": {
+  "name": "Pete Maravich",
+  "file": "Pete Maravich 1977.jpeg",
+  "licence": "Public domain",
+  "artist": "Robert Kingsbury",
+  "source": "Wikimedia Commons"
+ },
+ "nba-alonzo-mourning": {
+  "name": "Alonzo Mourning",
+  "file": "Alonzo Mourning.jpg",
+  "licence": "CC BY-SA 2.0",
+  "artist": "Keith Allison",
+  "source": "Wikimedia Commons"
+ },
+ "nba-jerry-lucas": {
+  "name": "Jerry Lucas",
+  "file": "Jerry Lucas 1961.jpeg",
+  "licence": "Public domain",
+  "artist": "Unknown authorUnknown author",
+  "source": "Wikimedia Commons"
+ },
+ "nba-dennis-rodman": {
+  "name": "Dennis Rodman",
+  "file": "Dennis Rodman 02 (34649289162) (cropped).jpg",
+  "licence": "CC BY-SA 2.0",
+  "artist": "GabboT",
+  "source": "Wikimedia Commons"
+ },
+ "nba-andre-iguodala": {
+  "name": "Andre Iguodala",
+  "file": "Heat Andre Iguodala (cropped).jpg",
+  "licence": "CC BY-SA 2.0",
+  "artist": "All-Pro Reels",
+  "source": "Wikimedia Commons"
+ },
+ "nba-tiny-archibald": {
+  "name": "Tiny Archibald",
+  "file": "Nate Archibald 1974.jpeg",
+  "licence": "Public domain",
+  "artist": "Malcolm W. Emmons",
+  "source": "Wikimedia Commons"
+ },
+ "nba-tracy-mcgrady": {
+  "name": "Tracy McGrady",
+  "file": "Tracy McGrady 1.jpg",
+  "licence": "CC BY-SA 2.0",
+  "artist": "Keith Allison from Baltimore, USA",
+  "source": "Wikimedia Commons"
+ },
+ "nba-chauncey-billups": {
+  "name": "Chauncey Billups",
+  "file": "Billups coach (cropped).jpg",
+  "licence": "CC BY 2.0",
+  "artist": "Erik Drost",
+  "source": "Wikimedia Commons"
+ },
+ "nba-trae-young": {
+  "name": "Trae Young",
+  "file": "Trae Young (2022 All-Star Weekend) (cropped).jpg",
+  "licence": "CC BY 2.0",
+  "artist": "Erik Drost",
+  "source": "Wikimedia Commons"
+ },
+ "nba-vince-carter": {
+  "name": "Vince Carter",
+  "file": "Vince Carter 2013-03-25 (1).jpg",
+  "licence": "CC BY 2.0",
+  "artist": "Danny Bollinger",
+  "source": "Wikimedia Commons"
+ },
+ "nba-jack-sikma": {
+  "name": "Jack Sikma",
+  "file": "Jack Sikma IWU.jpg",
+  "licence": "Public domain",
+  "artist": "Unknown Illinois Wesleyan",
+  "source": "Wikimedia Commons"
+ },
+ "nba-anthony-edwards": {
+  "name": "Anthony Edwards",
+  "file": "Anthony Edwards Argentina v Egypt 7 July 2026-069 (cropped).jpg",
+  "licence": "CC BY-SA 4.0",
+  "artist": "Bryan Berlin",
+  "source": "Wikimedia Commons"
+ },
+ "nba-billy-cunningham": {
+  "name": "Billy Cunningham",
+  "file": "Billy Cunningham 65-72.JPG",
+  "licence": "Public domain",
+  "artist": "Philadelphia 76ers / NBA",
+  "source": "Wikimedia Commons"
+ },
+ "nba-derrick-rose": {
+  "name": "Derrick Rose",
+  "file": "Derrick Rose (37670935991).jpg",
+  "licence": "CC BY 2.0",
+  "artist": "Erik Drost",
+  "source": "Wikimedia Commons"
+ },
+ "nba-manu-ginobili": {
+  "name": "Manu Ginóbili",
+  "file": "Manu Ginobili Spurs-Magic011 (cropped).jpg",
+  "licence": "CC BY-SA 2.0",
+  "artist": "Mike",
+  "source": "Wikimedia Commons"
+ },
+ "nba-dikembe-mutombo": {
+  "name": "Dikembe Mutombo",
+  "file": "Lipofsky-Dikembe Mutombo (cropped).jpg",
+  "licence": "CC BY-SA 3.0",
+  "artist": "Cavic = Steve Lipofsky",
+  "source": "Wikimedia Commons"
+ },
+ "nba-blake-griffin": {
+  "name": "Blake Griffin",
+  "file": "Blake Griffin with ball 20131118 Clippers v Grizzles.jpg",
+  "licence": "CC BY-SA 2.0",
+  "artist": "Verse Photography",
+  "source": "Wikimedia Commons"
+ },
+ "nba-amar-e-stoudemire": {
+  "name": "Amar'e Stoudemire",
+  "file": "Amar'e Stoudemire free throw.jpg",
+  "licence": "CC BY-SA 2.0",
+  "artist": "Keith Allison from Baltimore, USA",
+  "source": "Wikimedia Commons"
+ },
+ "nba-artis-gilmore": {
+  "name": "Artis Gilmore",
+  "file": "Artis Gilmore.jpg",
+  "licence": "CC BY-SA 3.0",
+  "artist": "Mark Bruner",
+  "source": "Wikimedia Commons"
+ },
+ "nba-grant-hill": {
+  "name": "Grant Hill",
+  "file": "Grant Hill 2007-12-08.jpg",
+  "licence": "CC BY-SA 2.0",
+  "artist": "Keith Allison from Baltimore, USA",
+  "source": "Wikimedia Commons"
+ },
+ "nba-david-thompson": {
+  "name": "David Thompson",
+  "file": "David Thompson NC State.jpg",
+  "licence": "Public domain",
+  "artist": "Unknown North Carolina State University",
+  "source": "Wikimedia Commons"
+ },
+ "nba-chris-webber": {
+  "name": "Chris Webber",
+  "file": "Chris Webber NBA Asia Challenge 2010.jpg",
+  "licence": "CC BY 2.0",
+  "artist": "inboundpass",
+  "source": "Wikimedia Commons"
+ },
+ "nba-bernard-king": {
+  "name": "Bernard King",
+  "file": "Bernard King.jpg",
+  "licence": "Public domain",
+  "artist": "Associated Press",
+  "source": "Wikimedia Commons"
+ },
+ "nba-jimmy-butler": {
+  "name": "Jimmy Butler",
+  "file": "CES 2026 - Jimmy Butler 01 (cropped).jpg",
+  "licence": "CC BY-SA 4.0",
+  "artist": "Xuthoria",
+  "source": "Wikimedia Commons"
+ },
+ "nba-michael-cooper": {
+  "name": "Michael Cooper",
+  "file": "Michael Cooper (7834581) (cropped).jpg",
+  "licence": "Public domain",
+  "artist": "U.S. Navy photo by Mass Communication Specialist 2nd Class Rion Codrington",
+  "source": "Wikimedia Commons"
+ },
+ "nba-kyle-lowry": {
+  "name": "Kyle Lowry",
+  "file": "1 kyle lowry 2026.jpg",
+  "licence": "CC BY-SA 4.0",
+  "artist": "Chensiyuan",
+  "source": "Wikimedia Commons"
+ },
+ "nba-earl-monroe": {
+  "name": "Earl Monroe",
+  "file": "Earl Monroe WSSU.jpg",
+  "licence": "Public domain",
+  "artist": "Unknown Winston-Salem State University",
+  "source": "Wikimedia Commons"
+ },
+ "nba-rajon-rondo": {
+  "name": "Rajon Rondo",
+  "file": "Rajon Rondo (38294689275) (cropped).jpg",
+  "licence": "CC BY-SA 2.0",
+  "artist": "Keith Allison from Hanover, MD, USA",
+  "source": "Wikimedia Commons"
+ },
+ "nba-nate-thurmond": {
+  "name": "Nate Thurmond",
+  "file": "Nate Thurmond 1969.jpeg",
+  "licence": "Public domain",
+  "artist": "Robert Kingsbury",
+  "source": "Wikimedia Commons"
+ },
+ "nba-horace-grant": {
+  "name": "Horace Grant",
+  "file": "Horace Grant 2014 2.jpg",
+  "licence": "Public domain",
+  "artist": "U.S. Embassy, Jakarta",
+  "source": "Wikimedia Commons"
+ },
+ "nba-kevin-love": {
+  "name": "Kevin Love",
+  "file": "Kevin Love and Kyrie Irving (cropped).jpg",
+  "licence": "CC BY 2.0",
+  "artist": "Erik Drost",
+  "source": "Wikimedia Commons"
+ },
+ "nba-john-wall": {
+  "name": "John Wall",
+  "file": "2019 John Wall (48823815693).jpg",
+  "licence": "CC BY-SA 2.0",
+  "artist": "All-Pro Reels from District of Columbia, USA",
+  "source": "Wikimedia Commons"
+ },
+ "nba-reggie-miller": {
+  "name": "Reggie Miller",
+  "file": "Reggie Miller crop.png",
+  "licence": "CC BY-SA 2.0",
+  "artist": "Flickr user Philadelphia 76ers",
+  "source": "Wikimedia Commons"
+ },
+ "nba-chris-mullin": {
+  "name": "Chris Mullin",
+  "file": "Chris Mullin.jpg",
+  "licence": "Public domain",
+  "artist": "Petty Officer 1st Class Chad J. McNeeley, U.S. Navy.",
+  "source": "Wikimedia Commons"
+ },
+ "nba-walt-bellamy": {
+  "name": "Walt Bellamy",
+  "file": "Walt Bellamy 1972.JPG",
+  "licence": "Public domain",
+  "artist": "NBA",
+  "source": "Wikimedia Commons"
+ },
+ "nba-tim-hardaway": {
+  "name": "Tim Hardaway",
+  "file": "20150902 Quest Multisport clinic Tim Hardaway (1).JPG",
+  "licence": "CC BY-SA 4.0",
+  "artist": "TonyTheTiger",
+  "source": "Wikimedia Commons"
+ },
+ "nba-victor-wembanyama": {
+  "name": "Victor Wembanyama",
+  "file": "Victor Wembanyama San Antonio Spurs 2024.jpg",
+  "licence": "CC BY 4.0",
+  "artist": "Frenchieinportland",
+  "source": "Wikimedia Commons"
+ },
+ "nba-glen-rice": {
+  "name": "Glen Rice",
+  "file": "Glen Rice 2010 (cropped).jpg",
+  "licence": "CC BY 2.0",
+  "artist": "inboundpass",
+  "source": "Wikimedia Commons"
+ },
+ "nba-shawn-kemp": {
+  "name": "Shawn Kemp",
+  "file": "Shawn Kemp (9523772347) (cropped).jpg",
+  "licence": "CC BY-SA 2.0",
+  "artist": "Bryan Horowitz: Flickr, website",
+  "source": "Wikimedia Commons"
+ }
+}
