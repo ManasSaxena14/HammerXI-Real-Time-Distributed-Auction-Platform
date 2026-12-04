@@ -87,8 +87,30 @@ Redis. Cricket and football are built in; the engine, rules and formats are the 
   offset estimation, and connection state shown to every bidder
 - Sales settle into PostgreSQL once, with a balanced ledger entry; a running auction is rebuilt from
   PostgreSQL if Redis loses its state
-- Auctioneer controls for next lot, sold, unsold, pause, resume and end; team owners bid from phones
-  with a pinned bid bar, keyboard bidding on desktop, and a 3D sale moment with sound
+- Players come up one after another on their own: a few seconds after each hammer the next lot
+  opens, scheduled in a Redis sorted set and claimed by exactly one node. The auctioneer can hold
+  the flow between lots, bring a player up early, or undo, which also holds it
+- Only teams with owners take part once two or more are taken; with fewer, every team plays and the
+  auctioneer calls the bids. The Lua bid script refuses any team outside the room
+- Auctioneer controls for next lot, sold, unsold, pause, hold, resume and end; team owners bid from
+  phones with a pinned bid bar, keyboard bidding on desktop, and a 3D sale moment with sound
+- A voice auctioneer, using the browser's own speech, calls each lot, every new price with the team
+  that bid it, and the hammer. A new price cuts off the last one, so it never falls behind
+- A broadcast-style room: teams with their owners and purses, the player under the hammer, the
+  price and clock, the bid trail, the next players, and a live wire of the room's stories (the
+  latest sale, the record buy, big names left unsold, the biggest spender)
+
+**When connections fail**
+
+- Every screen checks in every 2 seconds. A reply that does not come within 3.5 seconds marks the
+  link as quiet and turns bidding off on that screen; a link silent for 8 seconds is replaced and
+  the room is fetched again. Nothing is queued while offline
+- Each bid names the player it is for, so one that arrives after the hammer can never land on the
+  next lot, and carries the exact price the bidder saw, so it is never charged at a higher one
+- If every auctioneer's screen goes quiet for 6 seconds, live bidding pauses and the next player
+  waits; both carry on, with time back on the clock, as soon as one returns, or after two minutes
+- Coming back to the tab or the network checks the link at once instead of at the next beat, and
+  the clock offset is re-estimated from the fastest of the recent round trips
 
 **Durability and recovery**
 
@@ -399,6 +421,7 @@ in, so the sign-in provider accepts it.
 | `LOG_LEVEL`                                      | No         | `info`                  | Pino log level                                                                                       |
 | `DEPENDENCY_TIMEOUT_MS`                          | No         | `2000`                  | Limit for database and Redis calls                                                                   |
 | `LIVE_OPEN_MS` / `LIVE_EXTEND_MS`                | No         | `15000` / `10000`       | Lot clock, and time left after a bid                                                                 |
+| `LIVE_NEXT_MS`                                   | No         | `5000`                  | Pause after a hammer before the next player comes up on their own; `0` leaves it to the auctioneer   |
 | `LIVE_WORKER_INTERVAL_MS` / `LIVE_RETRY_IDLE_MS` | No         | `100` / `3000`          | How often the event writer polls, and the wait before retrying an event                              |
 | `LIVE_MAX_DELIVERIES` / `LIVE_SNAPSHOT_EVERY`    | No         | `5` / `50`              | Attempts before an event is set aside, and events between snapshots                                  |
 | `NODE_ID`                                        | No         | host name and PID       | Names the node in logs and the `X-Served-By` header                                                  |

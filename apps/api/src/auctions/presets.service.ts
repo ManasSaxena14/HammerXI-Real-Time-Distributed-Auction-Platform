@@ -37,6 +37,8 @@ const upcomingSchema = z.array(
   }),
 );
 
+const showcaseSchema = z.array(z.object({ preset: z.string(), name: z.string() })).max(40);
+
 const presetFileSchema = z.object({
   name: z.string().min(2).max(80),
   description: z.string().max(300),
@@ -200,6 +202,8 @@ export class PresetsService {
   // The two best-rated players with photos from each featured league, taken a round at a time
   // so the reel moves between leagues and sports instead of staying on one
   private showcase(presets: AuctionPreset[]): ShowcasePlayer[] {
+    const chosen = this.chosenShowcase();
+    if (chosen.length > 1) return chosen;
     const leagues = presets
       .filter((preset) => preset.featured)
       .map((preset) =>
@@ -223,6 +227,40 @@ export class PresetsService {
       for (const players of leagues) if (players[round]) picked.push(players[round]!);
     }
     return picked;
+  }
+
+  // The home page's running order when presets/showcase.json names it: each entry a league and a
+  // player in it. Anyone missing, unrated or without a photo is skipped.
+  private chosenShowcase(): ShowcasePlayer[] {
+    let entries: z.infer<typeof showcaseSchema>;
+    try {
+      entries = showcaseSchema.parse(JSON.parse(readFileSync(`${ROOTS[0]}showcase.json`, 'utf8')));
+    } catch (error) {
+      if ((error as { code?: string }).code !== 'ENOENT') {
+        this.logger.warn(`Ignoring showcase.json: ${(error as Error).message}`);
+      }
+      return [];
+    }
+    return entries.flatMap(({ preset, name }) => {
+      const player = (this.get(preset)?.players ?? [])
+        .map(({ input }) => input)
+        .filter((row) => row.name === name && row.imageUrl && row.rating != null)
+        // A name shared by two entries, such as a player and a coach, means the better-rated one
+        .sort((a, b) => b.rating! - a.rating!)[0];
+      return player
+        ? [
+            {
+              presetId: preset,
+              name: player.name,
+              role: player.role,
+              country: player.country,
+              imageUrl: player.imageUrl!,
+              rating: player.rating!,
+              basePrice: player.basePrice,
+            },
+          ]
+        : [];
+    });
   }
 
   get(id: string): LoadedPreset | undefined {

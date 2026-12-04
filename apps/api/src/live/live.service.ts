@@ -10,6 +10,7 @@ import {
   type LiveTeam,
   type PlayerStats,
   type ReconcileReport,
+  teamsInPlay,
 } from '@hammerxi/shared';
 import { and, asc, count, eq, gt, ne, sql } from 'drizzle-orm';
 import { AuctionCache } from '../auctions/auction-cache.js';
@@ -28,6 +29,16 @@ import { applyResult, revertResult } from './live-effects.js';
 import { PersistenceWorker } from './persistence.worker.js';
 import { LiveHub } from './live-hub.js';
 import { LiveStore } from './live-store.js';
+
+// The user recorded as opening a lot that came up on its own
+const SYSTEM_ACTOR = '00000000-0000-0000-0000-000000000000';
+// How long every auctioneer's screen may stay quiet before the room waits for them. Screens check
+// in every 2 seconds, so this is three missed check-ins.
+const HOST_SILENCE_MS = 6000;
+// The longest a room waits for its auctioneer before carrying on without them
+const HOST_AWAY_LIMIT_MS = 120_000;
+// The short beat before play carries on after the auctioneer resumes or comes back
+const RESUME_NEXT_MS = 1500;
 
 // Runs live auctions. Redis holds the moving parts and decides every bid; PostgreSQL records the
 // outcome of each lot (sale, ledger settlement) and every accepted bid.
@@ -82,6 +93,8 @@ export class LiveService {
       await this.loadFromDatabase(tx, actor.orgId, auctionId);
     });
     await this.cache.invalidate(actor.orgId, auctionId);
+    // The first player comes up on their own too, after the same short beat as every other
+    await this.queueNext(actor.orgId, auctionId, this.env.LIVE_NEXT_MS);
     return this.broadcastSnapshot(actor.orgId, auctionId);
   }
 
@@ -90,6 +103,10 @@ export class LiveService {
   // room that brings unsold players back starts another round with them.
   async nextLot(actor: Actor, auctionId: string): Promise<LiveSnapshot> {
     await this.requireRunning(actor.orgId, auctionId);
+    // Bringing a player up by hand replaces the one due to come up on their own
+    await this.store.cancelNext(auctionId);
+    await this.store.setHeld(auctionId, false);
+    await this.store.setAwayHold(auctionId, false);
     const after = await this.store.lastLot(auctionId);
     const { player, returned } = await this.database.withTenant(
       { orgId: actor.orgId },
@@ -151,6 +168,18 @@ export class LiveService {
 
   async pause(actor: Actor, auctionId: string, action: 'pause' | 'resume'): Promise<LiveSnapshot> {
     await this.requireRunning(actor.orgId, auctionId);
+    // Between lots, Pause holds the flow so the next player waits, and Resume lets it carry on
+    if ((await this.store.phaseOf(auctionId)) === 'idle') {
+      if (action === 'pause') {
+        await this.store.cancelNext(auctionId);
+        await this.store.setHeld(auctionId, true);
+      } else {
+        await this.store.setHeld(auctionId, false);
+        await this.store.setAwayHold(auctionId, false);
+        await this.queueNext(actor.orgId, auctionId, RESUME_NEXT_MS);
+      }
+      return this.broadcastSnapshot(actor.orgId, auctionId);
+    }
     if (!(await this.store.pause(auctionId, action))) {
       throw new AppError(
         'conflict',
@@ -165,6 +194,7 @@ export class LiveService {
     if (!(await this.store.end(auctionId))) {
       throw new AppError('conflict', 'Close the current lot before ending the auction');
     }
+    await this.store.cancelNext(auctionId);
     await this.database.withTenant({ userId: actor.userId, orgId: actor.orgId }, async (tx) => {
       const auction = await this.lockAuction(tx, actor.orgId, auctionId);
       await tx
@@ -284,6 +314,89 @@ export class LiveService {
     if (orgId) await this.settle(orgId, auctionId, result);
   }
 
+  // Opens the next player for a room whose pause between lots has run out. Only the node that
+  // takes the room off the schedule does it.
+  async autoNext(auctionId: string): Promise<void> {
+    if (!(await this.store.claimNext(auctionId))) return;
+    const orgId = await this.store.orgOf(auctionId);
+    if (!orgId) return;
+    try {
+      await this.nextLot({ orgId, userId: SYSTEM_ACTOR } as Actor, auctionId);
+    } catch (error) {
+      // The pool ran out or the auctioneer got there first: the room simply waits
+      if (!(error instanceof AppError)) {
+        this.logger.warn(`Could not open the next lot: ${(error as Error).message}`);
+      }
+      await this.broadcastSnapshot(orgId, auctionId).catch(() => undefined);
+    }
+  }
+
+  // Records that someone running the room still has it open. Their screen checks in every couple
+  // of seconds; see watchHost for what happens when it stops.
+  async auctioneerHere(auctionId: string, userId: string): Promise<number> {
+    const now = await this.store.now();
+    await this.store.markRunner(auctionId, userId, now);
+    return now;
+  }
+
+  // Nobody should buy a player while the person running the room cannot see it. When every
+  // auctioneer's screen has gone quiet, live bidding pauses and the next player waits; both carry
+  // on the moment one is back. A room is never held for good: after HOST_AWAY_LIMIT_MS it goes on
+  // without them. Rooms nobody has run since they were loaded, as after a restart, are left alone.
+  async watchHost(auctionId: string, now: number): Promise<void> {
+    const seen = await this.store.runnerLastSeen(auctionId);
+    if (seen === null) return;
+    const quiet = now - seen;
+    const { phase, awayHold } = await this.store.phaseAndFlow(auctionId);
+    const pausedBy = await this.store.pausedBy(auctionId);
+    const orgId = await this.store.orgOf(auctionId);
+    if (!orgId || phase === null || phase === 'ended') return;
+
+    const away = quiet > HOST_SILENCE_MS && quiet <= HOST_AWAY_LIMIT_MS;
+    if (away) {
+      if (phase === 'bidding' && (await this.store.pause(auctionId, 'pause', 'host-away'))) {
+        await this.broadcastSnapshot(orgId, auctionId);
+      } else if (phase === 'idle' && !awayHold && (await this.store.cancelNext(auctionId))) {
+        await this.store.setAwayHold(auctionId, true);
+        await this.broadcastSnapshot(orgId, auctionId);
+      }
+      return;
+    }
+    // Back, or gone so long that the room carries on without them
+    if (pausedBy === 'host-away' && (await this.store.pause(auctionId, 'resume'))) {
+      await this.broadcastSnapshot(orgId, auctionId);
+    }
+    if (awayHold) {
+      await this.store.setAwayHold(auctionId, false);
+      await this.queueNext(orgId, auctionId, RESUME_NEXT_MS);
+      await this.broadcastSnapshot(orgId, auctionId);
+    }
+  }
+
+  // Puts the next player on the schedule, unless the flow is held, the room is not between lots,
+  // or nobody is left to bring up
+  private async queueNext(orgId: string, auctionId: string, delayMs: number): Promise<void> {
+    if (this.env.LIVE_NEXT_MS <= 0) return;
+    const { phase, held, awayHold } = await this.store.phaseAndFlow(auctionId);
+    if (phase !== 'idle' || held || awayHold) return;
+    if ((await this.remainingLots(orgId, auctionId)) === 0) {
+      const unsoldBack = await this.database.withTenant({ orgId }, async (tx) => {
+        const [room] = await tx
+          .select({ unsoldReturn: auctions.unsoldReturn })
+          .from(auctions)
+          .where(eq(auctions.id, auctionId));
+        if (!room?.unsoldReturn) return false;
+        const [row] = await tx
+          .select({ total: count() })
+          .from(players)
+          .where(and(eq(players.auctionId, auctionId), eq(players.status, 'unsold')));
+        return (row?.total ?? 0) > 0;
+      });
+      if (!unsoldBack) return;
+    }
+    await this.store.scheduleNext(auctionId, (await this.store.now()) + delayMs);
+  }
+
   // --- internals -------------------------------------------------------------------------------
 
   // Records the lot's outcome. Guarded on the player still being available, so settling the
@@ -296,6 +409,7 @@ export class LiveService {
     } catch (error) {
       this.logger.error(`Could not record lot result ${result.seq}: ${(error as Error).message}`);
     }
+    await this.queueNext(orgId, auctionId, this.env.LIVE_NEXT_MS);
     const snapshot = await this.store.snapshot(
       auctionId,
       await this.remainingLots(orgId, auctionId),
@@ -351,10 +465,12 @@ export class LiveService {
     tx: Transaction,
     auctionId: string,
   ): Promise<Record<string, LiveTeam>> {
-    const teams = await tx
-      .select({ id: franchises.id })
-      .from(franchises)
-      .where(eq(franchises.auctionId, auctionId));
+    const teams = teamsInPlay(
+      await tx
+        .select({ id: franchises.id, ownerUserId: franchises.ownerUserId })
+        .from(franchises)
+        .where(eq(franchises.auctionId, auctionId)),
+    );
     const balances = await purseBalances(
       tx,
       teams.map((team) => team.id),
@@ -439,6 +555,9 @@ export class LiveService {
         'Only the latest sale or unsold call can be undone, before anything else happens',
       );
     }
+    // The auctioneer is putting something right: the next player waits until they carry on
+    await this.store.cancelNext(auctionId);
+    await this.store.setHeld(auctionId, true);
     await this.database.withTenant({ userId: actor.userId, orgId: actor.orgId }, async (tx) => {
       await revertResult(tx, actor.orgId, auctionId, result);
       await this.audit.record(tx, {

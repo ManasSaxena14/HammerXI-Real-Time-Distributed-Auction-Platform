@@ -34,6 +34,8 @@ export async function startTestApp(
     APP_ORIGIN,
     EMAIL_TRANSPORT: 'memory',
     EMAIL_POLL_INTERVAL_MS: '50',
+    // Lots come up only when a test asks, unless it turns the automatic flow on itself
+    LIVE_NEXT_MS: '0',
     REDIS_KEY_PREFIX: `test:${randomBytes(4).toString('hex')}:`,
     ...overrides,
   });

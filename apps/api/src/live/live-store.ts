@@ -7,12 +7,14 @@ import type {
   LiveResult,
   LiveSnapshot,
   LiveTeam,
+  PauseReason,
 } from '@hammerxi/shared';
 import type { Redis } from 'ioredis';
 import { RedisService } from '../redis/redis.service.js';
 import { BID, CLOSE, END, OPEN, PAUSE, SEAL, UNDO } from './scripts.js';
 
 const DEADLINES = 'live:deadlines';
+const NEXT = 'live:next';
 const ACTIVE = 'live:active';
 const GROUP = 'persist';
 const keys = (auctionId: string) => {
@@ -25,6 +27,7 @@ const keys = (auctionId: string) => {
     retries: `${base}:retries`,
     sealed: `${base}:sealed`,
     proxy: `${base}:proxy`,
+    runners: `${base}:runners`,
     base,
   };
 };
@@ -170,7 +173,7 @@ export class LiveStore {
     }
     const transaction = this.redis
       .multi()
-      .del(k.live, k.teams, k.sealed, k.proxy)
+      .del(k.live, k.teams, k.sealed, k.proxy, k.runners)
       .hset(k.live, {
         format: input.format,
         phase: input.lot ? 'paused' : 'idle',
@@ -202,7 +205,7 @@ export class LiveStore {
         Object.fromEntries(sealed.map(([team, bid]) => [team, `${bid.amount}:${bid.seq}`])),
       );
     }
-    transaction.zrem(DEADLINES, auctionId).sadd(ACTIVE, auctionId);
+    transaction.zrem(DEADLINES, auctionId).zrem(NEXT, auctionId).sadd(ACTIVE, auctionId);
     await transaction.exec();
     await this.ensureGroup(auctionId);
   }
@@ -239,15 +242,17 @@ export class LiveStore {
 
   async snapshot(auctionId: string, fallbackRemaining = 0): Promise<LiveSnapshot | null> {
     const k = keys(auctionId);
-    const [[, live], [, teams], [, time]] = (await this.redis
+    const [[, live], [, teams], [, time], [, nextAt]] = (await this.redis
       .multi()
       .hgetall(k.live)
       .hgetall(k.teams)
       .time()
+      .zscore(NEXT, auctionId)
       .exec()) as [
       [null, Record<string, string>],
       [null, Record<string, string>],
       [null, string[]],
+      [null, string | null],
     ];
     if (!live.phase) return null;
 
@@ -282,6 +287,14 @@ export class LiveStore {
       lastResult: live.lastResult ? (JSON.parse(live.lastResult) as LiveResult) : null,
       remainingLots: live.remainingLots ? Number(live.remainingLots) : fallbackRemaining,
       format: live.format === 'sealed' ? 'sealed' : 'open',
+      nextLotAt: nextAt === null ? null : Number(nextAt),
+      pausedBy:
+        live.phase === 'paused' && (live.pausedBy === 'host' || live.pausedBy === 'host-away')
+          ? live.pausedBy
+          : live.phase === 'idle' && live.awayHold === '1'
+            ? 'host-away'
+            : null,
+      held: live.held === '1' || live.awayHold === '1',
       recovered: live.recovered === '1' && live.phase === 'paused',
     };
   }
@@ -408,6 +421,7 @@ export class LiveStore {
     requestId: string,
     placedBy: string,
     extendMs: number,
+    playerId = '',
   ): Promise<BidOutcome> {
     const k = keys(auctionId);
     const reply = await this.redis.liveBid(
@@ -421,6 +435,7 @@ export class LiveStore {
       auctionId,
       extendMs,
       placedBy,
+      playerId,
     );
     return JSON.parse(reply) as BidOutcome;
   }
@@ -544,9 +559,79 @@ export class LiveStore {
     return reply ? (JSON.parse(reply) as LiveResult) : null;
   }
 
-  async pause(auctionId: string, action: 'pause' | 'resume'): Promise<boolean> {
+  async pause(
+    auctionId: string,
+    action: 'pause' | 'resume',
+    reason: PauseReason = 'host',
+  ): Promise<boolean> {
     const k = keys(auctionId);
-    return (await this.redis.livePause(k.live, k.events, DEADLINES, auctionId, action)) !== null;
+    return (
+      (await this.redis.livePause(k.live, k.events, DEADLINES, auctionId, action, reason)) !== null
+    );
+  }
+
+  async pausedBy(auctionId: string): Promise<PauseReason | null> {
+    const [phase, reason] = await this.redis.hmget(keys(auctionId).live, 'phase', 'pausedBy');
+    return phase === 'paused' && (reason === 'host' || reason === 'host-away') ? reason : null;
+  }
+
+  // --- the flow between lots -----------------------------------------------------------------
+
+  async scheduleNext(auctionId: string, at: number): Promise<void> {
+    await this.redis.zadd(NEXT, at, auctionId);
+  }
+
+  // Returns true when a next player was waiting to come up
+  async cancelNext(auctionId: string): Promise<boolean> {
+    return (await this.redis.zrem(NEXT, auctionId)) === 1;
+  }
+
+  async nextDue(now: number): Promise<string[]> {
+    return this.redis.zrangebyscore(NEXT, 0, now, 'LIMIT', 0, 50);
+  }
+
+  // Several nodes see the same due room; removing it from the schedule decides which one opens it
+  async claimNext(auctionId: string): Promise<boolean> {
+    return (await this.redis.zrem(NEXT, auctionId)) === 1;
+  }
+
+  async setHeld(auctionId: string, held: boolean): Promise<void> {
+    await this.redis.hset(keys(auctionId).live, 'held', held ? '1' : '');
+  }
+
+  async isHeld(auctionId: string): Promise<boolean> {
+    return (await this.redis.hget(keys(auctionId).live, 'held')) === '1';
+  }
+
+  // --- the auctioneer's presence -------------------------------------------------------------
+
+  async markRunner(auctionId: string, userId: string, at: number): Promise<void> {
+    await this.redis.hset(keys(auctionId).runners, userId, at);
+  }
+
+  // When the room last heard from anyone running it; null if no auctioneer has checked in since
+  // the room was loaded, as after a restart, so nothing pauses for someone who was never here
+  async runnerLastSeen(auctionId: string): Promise<number | null> {
+    const seen = Object.values(await this.redis.hgetall(keys(auctionId).runners)).map(Number);
+    return seen.length > 0 ? Math.max(...seen) : null;
+  }
+
+  async phaseAndFlow(auctionId: string): Promise<{
+    phase: string | null;
+    held: boolean;
+    awayHold: boolean;
+  }> {
+    const [phase, held, awayHold] = await this.redis.hmget(
+      keys(auctionId).live,
+      'phase',
+      'held',
+      'awayHold',
+    );
+    return { phase: phase ?? null, held: held === '1', awayHold: awayHold === '1' };
+  }
+
+  async setAwayHold(auctionId: string, on: boolean): Promise<void> {
+    await this.redis.hset(keys(auctionId).live, 'awayHold', on ? '1' : '');
   }
 
   async end(auctionId: string): Promise<boolean> {

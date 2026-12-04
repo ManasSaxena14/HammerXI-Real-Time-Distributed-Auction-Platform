@@ -63,6 +63,8 @@ const envSchema = databaseEnvSchema
     // How long a lot stays open, and how much time a bid leaves on the clock
     LIVE_OPEN_MS: z.coerce.number().int().min(200).max(300_000).default(liveTiming.openMs),
     LIVE_EXTEND_MS: z.coerce.number().int().min(200).max(120_000).default(liveTiming.extendMs),
+    // The pause after a hammer before the next player comes up on their own; 0 leaves it to the auctioneer
+    LIVE_NEXT_MS: z.coerce.number().int().min(0).max(60_000).default(liveTiming.nextMs),
     // The persistence worker: how often it polls, how long an unacknowledged event waits before
     // another attempt, how many attempts before it is set aside, and how often a replay is saved
     LIVE_WORKER_INTERVAL_MS: z.coerce.number().int().min(20).max(10_000).default(100),

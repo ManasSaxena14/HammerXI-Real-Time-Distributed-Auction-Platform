@@ -1,5 +1,6 @@
 import {
   type AuctionDetail,
+  type FranchiseSummary,
   type AuctionReport,
   type LiveSnapshot,
   type PlayerRole,
@@ -34,16 +35,18 @@ const short: Record<PlayerRole, string> = {
   center: 'C',
 };
 
-// Every team in the room at a glance: what it has left to spend and the squad it has built so
-// far, by role. Purses come live from the room; squads are read again after each sale.
+// Every team taking part at a glance: who runs it, what it has left to spend and the squad it
+// has built so far, by role. Purses come live from the room; squads are read again after each sale.
 export function TeamsPanel({
   orgId,
   auction,
+  teams,
   snapshot,
   biddable,
 }: {
   orgId: string;
   auction: AuctionDetail;
+  teams: FranchiseSummary[];
   snapshot: LiveSnapshot | null;
   biddable: Set<string>;
 }) {
@@ -62,7 +65,7 @@ export function TeamsPanel({
 
   return (
     <ol className="flex flex-col gap-2">
-      {auction.franchises.map((team) => {
+      {teams.map((team) => {
         const live = snapshot?.teams[team.id];
         const purse = live?.purse ?? team.purseRemaining;
         const squad = squads.get(team.id);
@@ -93,10 +96,19 @@ export function TeamsPanel({
                     {yours && (
                       <span className="tag rounded-full bg-pink px-1.5 text-pink-ink">You</span>
                     )}
-                    {leading && <span className="tag text-lime">Leading</span>}
                   </p>
-                  <p className="text-small text-haze tabular">
-                    {size}/{auction.rules.squadMax} players
+                  <p className="flex min-w-0 items-center gap-1.5 text-small text-haze">
+                    <span className="truncate">
+                      {team.owner ? team.owner.displayName : 'Auctioneer calls'}
+                    </span>
+                    <span aria-hidden>·</span>
+                    {leading ? (
+                      <span className="shrink-0 font-semibold text-lime">Leading</span>
+                    ) : (
+                      <span className="shrink-0 tabular">
+                        {size}/{auction.rules.squadMax}
+                      </span>
+                    )}
                   </p>
                 </div>
                 <span className="shout shrink-0 text-body text-lime tabular">{money(purse)}</span>

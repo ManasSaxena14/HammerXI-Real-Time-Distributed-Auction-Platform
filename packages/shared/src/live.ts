@@ -2,11 +2,13 @@ import { z } from 'zod';
 import type { AuctionFormat, BowlingStyle, PlayerRole, PlayerStats } from './auctions.js';
 
 // A lot opens with this long on the clock; any bid leaves at least EXTEND_MS to answer it
-export const liveTiming = { openMs: 15_000, extendMs: 10_000 } as const;
+// nextMs: the pause after a hammer before the next player comes up on their own
+export const liveTiming = { openMs: 15_000, extendMs: 10_000, nextMs: 5000 } as const;
 
 export const LIVE_SOCKET_PATH = '/api/live';
 
 export type LivePhase = 'idle' | 'bidding' | 'paused' | 'ended';
+export type PauseReason = 'host' | 'host-away';
 
 export interface LiveLot {
   playerId: string;
@@ -59,6 +61,12 @@ export interface LiveSnapshot {
   lastResult: LiveResult | null;
   remainingLots: number;
   format: AuctionFormat;
+  // Server clock time the next player comes up on their own; null while the room is held
+  nextLotAt: number | null;
+  // Why bidding stopped: the auctioneer's Pause, or the auctioneer's connection dropping
+  pausedBy: PauseReason | null;
+  // Between lots the flow can be held, so no new player comes up until the auctioneer is ready
+  held: boolean;
   // True after the room was rebuilt from the event log; the auctioneer confirms before play resumes
   recovered: boolean;
 }
@@ -113,6 +121,7 @@ export const bidRejections = [
   'not_allowed',
   'rate_limited',
   'below_base',
+  'moved_on',
 ] as const;
 export type BidRejection = (typeof bidRejections)[number];
 
@@ -128,6 +137,7 @@ export const bidRejectionMessages: Record<BidRejection, string> = {
   not_allowed: 'You cannot bid for that team',
   rate_limited: 'Slow down a little',
   below_base: 'A sealed bid must be at least the base price',
+  moved_on: 'Too late, the next player is up',
 };
 
 export type BidAck =
@@ -156,6 +166,8 @@ export const bidRequestSchema = z.object({
   franchiseId: z.uuid(),
   amount: z.number().int().positive(),
   requestId: z.string().regex(/^[A-Za-z0-9_-]{8,64}$/),
+  // The player the bidder saw, so a bid that arrives late never lands on the next lot
+  playerId: z.uuid().optional(),
 });
 
 export const joinRequestSchema = z.object({ orgId: z.uuid(), auctionId: z.uuid() });
@@ -169,4 +181,18 @@ export interface JoinAck {
   biddableTeamIds?: string[];
   // Auto-bid ceilings this person's teams have on the open lot
   autoBids?: Record<string, number>;
+}
+
+// Which teams take part once bidding starts. A room where two or more teams have owners runs with
+// just those teams, so nobody bids against a team no one is running. With fewer owners, every
+// team takes part and the auctioneer calls the bids for them, as at a table.
+export function teamsInPlay<T extends { id: string; ownerUserId: string | null }>(teams: T[]): T[] {
+  const owned = teams.filter((team) => team.ownerUserId);
+  return owned.length >= 2 ? owned : teams;
+}
+
+// Sent back for each heartbeat: the server's clock, which keeps countdowns in step
+export interface BeatAck {
+  ok: boolean;
+  now: number;
 }

@@ -10,6 +10,7 @@ import { HttpAdapterHost } from '@nestjs/core';
 import {
   type AutoBidAck,
   autoBidRequestSchema,
+  type BeatAck,
   type BidAck,
   bidRejectionMessages,
   bidRequestSchema,
@@ -17,6 +18,7 @@ import {
   type JoinAck,
   joinRequestSchema,
   LIVE_SOCKET_PATH,
+  teamsInPlay,
 } from '@hammerxi/shared';
 import { and, eq } from 'drizzle-orm';
 import type { Server as HttpServer } from 'node:http';
@@ -37,6 +39,7 @@ import { LiveService } from './live.service.js';
 interface Access {
   orgId: string;
   teams: Set<string>;
+  canRun: boolean;
 }
 
 interface SocketData {
@@ -137,6 +140,12 @@ export class LiveGateway implements OnApplicationBootstrap, OnApplicationShutdow
       socket.on('bid', (payload: unknown, ack: unknown) => {
         void this.bid(socket, payload).then(replyWith(ack));
       });
+      // Every couple of seconds each screen checks in. The reply carries the server clock, which
+      // keeps countdowns in step, and a missing reply tells the screen its link has gone quiet.
+      // An auctioneer's check-in also tells the room they are still there.
+      socket.on('beat', (payload: unknown, ack: unknown) => {
+        void this.beat(socket, payload).then(replyWith(ack));
+      });
       socket.on('autobid', (payload: unknown, ack: unknown) => {
         void this.autoBid(socket, payload).then(replyWith(ack));
       });
@@ -187,10 +196,13 @@ export class LiveGateway implements OnApplicationBootstrap, OnApplicationShutdow
           .from(auctions)
           .where(and(eq(auctions.id, auctionId), eq(auctions.organizationId, orgId)));
         if (!auction) return null;
-        const teams = await tx
-          .select({ id: franchises.id, owner: franchises.ownerUserId })
-          .from(franchises)
-          .where(eq(franchises.auctionId, auctionId));
+        // Only the teams taking part, so nobody can bid for one left out of the room
+        const teams = teamsInPlay(
+          await tx
+            .select({ id: franchises.id, ownerUserId: franchises.ownerUserId })
+            .from(franchises)
+            .where(eq(franchises.auctionId, auctionId)),
+        ).map((team) => ({ id: team.id, owner: team.ownerUserId }));
         return { role: membership.role, teams };
       });
       if (!found) return { ok: false, message: 'Auction not found' };
@@ -202,7 +214,8 @@ export class LiveGateway implements OnApplicationBootstrap, OnApplicationShutdow
         .filter((team) => canRun || team.owner === userId)
         .sort((a, b) => Number(b.owner === userId) - Number(a.owner === userId))
         .map((team) => team.id);
-      socket.data.access.set(auctionId, { orgId, teams: new Set(biddable) });
+      socket.data.access.set(auctionId, { orgId, teams: new Set(biddable), canRun });
+      if (canRun) await this.live.auctioneerHere(auctionId, userId).catch(() => undefined);
       await socket.join(roomOf(auctionId));
 
       const snapshot = await this.live.snapshot(orgId, auctionId);
@@ -221,6 +234,19 @@ export class LiveGateway implements OnApplicationBootstrap, OnApplicationShutdow
     } catch (error) {
       this.logger.error(`Join failed: ${(error as Error).message}`);
       return { ok: false, message: 'Could not join the auction' };
+    }
+  }
+
+  private async beat(socket: LiveSocket, payload: unknown): Promise<BeatAck> {
+    const auctionId = (payload as { auctionId?: unknown } | null)?.auctionId;
+    const access = typeof auctionId === 'string' ? socket.data.access.get(auctionId) : undefined;
+    try {
+      if (access?.canRun && typeof auctionId === 'string') {
+        return { ok: true, now: await this.live.auctioneerHere(auctionId, socket.data.userId) };
+      }
+      return { ok: Boolean(access), now: await this.store.now() };
+    } catch {
+      return { ok: false, now: Date.now() };
     }
   }
 

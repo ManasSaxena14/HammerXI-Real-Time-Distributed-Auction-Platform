@@ -1,5 +1,6 @@
 import {
   type AutoBidAck,
+  type BeatAck,
   type BidAck,
   type JoinAck,
   LIVE_SOCKET_PATH,
@@ -12,7 +13,17 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react
 import { io, type Socket } from 'socket.io-client';
 import { getApiToken } from './neon';
 
-export type Connection = 'connecting' | 'live' | 'reconnecting' | 'offline' | 'denied';
+// 'quiet': still connected, but the server has stopped answering; bids are held until it does
+export type Connection = 'connecting' | 'live' | 'quiet' | 'reconnecting' | 'offline' | 'denied';
+
+// Every BEAT_MS the screen checks in. No answer within QUIET_MS shows the link as quiet and stops
+// bidding, since a bid sent now might land late; it often recovers on its own a moment later.
+// A link silent for DEAD_MS has died without closing, as phones do, and is replaced.
+const BEAT_MS = 2000;
+const QUIET_MS = 3500;
+const DEAD_MS = 8000;
+// Clock samples kept; the one with the quickest round trip gives the tightest estimate
+const CLOCK_SAMPLES = 12;
 
 export interface RoomState {
   connection: Connection;
@@ -66,24 +77,63 @@ export function useLiveRoom(
     });
     socketRef.current = socket;
 
+    let lastHeard = Date.now();
+    const samples: { rtt: number; offset: number }[] = [];
+    const heard = () => {
+      lastHeard = Date.now();
+      setState((current) =>
+        current.connection === 'quiet' ? { ...current, connection: 'live' } : current,
+      );
+    };
+    const sample = (sent: number, server: number) => {
+      const received = Date.now();
+      samples.push({ rtt: received - sent, offset: server + (received - sent) / 2 - received });
+      if (samples.length > CLOCK_SAMPLES) samples.shift();
+      offsetRef.current = samples.reduce((best, next) =>
+        next.rtt < best.rtt ? next : best,
+      ).offset;
+    };
+    socket.onAny(heard);
+
+    const beat = () => {
+      if (!socket.connected) return;
+      const sent = Date.now();
+      socket
+        .timeout(QUIET_MS)
+        .emitWithAck('beat', { auctionId })
+        .then((ack: BeatAck) => {
+          heard();
+          sample(sent, ack.now);
+        })
+        .catch(() => undefined);
+    };
+    const checkLink = () => {
+      if (!socket.connected) return;
+      const silent = Date.now() - lastHeard;
+      if (silent >= DEAD_MS) {
+        // Close it so Socket.IO opens a fresh one; joining again brings the room up to date
+        socket.io.engine?.close();
+      } else if (silent >= QUIET_MS) {
+        setState((current) =>
+          current.connection === 'live' ? { ...current, connection: 'quiet' } : current,
+        );
+      }
+    };
+    const beating = setInterval(beat, BEAT_MS);
+    const watching = setInterval(checkLink, 500);
+
     const accept = (snapshot: LiveSnapshot | null | undefined) => {
       if (!snapshot || snapshot.seq < seqRef.current) return;
       seqRef.current = snapshot.seq;
       setState((current) => ({ ...current, snapshot }));
     };
 
-    // Several round trips; the fastest gives the tightest estimate of the server clock
+    // A few quick round trips on joining, so countdowns are right from the start; the beat keeps
+    // adding samples after that
     const syncClock = async () => {
-      let best = Number.POSITIVE_INFINITY;
       for (let i = 0; i < 4; i++) {
         const sent = Date.now();
-        const server = (await socket.timeout(2000).emitWithAck('time')) as number;
-        const received = Date.now();
-        const rtt = received - sent;
-        if (rtt < best) {
-          best = rtt;
-          offsetRef.current = server + rtt / 2 - received;
-        }
+        sample(sent, (await socket.timeout(2000).emitWithAck('time')) as number);
       }
     };
 
@@ -111,6 +161,7 @@ export function useLiveRoom(
     };
 
     socket.on('connect', () => {
+      heard();
       void join()
         .then(syncClock)
         .catch(() => undefined);
@@ -190,15 +241,22 @@ export function useLiveRoom(
     });
 
     const goOffline = () => setState((current) => ({ ...current, connection: 'offline' }));
-    const goOnline = () => {
-      if (!socket.connected) socket.connect();
+    // Back on the tab or the network: check the link now rather than at the next beat
+    const recheck = () => {
+      if (document.visibilityState === 'hidden') return;
+      if (socket.connected) beat();
+      else socket.connect();
     };
     window.addEventListener('offline', goOffline);
-    window.addEventListener('online', goOnline);
+    window.addEventListener('online', recheck);
+    document.addEventListener('visibilitychange', recheck);
 
     return () => {
+      clearInterval(beating);
+      clearInterval(watching);
       window.removeEventListener('offline', goOffline);
-      window.removeEventListener('online', goOnline);
+      window.removeEventListener('online', recheck);
+      document.removeEventListener('visibilitychange', recheck);
       clearTimeout(handoff);
       socket.emit('leave', { auctionId });
       socket.disconnect();
@@ -208,11 +266,13 @@ export function useLiveRoom(
 
   // A lost reply is retried with the same request ID, which the server answers from its first
   // result, so a slow network can never place the same bid twice
+  // Nothing is queued while the link is down: a bid sent after reconnecting could reach a later
+  // player, which is also why each bid names the player it is for.
   const bid = useCallback(
-    async (franchiseId: string, amount: number): Promise<BidAck> => {
+    async (franchiseId: string, amount: number, playerId?: string): Promise<BidAck> => {
       const socket = socketRef.current;
       if (!socket?.connected) return { ok: false, code: 'not_open', message: 'You are offline' };
-      const payload = { auctionId, franchiseId, amount, requestId: requestId() };
+      const payload = { auctionId, franchiseId, amount, requestId: requestId(), playerId };
       for (let attempt = 0; attempt < 2; attempt++) {
         try {
           return (await socket.timeout(3000).emitWithAck('bid', payload)) as BidAck;

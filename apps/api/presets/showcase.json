@@ -1,0 +1,12 @@
+[
+  { "preset": "ucl-all-time", "name": "Lionel Messi" },
+  { "preset": "nba-all-time", "name": "Michael Jordan" },
+  { "preset": "ipl-all-time", "name": "Virat Kohli" },
+  { "preset": "ucl-all-time", "name": "Zinedine Zidane" },
+  { "preset": "ipl-all-time", "name": "Rohit Sharma" },
+  { "preset": "pkl-all-time", "name": "Pardeep Narwal" },
+  { "preset": "ucl-all-time", "name": "Cristiano Ronaldo" },
+  { "preset": "ipl-all-time", "name": "Jasprit Bumrah" },
+  { "preset": "ipl-all-time", "name": "MS Dhoni" },
+  { "preset": "nba-all-time", "name": "Stephen Curry" }
+]

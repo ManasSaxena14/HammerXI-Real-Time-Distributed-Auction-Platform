@@ -12,6 +12,7 @@ export interface BidInput {
   franchiseId: string;
   amount: number;
   requestId: string;
+  playerId?: string | undefined;
 }
 
 // How a bid is judged and announced depends on the auction's format. Each format is one strategy
@@ -45,6 +46,7 @@ export class OpenFormat implements BidFormat {
       input.requestId,
       userId,
       this.extendMs,
+      input.playerId ?? '',
     );
     if (!outcome.ok) return rejected(outcome.code!);
     // Everyone sees the bid first; the worker copies it from the stream into PostgreSQL

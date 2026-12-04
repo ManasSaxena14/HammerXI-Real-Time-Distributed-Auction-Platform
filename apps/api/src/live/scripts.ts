@@ -9,7 +9,9 @@
 //   live:{a}:req:<id> cached reply to a bid request, so a retried request is answered, not reapplied
 //   live:{a}:sealed   hash  team -> "amount:seq", the sealed bids for the open lot
 //   live:{a}:proxy    hash  team -> "ceiling:userId", auto-bid ceilings for the open lot
+//   live:{a}:runners  hash  userId -> when that auctioneer's screen last checked in
 //   live:deadlines    sorted set of auctions by when their open lot closes
+//   live:next         sorted set of auctions by when their next player comes up on their own
 
 const clock = `
 local t = redis.call('TIME')
@@ -17,7 +19,7 @@ local now = tonumber(t[1]) * 1000 + math.floor(tonumber(t[2]) / 1000)
 `;
 
 // KEYS: live, teams, request, events, deadlines
-// ARGV: franchiseId, amount, auctionId, extendMs, placedBy
+// ARGV: franchiseId, amount, auctionId, extendMs, placedBy, playerId (or '' when not given)
 export const BID = `${clock}
 local cached = redis.call('GET', KEYS[3])
 if cached then return cached end
@@ -34,6 +36,8 @@ local function reject(code)
 end
 
 if s[1] ~= 'bidding' or s[11] == 'sealed' then return reject('not_open') end
+-- Sent for a player who has since gone: never let it land on whoever is up now
+if ARGV[6] ~= '' and ARGV[6] ~= s[2] then return reject('moved_on') end
 if now >= tonumber(s[5]) then return reject('closed') end
 local team = ARGV[1]
 local amount = tonumber(ARGV[2])
@@ -199,20 +203,21 @@ return encoded
 // Pause freezes the clock with whatever time was left; resume restarts it, never with less than
 // a few seconds so nobody is cut off the moment play resumes.
 // KEYS: live, events, deadlines
-// ARGV: auctionId, action ('pause' | 'resume')
+// ARGV: auctionId, action ('pause' | 'resume'), reason for a pause ('host' | 'host-away')
 export const PAUSE = `${clock}
 local s = redis.call('HMGET', KEYS[1], 'phase', 'deadline', 'remaining', 'seq', 'playerId')
 local seq = tonumber(s[4]) + 1
 if ARGV[2] == 'pause' then
   if s[1] ~= 'bidding' then return false end
   local remaining = math.max(0, tonumber(s[2]) - now)
-  redis.call('HSET', KEYS[1], 'phase', 'paused', 'remaining', remaining, 'deadline', '', 'seq', seq)
+  redis.call('HSET', KEYS[1], 'phase', 'paused', 'remaining', remaining, 'deadline', '', 'seq', seq,
+    'pausedBy', ARGV[3])
   redis.call('ZREM', KEYS[3], ARGV[1])
 else
   if s[1] ~= 'paused' then return false end
   local deadline = now + math.max(5000, tonumber(s[3]))
   redis.call('HSET', KEYS[1], 'phase', 'bidding', 'deadline', deadline, 'remaining', '', 'recovered', '',
-    'seq', seq)
+    'seq', seq, 'pausedBy', '')
   redis.call('ZADD', KEYS[3], deadline, ARGV[1])
 end
 redis.call('XADD', KEYS[2], '*', 'type', ARGV[2], 'seq', seq, 'player', s[5], 'at', now)

@@ -31,7 +31,7 @@ export function PlayerStage({ lot, accent }: { lot: LiveLot; accent: string | nu
     <div className="[perspective:1100px]">
       <div
         ref={card}
-        className="relative overflow-hidden rounded-sheet bg-deck p-6 shadow-[inset_0_0_0_1px_var(--color-rail-strong),0_40px_80px_-40px_rgb(0_0_0/0.9)] [transform-style:preserve-3d] sm:p-8"
+        className="relative overflow-hidden rounded-sheet bg-deck p-5 shadow-[inset_0_0_0_1px_var(--color-rail-strong),0_40px_80px_-40px_rgb(0_0_0/0.9)] [transform-style:preserve-3d] sm:p-7"
         style={{
           backgroundImage: `radial-gradient(90% 120% at 100% 0%, ${accent ?? '#d4ff3a'}26, transparent 55%)`,
         }}
@@ -46,7 +46,7 @@ export function PlayerStage({ lot, accent }: { lot: LiveLot; accent: string | nu
           name={lot.name}
           imageUrl={lot.imageUrl}
           accent={accent}
-          className="absolute top-5 right-5 size-24 shadow-[0_20px_50px_-20px_rgb(0_0_0/0.9)] sm:top-7 sm:right-7 sm:size-36"
+          className="absolute top-5 right-5 size-24 shadow-[0_20px_50px_-20px_rgb(0_0_0/0.9)] sm:top-6 sm:right-6 sm:size-32"
         />
         <div className="relative flex flex-wrap items-center gap-2">
           <span className="tag rounded-full bg-pink px-3 py-1 font-bold text-pink-ink">
@@ -54,10 +54,18 @@ export function PlayerStage({ lot, accent }: { lot: LiveLot; accent: string | nu
           </span>
           {lot.setName && <span className="tag text-haze">{lot.setName}</span>}
         </div>
-        <h2 className="shout relative mt-5 max-w-[calc(100%-7rem)] text-[clamp(2rem,5vw,3.75rem)] leading-[0.92] text-balance sm:max-w-[calc(100%-10rem)]">
+        <h2
+          className={cn(
+            'shout relative mt-4 max-w-[calc(100%-7rem)] leading-[0.92] text-balance sm:max-w-[calc(100%-10rem)]',
+            // A long surname steps down a size rather than running under the photo
+            lot.name.split(' ').some((word) => word.length > 9)
+              ? 'text-[clamp(1.5rem,3.4vw,2.75rem)]'
+              : 'text-[clamp(1.75rem,4vw,3.25rem)]',
+          )}
+        >
           {lot.name}
         </h2>
-        <div className="relative mt-5 flex flex-wrap gap-2">
+        <div className="relative mt-4 flex flex-wrap gap-2">
           {[
             playerRoleLabels[lot.role],
             lot.country,
@@ -80,7 +88,7 @@ export function PlayerStage({ lot, accent }: { lot: LiveLot; accent: string | nu
             ))}
         </div>
         <ProfileTags role={lot.role} stats={lot.stats} className="relative mt-3" />
-        <div className="relative mt-6 flex flex-wrap items-center gap-x-6 gap-y-3 text-small text-haze">
+        <div className="relative mt-5 flex flex-wrap items-center gap-x-6 gap-y-3 text-small text-haze">
           {lot.rating != null && (
             <span className="flex items-center gap-3">
               <RatingBadge rating={lot.rating} className="size-12 text-h3" />
