@@ -15,8 +15,8 @@ Redis. Cricket and football are built in; the engine, rules and formats are the 
 - Users are provisioned on their first request and kept in step with changes made in Neon
 - Signing out everywhere revokes every session at once
 - Guest access: one click gives a 12-hour session the API signs itself, with an address on a
-  reserved domain that can never receive mail. Guests can run auctions but cannot invite anyone,
-  and each address can start only a few guest sessions an hour
+  reserved domain that can never receive mail. Guests can run auctions and share room links but
+  cannot send email invitations, and each address can start only a few guest sessions an hour
 - A public landing page shows the featured auctions; anything that would change something asks
   the visitor to sign in, create an account or continue as a guest, then carries on where they were
 - Only verified email addresses can accept invitations
@@ -25,15 +25,20 @@ Redis. Cricket and football are built in; the engine, rules and formats are the 
 
 - Organisations with five roles: owner, organiser, auctioneer, team owner and viewer
 - Email invitations, role changes, removal, leaving and ownership transfer
+- Room links: every auction has a random join code. Whoever opens `/join/<code>` picks a name and
+  an open team and joins the league as a team owner, as a guest if they have no account. Members
+  can take, switch or leave a team until the bidding starts; a row-level policy lets the code read
+  only its own auction
 - Tenant isolation enforced in the API and again by PostgreSQL row-level security
 - Audit log of membership and role changes
 
 **Any sport**
 
 - Every auction names its sport. Cricket (batters, wicket-keepers, all-rounders, bowlers), football
-  (goalkeepers, defenders, midfielders, forwards and head coaches) and kabaddi (raiders, defenders,
-  all-rounders) are built in; a player's position must belong to
-  the auction's sport, and CSV imports accept the usual short forms such as GK, DF, MF and FW
+  (goalkeepers, defenders, midfielders, forwards and head coaches), kabaddi (raiders, defenders,
+  all-rounders) and basketball (point guards, shooting guards, small forwards, power forwards and
+  centers) are built in; a player's position must belong to the auction's sport, and CSV imports
+  accept the usual short forms such as GK, DF, MF, FW, PG, SF and C
 - Purses and bids are counted in the auction's currency: rupees in crores and lakhs, or euros,
   pounds, US and Australian dollars in millions and thousands. Everything on screen, from the bid button to the reports, follows it
 - The auction engine, rules, formats, auto-bid, recovery and reports are the same for every sport;
@@ -42,13 +47,16 @@ Redis. Cricket and football are built in; the engine, rules and formats are the 
   raiders, and tackle points, High 5s and super tackles for defenders
 - A football player's card shows league appearances and goals, international caps and goals,
   Ballon d'Or wins and preferred foot, from public records
+- A basketball player's card shows points, rebounds and assists per game where the record has them,
+  and championships, MVP awards and All-Star selections
 
 **Team sheets**
 
 - After buying, each team sets its side: a cricket batting order (drag a player, or use the arrows),
   a football formation from twelve, from 4-3-3 to 5-4-1, with a player in each position on a
-  pitch and a head coach, or a kabaddi seven on the mat, from five line-ups such as four defenders,
-  an all-rounder and two raiders, with the rest of the squad on the bench. The best eleven for a formation is placed in one click
+  pitch and a head coach, a kabaddi seven on the mat, from five line-ups such as four defenders,
+  an all-rounder and two raiders, or a basketball starting five on a half court (classic, small
+  ball, twin towers or three guards), with the rest of the squad on the bench. The best eleven for a formation is placed in one click
 - Head coaches are a football position of their own, bought in the auction like players
 - Sheets are saved for the whole league to see; only the team's owner and the organisers can change
   one, and only with players the team owns
@@ -420,19 +428,23 @@ Every endpoint except health needs `Authorization: Bearer <Neon Auth JWT>`. Erro
 
 - Picking a league opens its own control room: choose the franchise you will run, a format, and the
   rules of the room before it is created
-- Three formats per league: a mega auction with the whole player list, an 11-player mini and a
-  5-player sprint. Mini and sprint pools are drawn at random but keep the league's mix of roles, so
-  every team can still build a whole side
+- Three formats per league: a mega auction with the whole player list, an 11-player mini from a
+  pool of 135 and a 5-player sprint from 60. Mini and sprint pools are drawn at random but keep the
+  league's mix of roles, so every team can still build a whole side, and two fifths of each role's
+  share come from its best-rated players, so every room has its stars
 - Room rules set up front: time per bid (3 to 30 seconds, and every bid restarts the clock),
   unsold players coming back for another round, hidden upcoming players called at random, and the
   overseas limit per squad or no limit at all
 - The creator becomes the owner of the franchise they picked, and bids for it by default
+- Invite players shares the room's link; Start auction locks the setup and opens the live room in
+  one step
 
 ## Auction presets
 
 Presets live in `apps/api/presets/<id>/` as a `preset.json` (rules and franchises) and a
-`players.csv`, with an optional `stats.json` of ratings and figures. The repository ships five
-leagues (IPL, Champions League, Pro Kabaddi, Big Bash and ISL, all-time squads) and `sample-league`,
+`players.csv`, with an optional `stats.json` of ratings and figures. The repository ships six
+leagues (IPL, Champions League, Pro Kabaddi, Big Bash, ISL and NBA, all-time squads) and
+`sample-league`,
 a made-up league used only when no other preset is present. Private presets go in
 `apps/api/presets/local/`, and their files in `apps/web/public/presets/<id>/`; both folders are
 git-ignored. Shipped presets link their images, so a deployment shows them without any local files.
