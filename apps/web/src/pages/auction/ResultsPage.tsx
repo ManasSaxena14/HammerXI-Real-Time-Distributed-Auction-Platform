@@ -74,8 +74,8 @@ export function ResultsPage() {
       <div className="flex flex-wrap items-center justify-between gap-4">
         <p className="max-w-xl text-body text-mist">
           {auction.status === 'completed'
-            ? 'The final results. Squads and purses come from the ledger, the permanent record.'
-            : 'Results so far. This page updates while the auction runs.'}
+            ? "Final squads and every price paid, straight from the auction's permanent record."
+            : 'The story so far. This page keeps up with the room while the bidding runs.'}
         </p>
         <div className="flex gap-2 print:hidden">
           <Button

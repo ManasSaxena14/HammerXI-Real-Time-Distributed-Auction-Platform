@@ -124,8 +124,8 @@ export function HomePage() {
             <Word className="text-gold">hammer.</Word>
           </Headline>
           <p className="mt-5 max-w-xl text-lead text-mist">
-            Run a live player auction where every bid lands on every screen at once. Start a
-            ready-made league in one click, or build your own.
+            Pick a league, invite your friends with one link and hand any empty team to a bot. Every
+            bid lands on every screen at once, and the voice calls the price.
           </p>
           <div className="mt-8 flex flex-wrap items-center gap-3">
             {featured.length > 0 && (

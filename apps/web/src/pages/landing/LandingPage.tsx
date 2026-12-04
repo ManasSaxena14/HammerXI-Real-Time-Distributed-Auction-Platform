@@ -8,7 +8,18 @@ import {
 } from '@hammerxi/shared';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import { ArrowUpRight, Gavel, Lock, UserRound } from 'lucide-react';
+import {
+  ArrowUpRight,
+  Bot,
+  Gavel,
+  Lock,
+  Mic,
+  MonitorPlay,
+  Radio,
+  UserRound,
+  WifiOff,
+  Zap,
+} from 'lucide-react';
 import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Link } from 'react-router';
 import { LiveLotTeaser } from '../../components/home/LiveLotTeaser';
@@ -140,6 +151,7 @@ function Landing() {
             {[
               ['Auctions', '#featured'],
               ['Formats', '#formats'],
+              ['The room', '#room'],
               ['Proof', '#proof'],
             ].map(([label, href]) => (
               <a
@@ -184,7 +196,8 @@ function Landing() {
                 <Word className="text-gold">live.</Word>
               </Headline>
               <p className="mt-6 max-w-md text-lead text-mist">
-                Run a live player auction that every screen sees at once.
+                Pick a league, share one link and run the room. Every bid lands on every screen at
+                the same instant, with a voice auctioneer calling the price.
               </p>
               <div className="mt-9 flex flex-wrap items-center gap-3">
                 <button
@@ -246,7 +259,8 @@ function Landing() {
               Pick a league. <span className="text-gold">Open the floor.</span>
             </h2>
             <p className="mt-4 text-lead text-mist">
-              Ready-made auctions with their teams, purses and player pools already set.
+              Ready-made leagues with real teams, purses and all-time player pools, set and waiting.
+              Choose one and the room opens in seconds.
             </p>
           </div>
           <div className="mt-12 grid grid-cols-1 gap-5 lg:auto-rows-fr lg:grid-cols-2">
@@ -288,6 +302,31 @@ function Landing() {
             <OpenDemo teams={lead?.crests ?? []} />
             <SealedDemo teams={lead?.crests ?? []} />
           </div>
+        </section>
+
+        <section id="room" className="mx-auto max-w-page scroll-mt-24 px-5 py-20 sm:px-8 lg:px-12">
+          <div data-reveal className="max-w-2xl">
+            <h2 className="shout text-[clamp(2.25rem,5vw,3.75rem)] leading-[0.95]">
+              Everything a real <span className="text-gold">auction room</span> has.
+            </h2>
+            <p className="mt-4 text-lead text-mist">
+              The paddles, the auctioneer, the big screen and the tension of the last few seconds,
+              on the phones your league already carries.
+            </p>
+          </div>
+          <ul className="mt-12 grid grid-cols-1 gap-x-10 gap-y-10 sm:grid-cols-2 lg:grid-cols-3">
+            {roomFeatures.map((feature) => (
+              <li key={feature.title} data-reveal className="flex gap-4">
+                <span className="flex size-11 shrink-0 items-center justify-center rounded-control bg-gold/12 text-gold">
+                  <feature.icon aria-hidden className="size-5" />
+                </span>
+                <div>
+                  <h3 className="text-lead font-semibold text-chalk">{feature.title}</h3>
+                  <p className="mt-1.5 text-body text-mist">{feature.text}</p>
+                </div>
+              </li>
+            ))}
+          </ul>
         </section>
 
         <section id="proof" className="mx-auto max-w-page scroll-mt-24 px-5 py-28 sm:px-8 lg:px-12">
@@ -349,6 +388,9 @@ function Landing() {
             >
               Your auction starts tonight.
             </h2>
+            <p data-reveal className="-mt-2 max-w-xl text-lead font-medium">
+              Pick a league, send the link, bring the hammer down. Bots fill any empty seats.
+            </p>
             <div data-reveal className="flex flex-wrap gap-3">
               <button
                 type="button"
@@ -402,6 +444,40 @@ function Landing() {
     </div>
   );
 }
+
+// What the room does, in the words a league organiser would use
+const roomFeatures = [
+  {
+    icon: Radio,
+    title: 'Every screen, same second',
+    text: 'Bids travel over one live channel, so the price on a phone in the stands matches the projector.',
+  },
+  {
+    icon: Mic,
+    title: 'A voice on the mic',
+    text: 'The room calls out each player, every new price and the hammer, so nobody has to stare at a screen.',
+  },
+  {
+    icon: Bot,
+    title: 'Bots for empty seats',
+    text: 'Short of friends? Hand any empty team to a bot that bids to a budget and fills its squad.',
+  },
+  {
+    icon: Zap,
+    title: 'Auto-bid',
+    text: 'Set a ceiling and the server answers every rival bid for you, one step at a time.',
+  },
+  {
+    icon: MonitorPlay,
+    title: 'Big-screen mode',
+    text: 'A projector view with the player, the price, the clock and every purse, readable across a hall.',
+  },
+  {
+    icon: WifiOff,
+    title: 'Holds up on bad Wi-Fi',
+    text: 'A weak connection switches bidding off on that phone instead of losing a bid, and a dropped auctioneer pauses the clock.',
+  },
+];
 
 function LeagueCard({
   preset,

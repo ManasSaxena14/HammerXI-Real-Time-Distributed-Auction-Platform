@@ -659,6 +659,16 @@ export function RoomPage() {
             key={result.seq}
             result={result}
             team={result.franchiseId ? (teamsById.get(result.franchiseId) ?? null) : null}
+            standing={
+              result.franchiseId && snapshot?.teams[result.franchiseId]
+                ? {
+                    squad: snapshot.teams[result.franchiseId]!.squad,
+                    squadMax: auction.rules.squadMax,
+                    purse: snapshot.teams[result.franchiseId]!.purse,
+                  }
+                : undefined
+            }
+            returns={auction.rules.unsoldReturn}
             onDone={() => setResult(null)}
           />
         )}

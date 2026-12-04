@@ -224,9 +224,15 @@ export function BetweenLots({
           </>
         ) : (
           <p className="flex items-baseline gap-2 text-body text-mist">
-            Next player in
-            <span className="shout text-h3 text-gold tabular">{seconds ?? '…'}</span>
-            {seconds === 1 ? 'second' : 'seconds'}
+            {seconds === null || seconds <= 0 ? (
+              'Next player coming up…'
+            ) : (
+              <>
+                Next player in
+                <span className="shout text-h3 text-gold tabular">{seconds}</span>
+                {seconds === 1 ? 'second' : 'seconds'}
+              </>
+            )}
           </p>
         )}
       </div>
