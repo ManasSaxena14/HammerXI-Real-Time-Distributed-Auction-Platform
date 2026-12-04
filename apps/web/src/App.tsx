@@ -33,6 +33,7 @@ const router = createBrowserRouter([
     ...page(() => import('./pages/auth/VerifyEmailPage'), 'VerifyEmailPage'),
   },
   { path: '/invitations', ...page(() => import('./pages/auth/InvitationPage'), 'InvitationPage') },
+  { path: '/join/:code', ...page(() => import('./pages/auth/JoinRoomPage'), 'JoinRoomPage') },
   {
     path: '/',
     element: <Entry />,

@@ -1,7 +1,7 @@
 import { useMoney } from '../../lib/money';
 import { type AuctionDetail, type FranchiseSummary, franchiseInputSchema } from '@hammerxi/shared';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { ClipboardList, Plus, Trash2 } from 'lucide-react';
+import { ClipboardList, Hand, Plus, Trash2, UserCheck } from 'lucide-react';
 import { Link } from 'react-router';
 import { type FormEvent, useState } from 'react';
 import { Tilt } from '../../components/motion/Tilt';
@@ -15,6 +15,7 @@ import { useToast } from '../../components/ui/toast-context';
 import { useFieldErrors } from '../../components/ui/useForm';
 import { api, ApiError } from '../../lib/api';
 import { auctionPath, storeAuction, useAuctionContext, useMembers } from '../../lib/auctions';
+import { useCurrentUser } from '../../lib/auth';
 
 function useAuctionWrite(orgId: string) {
   const queryClient = useQueryClient();
@@ -75,6 +76,52 @@ function OwnerSelect({ team, editable }: { team: FranchiseSummary; editable: boo
           ))}
       </select>
     </label>
+  );
+}
+
+// Anyone in the league can take an open team for themselves, or give theirs back, until the
+// bidding starts
+function ClaimTeam({ team }: { team: FranchiseSummary }) {
+  const { orgId, auction } = useAuctionContext();
+  const { store, notify } = useAuctionWrite(orgId);
+  const { data: user } = useCurrentUser();
+  const mine = Boolean(user && team.owner?.userId === user.id);
+  const path = `${auctionPath(orgId, auction.id)}/franchises/${team.id}/claim`;
+  const change = useMutation({
+    mutationFn: () => api<{ auction: AuctionDetail }>(mine ? 'DELETE' : 'POST', path),
+    onSuccess: ({ auction: updated }) => {
+      store(updated);
+      notify(mine ? `You left ${team.name}` : `You run ${team.name}`);
+    },
+    onError: (error) => notify(error instanceof ApiError ? error.message : 'Could not change team'),
+  });
+
+  if (!user || (auction.status !== 'draft' && auction.status !== 'ready')) return null;
+  if (team.owner && !mine) return null;
+  return mine ? (
+    <div className="flex items-center justify-between gap-3 rounded-control bg-lime/10 px-3 py-2 shadow-[inset_0_0_0_1px_var(--color-lime)]">
+      <span className="flex items-center gap-2 text-small font-bold text-lime">
+        <UserCheck className="size-4" aria-hidden /> Your team
+      </span>
+      <button
+        type="button"
+        disabled={change.isPending}
+        onClick={() => change.mutate()}
+        className="min-h-9 rounded-control px-2 text-small font-semibold text-mist transition-colors hover:text-chalk disabled:opacity-50"
+      >
+        Leave
+      </button>
+    </div>
+  ) : (
+    <Button
+      variant="secondary"
+      loading={change.isPending}
+      onClick={() => change.mutate()}
+      icon={<Hand className="size-4" aria-hidden />}
+      className="w-full"
+    >
+      Pick this team
+    </Button>
   );
 }
 
@@ -173,7 +220,8 @@ function TeamCard({ team }: { team: FranchiseSummary }) {
           </Link>
         )}
 
-        <div className="mt-auto">
+        <div className="mt-auto flex flex-col gap-3">
+          <ClaimTeam team={team} />
           <OwnerSelect
             team={team}
             editable={canManage && (auction.status === 'draft' || auction.status === 'ready')}

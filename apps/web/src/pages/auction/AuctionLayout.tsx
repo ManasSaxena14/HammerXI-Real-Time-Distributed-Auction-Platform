@@ -1,9 +1,11 @@
 import { type AuctionDetail, can, formatMoney } from '@hammerxi/shared';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { ArrowLeft, Gavel, Lock, LockOpen } from 'lucide-react';
-import { Link, Outlet, useLocation, useParams } from 'react-router';
+import { ArrowLeft, Check, Copy, Gavel, LockOpen, Play, Share2 } from 'lucide-react';
+import { useState } from 'react';
+import { Link, Outlet, useLocation, useNavigate, useParams } from 'react-router';
 import { Button } from '../../components/ui/Button';
 import { Notice } from '../../components/ui/Notice';
+import { Sheet } from '../../components/ui/Sheet';
 import { PillTabs } from '../../components/ui/PillTabs';
 import { Spinner } from '../../components/ui/Spinner';
 import { StatusPill } from '../../components/ui/StatusPill';
@@ -16,44 +18,151 @@ import { useTitle } from '../../lib/useTitle';
 import { useOrganization } from '../app/organization';
 import { CompetitionLogo } from '../../components/ui/CompetitionLogo';
 
-function StatusAction({ orgId, auction }: { orgId: string; auction: AuctionDetail }) {
+// The host's controls before the bidding: start the auction, which locks the setup first if it
+// is still a draft, or take a ready room back to draft to change it
+function HostActions({ orgId, auction }: { orgId: string; auction: AuctionDetail }) {
   const queryClient = useQueryClient();
+  const navigate = useNavigate();
   const { notify } = useToast();
-  const next = auction.status === 'draft' ? 'ready' : 'draft';
-  const change = useMutation({
-    mutationFn: () =>
-      api<{ auction: AuctionDetail }>('POST', `${auctionPath(orgId, auction.id)}/status`, {
-        status: next,
-        expectedVersion: auction.version,
-      }),
+  const onError = (error: unknown) => {
+    notify(error instanceof ApiError ? error.message : 'Could not change the status');
+    if (error instanceof ApiError && error.status === 409) {
+      void queryClient.invalidateQueries({ queryKey: keys.auction(orgId, auction.id) });
+    }
+  };
+  const setStatus = (status: 'draft' | 'ready', version: number) =>
+    api<{ auction: AuctionDetail }>('POST', `${auctionPath(orgId, auction.id)}/status`, {
+      status,
+      expectedVersion: version,
+    });
+
+  const start = useMutation({
+    mutationFn: async () => {
+      if (auction.status === 'draft') {
+        const { auction: ready } = await setStatus('ready', auction.version);
+        storeAuction(queryClient, orgId, ready);
+      }
+      return api('POST', `${auctionPath(orgId, auction.id)}/live/start`);
+    },
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: keys.auction(orgId, auction.id) });
+      notify('The auction is live');
+      await navigate('room');
+    },
+    onError,
+  });
+  const reopen = useMutation({
+    mutationFn: () => setStatus('draft', auction.version),
     onSuccess: ({ auction: updated }) => {
       storeAuction(queryClient, orgId, updated);
-      notify(next === 'ready' ? 'Setup locked. The auction is ready.' : 'Back in draft');
+      notify('Back in draft');
     },
-    onError: (error) => {
-      notify(error instanceof ApiError ? error.message : 'Could not change the status');
-      if (error instanceof ApiError && error.status === 409) {
-        void queryClient.invalidateQueries({ queryKey: keys.auction(orgId, auction.id) });
-      }
-    },
+    onError,
   });
 
   if (auction.status !== 'draft' && auction.status !== 'ready') return null;
   return (
-    <Button
-      variant={next === 'ready' ? 'primary' : 'secondary'}
-      loading={change.isPending}
-      onClick={() => change.mutate()}
-      icon={
-        next === 'ready' ? (
-          <Lock className="size-4" aria-hidden />
-        ) : (
-          <LockOpen className="size-4" aria-hidden />
-        )
-      }
-    >
-      {next === 'ready' ? 'Mark ready' : 'Back to draft'}
-    </Button>
+    <>
+      {auction.status === 'ready' && (
+        <Button
+          variant="secondary"
+          loading={reopen.isPending}
+          disabled={start.isPending}
+          onClick={() => reopen.mutate()}
+          icon={<LockOpen className="size-4" aria-hidden />}
+        >
+          Back to draft
+        </Button>
+      )}
+      <Button
+        loading={start.isPending}
+        disabled={reopen.isPending}
+        onClick={() => start.mutate()}
+        icon={<Play className="size-4" aria-hidden />}
+      >
+        Start auction
+      </Button>
+    </>
+  );
+}
+
+// The room's link, for anyone in it to pass on: whoever opens it picks a name and an open team
+function ShareRoom({ auction }: { auction: AuctionDetail }) {
+  const [open, setOpen] = useState(false);
+  const [copied, setCopied] = useState(false);
+  const { notify } = useToast();
+  const link = `${window.location.origin}/join/${auction.joinCode}`;
+  const openTeams = auction.franchises.filter((team) => !team.owner).length;
+  const canShare = typeof navigator.share === 'function';
+
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(link);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1800);
+    } catch {
+      notify('Could not copy. Select the link and copy it instead.');
+    }
+  }
+
+  return (
+    <>
+      <Button
+        variant="secondary"
+        onClick={() => setOpen(true)}
+        icon={<Share2 className="size-4" aria-hidden />}
+      >
+        Invite players
+      </Button>
+      <Sheet
+        open={open}
+        onOpenChange={setOpen}
+        title="Invite players"
+        description={
+          auction.status === 'draft' || auction.status === 'ready'
+            ? `Anyone with this link can join under their own name and take one of the ${openTeams} open ${openTeams === 1 ? 'team' : 'teams'}. No account needed.`
+            : 'The bidding has started, so people joining now can watch the room.'
+        }
+      >
+        <div className="flex flex-col gap-3">
+          <input
+            readOnly
+            value={link}
+            aria-label="Room link"
+            onFocus={(event) => event.currentTarget.select()}
+            className="h-13 w-full rounded-control bg-pit px-4 font-mono text-small text-chalk shadow-[inset_0_0_0_1.5px_var(--color-rail-strong)] focus-visible:shadow-[inset_0_0_0_2px_var(--color-lime)] focus-visible:outline-none"
+          />
+          <div className="grid gap-2 sm:grid-cols-2">
+            <Button
+              onClick={() => void copy()}
+              icon={
+                copied ? (
+                  <Check className="size-4" aria-hidden />
+                ) : (
+                  <Copy className="size-4" aria-hidden />
+                )
+              }
+              className={canShare ? undefined : 'sm:col-span-2'}
+            >
+              {copied ? 'Copied' : 'Copy link'}
+            </Button>
+            {canShare && (
+              <Button
+                variant="secondary"
+                icon={<Share2 className="size-4" aria-hidden />}
+                onClick={() =>
+                  void navigator
+                    .share({ title: auction.name, text: `Join ${auction.name}`, url: link })
+                    .catch(() => undefined)
+                }
+              >
+                Share
+              </Button>
+            )}
+          </div>
+        </div>
+      </Sheet>
+    </>
   );
 }
 
@@ -126,7 +235,8 @@ export function AuctionLayout() {
           </div>
         </div>
         <div className="flex flex-wrap gap-2">
-          {canManage && <StatusAction orgId={orgId} auction={data} />}
+          <ShareRoom auction={data} />
+          {canManage && <HostActions orgId={orgId} auction={data} />}
           {data.status !== 'draft' && (
             <Link
               to="room"
