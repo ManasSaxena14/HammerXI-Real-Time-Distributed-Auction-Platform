@@ -1,9 +1,12 @@
 import { Injectable } from '@nestjs/common';
 import {
   can,
+  formationSlots,
   formationSport,
+  type LineupsView,
   playingSide,
   sideNames,
+  sideSizes,
   type TeamSheet,
   type TeamSheetView,
   type teamSheetRequestSchema,
@@ -23,6 +26,7 @@ const empty = (franchiseId: string): TeamSheet => ({
   headCoachId: null,
   captainId: null,
   viceCaptainId: null,
+  confirmedAt: null,
   updatedAt: null,
 });
 
@@ -36,38 +40,65 @@ export class TeamSheetsService {
   async get(actor: Actor, auctionId: string, franchiseId: string): Promise<TeamSheetView> {
     return this.database.withTenant({ userId: actor.userId, orgId: actor.orgId }, async (tx) => {
       const team = await this.team(tx, actor.orgId, auctionId, franchiseId);
-      const squad = await tx
-        .select()
-        .from(players)
-        .where(and(eq(players.franchiseId, franchiseId), eq(players.status, 'sold')))
-        .orderBy(asc(players.lot));
-      const [saved] = await tx
-        .select()
-        .from(teamSheets)
-        .where(eq(teamSheets.franchiseId, franchiseId));
-      // Sheets saved before captains existed read as having none
-      const sheet: TeamSheet = saved
-        ? {
-            ...empty(franchiseId),
-            ...(saved.sheet as unknown as Partial<TeamSheet>),
-            updatedAt: saved.updatedAt.toISOString(),
-          }
-        : empty(franchiseId);
-      // Players sold since the sheet was saved join at the end; players since undone drop out
-      const owned = new Set(squad.map((row) => row.id));
-      sheet.battingOrder = [
-        ...sheet.battingOrder.filter((id) => owned.has(id)),
-        ...squad.map((row) => row.id).filter((id) => !sheet.battingOrder.includes(id)),
-      ];
-      // A captain whose sale was undone no longer leads the side
-      if (sheet.captainId && !owned.has(sheet.captainId)) sheet.captainId = null;
-      if (sheet.viceCaptainId && !owned.has(sheet.viceCaptainId)) sheet.viceCaptainId = null;
-      return {
-        sheet,
-        squad: squad.map(toPlayerSummary),
-        canEdit: this.canEdit(actor, team.ownerUserId),
-      };
+      return this.read(tx, actor, franchiseId, team.ownerUserId);
     });
+  }
+
+  // Every team that bought anyone, with its sheet, so the sides can be shown next to each other
+  async lineups(actor: Actor, auctionId: string): Promise<LineupsView> {
+    return this.database.withTenant({ userId: actor.userId, orgId: actor.orgId }, async (tx) => {
+      const teams = await tx
+        .select({ id: franchises.id, ownerUserId: franchises.ownerUserId })
+        .from(franchises)
+        .innerJoin(auctions, eq(auctions.id, franchises.auctionId))
+        .where(and(eq(franchises.auctionId, auctionId), eq(auctions.organizationId, actor.orgId)))
+        .orderBy(asc(franchises.name));
+      const views: TeamSheetView[] = [];
+      for (const team of teams) {
+        const view = await this.read(tx, actor, team.id, team.ownerUserId);
+        if (view.squad.length > 0) views.push(view);
+      }
+      return { teams: views };
+    });
+  }
+
+  private async read(
+    tx: Parameters<Parameters<DatabaseService['withTenant']>[1]>[0],
+    actor: Actor,
+    franchiseId: string,
+    ownerUserId: string | null,
+  ): Promise<TeamSheetView> {
+    const squad = await tx
+      .select()
+      .from(players)
+      .where(and(eq(players.franchiseId, franchiseId), eq(players.status, 'sold')))
+      .orderBy(asc(players.lot));
+    const [saved] = await tx
+      .select()
+      .from(teamSheets)
+      .where(eq(teamSheets.franchiseId, franchiseId));
+    // Sheets saved before captains existed read as having none
+    const sheet: TeamSheet = saved
+      ? {
+          ...empty(franchiseId),
+          ...(saved.sheet as unknown as Partial<TeamSheet>),
+          updatedAt: saved.updatedAt.toISOString(),
+        }
+      : empty(franchiseId);
+    // Players sold since the sheet was saved join at the end; players since undone drop out
+    const owned = new Set(squad.map((row) => row.id));
+    sheet.battingOrder = [
+      ...sheet.battingOrder.filter((id) => owned.has(id)),
+      ...squad.map((row) => row.id).filter((id) => !sheet.battingOrder.includes(id)),
+    ];
+    // A captain whose sale was undone no longer leads the side
+    if (sheet.captainId && !owned.has(sheet.captainId)) sheet.captainId = null;
+    if (sheet.viceCaptainId && !owned.has(sheet.viceCaptainId)) sheet.viceCaptainId = null;
+    return {
+      sheet,
+      squad: squad.map(toPlayerSummary),
+      canEdit: this.canEdit(actor, ownerUserId),
+    };
   }
 
   async save(
@@ -146,6 +177,28 @@ export class TeamSheetsService {
         }
       }
 
+      if (input.confirm) {
+        if (squad.length === 0) {
+          throw new AppError('validation_failed', 'This team has nobody to pick from');
+        }
+        // A full side needs its shape filled; a squad smaller than a side just plays everyone
+        const fieldable = squad.filter((row) => row.role !== 'coach').length;
+        const lined = sport !== 'cricket' && sport !== 'wrestling' && fieldable >= sideSizes[sport];
+        if (lined && input.formation === null) {
+          throw new AppError('validation_failed', 'Choose a formation before confirming');
+        }
+        if (
+          lined &&
+          input.formation &&
+          Object.values(input.slots).filter(Boolean).length < formationSlots(input.formation).length
+        ) {
+          throw new AppError('validation_failed', 'Fill every position before confirming');
+        }
+        if (!input.captainId) {
+          throw new AppError('validation_failed', 'Appoint a captain before confirming');
+        }
+      }
+
       const sheet = {
         franchiseId,
         battingOrder: input.battingOrder,
@@ -154,6 +207,8 @@ export class TeamSheetsService {
         headCoachId: input.headCoachId,
         captainId: input.captainId,
         viceCaptainId: input.viceCaptainId,
+        // Any change after confirming opens the side up again until it is confirmed afresh
+        confirmedAt: input.confirm ? new Date().toISOString() : null,
       };
       await tx
         .insert(teamSheets)

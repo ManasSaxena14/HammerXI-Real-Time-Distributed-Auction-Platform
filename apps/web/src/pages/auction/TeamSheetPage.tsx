@@ -2,22 +2,23 @@ import {
   type FormationId,
   formationLabel,
   formationSlots,
+  autoFill,
   formationsFor,
   type LineupSport,
-  type PlayerRole,
   playerRoleLabels,
   type PlayerSummary,
   playingSide,
   sideNames,
   sideSizes,
   type Sport,
+  suggestedOrder,
   type TeamSheet,
   type TeamSheetView,
 } from '@hammerxi/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowDown, ArrowLeft, ArrowUp, GripVertical, Sparkles } from 'lucide-react';
+import { ArrowDown, ArrowLeft, ArrowUp, Check, GripVertical, Sparkles } from 'lucide-react';
 import { createContext, type DragEvent, use, useMemo, useState } from 'react';
-import { Link, useParams } from 'react-router';
+import { Link, useNavigate, useParams } from 'react-router';
 import { Button } from '../../components/ui/Button';
 import { Crest } from '../../components/ui/Crest';
 import { Notice } from '../../components/ui/Notice';
@@ -31,36 +32,6 @@ import { cn } from '../../lib/cn';
 import { useMoney } from '../../lib/money';
 
 const byRating = (a: PlayerSummary, b: PlayerSummary) => (b.rating ?? 0) - (a.rating ?? 0);
-
-// Batters and keepers at the top, then all-rounders, then bowlers, best first within each
-const battingRank: Partial<Record<PlayerRole, number>> = {
-  batter: 0,
-  wicket_keeper: 1,
-  all_rounder: 2,
-  bowler: 3,
-};
-function suggestedOrder(squad: PlayerSummary[]): string[] {
-  return [...squad]
-    .sort((a, b) => (battingRank[a.role] ?? 9) - (battingRank[b.role] ?? 9) || byRating(a, b))
-    .map((p) => p.id);
-}
-
-// Fills each slot with the best unused player of the kind it needs, then any player left
-function autoFill(formation: FormationId, squad: PlayerSummary[]): Record<string, string | null> {
-  const outfield = squad.filter((p) => p.role !== 'coach').sort(byRating);
-  const used = new Set<string>();
-  const slots: Record<string, string | null> = {};
-  for (const slot of formationSlots(formation)) {
-    const pick =
-      outfield.find((p) => !used.has(p.id) && p.role === slot.group) ??
-      outfield.find(
-        (p) => !used.has(p.id) && slot.group !== 'goalkeeper' && p.role !== 'goalkeeper',
-      );
-    slots[slot.key] = pick?.id ?? null;
-    if (pick) used.add(pick.id);
-  }
-  return slots;
-}
 
 // What a team does with the players it bought: the order they bat in, or the shape they line up
 // in and who coaches them. Saved for everyone in the league to see.
@@ -79,9 +50,11 @@ export function TeamSheetPage() {
     queryKey: ['sheet', orgId, auction.id, franchiseId],
     queryFn: () => api<TeamSheetView>('GET', path),
   });
+  const navigate = useNavigate();
   const save = useMutation({
-    mutationFn: (sheet: TeamSheet) =>
+    mutationFn: ({ sheet, confirm = false }: { sheet: TeamSheet; confirm?: boolean }) =>
       api<TeamSheetView>('PUT', path, {
+        confirm,
         battingOrder: sheet.battingOrder,
         formation: sheet.formation,
         slots: sheet.slots,
@@ -89,11 +62,17 @@ export function TeamSheetPage() {
         captainId: sheet.captainId,
         viceCaptainId: sheet.viceCaptainId,
       }),
-    onSuccess: (fresh) => {
+    onSuccess: (fresh, { confirm }) => {
       queryClient.setQueryData(['sheet', orgId, auction.id, franchiseId], fresh);
       setDraft(null);
       setError(null);
-      notify(`${team?.name ?? 'Team'} sheet saved`);
+      if (confirm) {
+        notify(`${team?.name ?? 'Team'} side confirmed`);
+        void queryClient.invalidateQueries({ queryKey: ['lineups', orgId, auction.id] });
+        void navigate(`/orgs/${orgId}/auctions/${auction.id}/lineups`);
+      } else {
+        notify(`${team?.name ?? 'Team'} sheet saved`);
+      }
     },
     onError: (failure) =>
       setError(failure instanceof ApiError ? failure.message : 'Could not save. Try again.'),
@@ -123,6 +102,9 @@ export function TeamSheetPage() {
     setDraft(next);
   };
   const playing = playingSide(auction.sport, sheet, squad.length);
+  // Once the hammer has fallen for the last time, owners lock their side in for the line-ups
+  const over = auction.status === 'completed';
+  const confirmed = view.data.sheet.confirmedAt !== null;
 
   return (
     <Leaders value={{ captainId: sheet.captainId, viceCaptainId: sheet.viceCaptainId }}>
@@ -151,14 +133,47 @@ export function TeamSheetPage() {
                   Discard
                 </Button>
               )}
-              <Button disabled={!dirty} loading={save.isPending} onClick={() => save.mutate(sheet)}>
-                {dirty ? 'Save team sheet' : 'Saved'}
-              </Button>
+              {over ? (
+                <Button
+                  loading={save.isPending}
+                  onClick={() => save.mutate({ sheet, confirm: true })}
+                  icon={<Check className="size-4" aria-hidden />}
+                >
+                  {confirmed && !dirty ? 'Confirmed' : 'Confirm side'}
+                </Button>
+              ) : (
+                <Button
+                  disabled={!dirty}
+                  loading={save.isPending}
+                  onClick={() => save.mutate({ sheet })}
+                >
+                  {dirty ? 'Save team sheet' : 'Saved'}
+                </Button>
+              )}
             </div>
           )}
         </div>
         {!canEdit && (
           <Notice>Only this team&apos;s owner and the organisers can change its team sheet.</Notice>
+        )}
+        {over && canEdit && squad.length > 0 && (
+          <Notice tone={confirmed && !dirty ? 'success' : 'info'}>
+            <span className="flex flex-wrap items-center justify-between gap-3">
+              {confirmed && !dirty
+                ? 'Your side is locked in. Change anything and confirm again to update it.'
+                : `The auction is over. Pick your ${sideNames[auction.sport]}${
+                    auction.sport === 'cricket' || auction.sport === 'wrestling'
+                      ? ''
+                      : ', formation'
+                  } and captain, then press Confirm side.`}
+              <Link
+                to={`/orgs/${orgId}/auctions/${auction.id}/lineups`}
+                className="font-semibold text-gold underline-offset-4 hover:underline"
+              >
+                Every line-up
+              </Link>
+            </span>
+          </Notice>
         )}
         {error && <Notice tone="danger">{error}</Notice>}
         {squad.length > 0 && (

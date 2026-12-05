@@ -102,6 +102,9 @@ Redis. Cricket and football are built in; the engine, rules and formats are the 
 - Mega squads are a full playing side plus a bench: in cricket and football every team buys at
   least 20 players and at most 25, with a range that suits each other sport. On the team sheet
   only players in the playing side can be captain or vice-captain
+- When the auction ends, each owner picks their playing side, formation and captain and presses
+  Confirm side; bot teams lock in their natural side on their own. A Line-ups page then shows
+  every team's side next to the others, refreshing as sides come in
 - Opening your own team in the room shows squad advice for its sport, such as too few proper
   bowlers, no left-hander or anchor in a cricket side, or no left-footed player in a football one
 - An All players list in the room shows the whole pool set by set, who is still to come by role, and

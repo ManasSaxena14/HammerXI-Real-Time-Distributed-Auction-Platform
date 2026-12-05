@@ -10,6 +10,7 @@ import {
   nextBid,
   type PlayerPage,
   playerRoleLabels,
+  sideNames,
   teamsInPlay,
 } from '@hammerxi/shared';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -26,7 +27,9 @@ import {
   Pause,
   Play,
   SkipForward,
+  Shirt,
   Undo2,
+  Users,
   Volume2,
   VolumeX,
   WifiOff,
@@ -62,6 +65,7 @@ import { useToast } from '../../components/ui/toast-context';
 import { Announcer, spokenMoney } from '../../lib/announcer';
 import { api, ApiError } from '../../lib/api';
 import { auctionPath, useAuction } from '../../lib/auctions';
+import { useCurrentUser } from '../../lib/auth';
 import { cn } from '../../lib/cn';
 import { type Connection, useLiveRoom } from '../../lib/live';
 import { MoneyContext } from '../../lib/money';
@@ -122,6 +126,9 @@ export function RoomPage() {
   useTitle(auctionQuery.data ? `${auctionQuery.data.name} room` : 'Auction room');
 
   const auction = auctionQuery.data;
+  const { data: user } = useCurrentUser();
+  // The team this person owns, which they pick a side for once the auction is over
+  const myTeam = auction?.franchises.find((team) => team.owner?.userId === user?.id);
   const currency = auction?.rules.currency ?? 'INR';
   const teamsByIdRef = useRef(new Map<string, FranchiseSummary>());
 
@@ -628,6 +635,26 @@ export function RoomPage() {
               </>
             ) : (
               <BetweenLots
+                wrapUp={
+                  <div className="flex flex-wrap gap-3 pt-2">
+                    {myTeam && myTeam.squadSize > 0 && (
+                      <Link
+                        to={`/orgs/${orgId}/auctions/${auctionId}/teams/${myTeam.id}`}
+                        className="inline-flex h-12 items-center gap-2 rounded-control bg-gold px-5 text-body font-semibold text-gold-ink transition-[transform,background-color] duration-150 hover:bg-gold-bright active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold"
+                      >
+                        <Shirt className="size-5" aria-hidden />
+                        Pick your {sideNames[auction.sport]} and captain
+                      </Link>
+                    )}
+                    <Link
+                      to={`/orgs/${orgId}/auctions/${auctionId}/lineups`}
+                      className="inline-flex h-12 items-center gap-2 rounded-control px-5 text-body font-semibold text-chalk shadow-[inset_0_0_0_1px_var(--color-rail-strong)] transition-colors hover:bg-stand focus-visible:outline-2 focus-visible:outline-gold"
+                    >
+                      <Users className="size-5" aria-hidden />
+                      Every team&apos;s line-up
+                    </Link>
+                  </div>
+                }
                 snapshot={snapshot}
                 serverNow={serverNow}
                 canRun={canRun}

@@ -10,6 +10,8 @@ import {
   type LiveTeam,
   type PlayerStats,
   type ReconcileReport,
+  type Sport,
+  suggestedSheet,
   teamsInPlay,
 } from '@hammerxi/shared';
 import { and, asc, count, eq, gt, inArray, isNull, ne, sql } from 'drizzle-orm';
@@ -22,7 +24,7 @@ import { AppError, notFound } from '../common/app-error.js';
 import { ENV } from '../config/config.module.js';
 import type { Env } from '../config/env.js';
 import { DatabaseService, type Transaction } from '../database/database.service.js';
-import { auctions, franchises, players } from '../database/schema.js';
+import { auctions, franchises, players, teamSheets } from '../database/schema.js';
 import { MetricsService } from '../metrics/metrics.service.js';
 import { EventLogService } from './event-log.service.js';
 import { type BidFormat, type BidInput, OpenFormat, SealedFormat } from './formats.js';
@@ -240,9 +242,36 @@ export class LiveService {
         targetId: auctionId,
         metadata: userId ? {} : { reason: 'nothing left to sell' },
       });
+      await this.botsPickSides(tx, auction.organizationId, auctionId, auction.sport);
     });
     await this.cache.invalidate(orgId, auctionId);
     return true;
+  }
+
+  // Bot teams have nobody to pick their side, so they lock in the natural one as the room closes
+  private async botsPickSides(tx: Transaction, orgId: string, auctionId: string, sport: Sport) {
+    const bots = await tx
+      .select({ id: franchises.id })
+      .from(franchises)
+      .where(and(eq(franchises.auctionId, auctionId), eq(franchises.bot, true)));
+    for (const bot of bots) {
+      const squad = await tx
+        .select({ id: players.id, role: players.role, rating: players.rating })
+        .from(players)
+        .where(and(eq(players.franchiseId, bot.id), eq(players.status, 'sold')));
+      if (squad.length === 0) continue;
+      const sheet = {
+        ...suggestedSheet(sport, bot.id, squad),
+        confirmedAt: new Date().toISOString(),
+      };
+      await tx
+        .insert(teamSheets)
+        .values({ franchiseId: bot.id, auctionId, organizationId: orgId, sheet })
+        .onConflictDoUpdate({
+          target: teamSheets.franchiseId,
+          set: { sheet, updatedAt: new Date() },
+        });
+    }
   }
 
   async bid(userId: string, input: BidInput): Promise<BidAck> {

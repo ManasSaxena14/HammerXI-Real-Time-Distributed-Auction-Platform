@@ -193,11 +193,14 @@ export function BetweenLots({
   serverNow,
   canRun,
   teamsById,
+  wrapUp,
 }: {
   snapshot: LiveSnapshot;
   serverNow: () => number;
   canRun: boolean;
   teamsById: Map<string, FranchiseSummary>;
+  // What to do once the auction is over: pick a side, see every line-up
+  wrapUp?: ReactNode;
 }) {
   const { format: money } = useMoney();
   const seconds = useSecondsUntil(snapshot.nextLotAt, serverNow);
@@ -212,6 +215,7 @@ export function BetweenLots({
         </span>
         <h2 className="shout text-h2">That&apos;s a wrap</h2>
         <p className="text-body text-mist">The auction is complete. Squads are final.</p>
+        {wrapUp}
       </div>
     );
   }

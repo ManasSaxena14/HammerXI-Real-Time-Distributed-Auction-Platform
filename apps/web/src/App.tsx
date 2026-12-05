@@ -75,6 +75,10 @@ const router = createBrowserRouter([
             ...page(() => import('./pages/auction/TeamSheetPage'), 'TeamSheetPage'),
           },
           {
+            path: 'lineups',
+            ...page(() => import('./pages/auction/LineupsPage'), 'LineupsPage'),
+          },
+          {
             path: 'results',
             ...page(() => import('./pages/auction/ResultsPage'), 'ResultsPage'),
           },

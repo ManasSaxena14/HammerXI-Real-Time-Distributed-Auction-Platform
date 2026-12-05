@@ -1,5 +1,6 @@
 import { z } from 'zod';
-import type { PlayerSummary } from './auctions.js';
+import type { PlayerRole, PlayerSummary, Sport } from './auctions.js';
+import { sideSizes } from './squads.js';
 
 // Football formations, written from the back line forward; kabaddi and basketball line-ups the same
 // way. Each slot carries the position it is
@@ -156,6 +157,8 @@ export interface TeamSheet {
   // Every sport: who leads the side on the field, and who stands in
   captainId: string | null;
   viceCaptainId: string | null;
+  // When the owner locked the side in after the auction; null while they are still picking
+  confirmedAt: string | null;
   updatedAt: string | null;
 }
 
@@ -179,4 +182,83 @@ export const teamSheetRequestSchema = z.object({
   headCoachId: id.nullable().default(null),
   captainId: id.nullable().default(null),
   viceCaptainId: id.nullable().default(null),
+  // Locks the side in: the line-up must be complete and have a captain
+  confirm: z.boolean().default(false),
 });
+
+// Every team's sheet at once, for showing the sides next to each other
+export interface LineupsView {
+  teams: TeamSheetView[];
+}
+
+type Pickable = Pick<PlayerSummary, 'id' | 'role' | 'rating'>;
+const byRating = (a: Pickable, b: Pickable) => (b.rating ?? 0) - (a.rating ?? 0);
+
+// Batters and keepers at the top, then all-rounders, then bowlers, best first within each
+const battingRank: Partial<Record<PlayerRole, number>> = {
+  batter: 0,
+  wicket_keeper: 1,
+  all_rounder: 2,
+  bowler: 3,
+};
+export function suggestedOrder(squad: Pickable[]): string[] {
+  return [...squad]
+    .sort((a, b) => (battingRank[a.role] ?? 9) - (battingRank[b.role] ?? 9) || byRating(a, b))
+    .map((p) => p.id);
+}
+
+// Fills each slot with the best unused player of the kind it needs, then any player left
+export function autoFill(formation: FormationId, squad: Pickable[]): Record<string, string | null> {
+  const outfield = squad.filter((p) => p.role !== 'coach').sort(byRating);
+  const used = new Set<string>();
+  const slots: Record<string, string | null> = {};
+  for (const slot of formationSlots(formation)) {
+    const pick =
+      outfield.find((p) => !used.has(p.id) && p.role === slot.group) ??
+      outfield.find(
+        (p) => !used.has(p.id) && slot.group !== 'goalkeeper' && p.role !== 'goalkeeper',
+      ) ??
+      // A squad short of outfield players still fields eleven, with a spare keeper out of goal
+      outfield.find((p) => !used.has(p.id));
+    slots[slot.key] = pick?.id ?? null;
+    if (pick) used.add(pick.id);
+  }
+  return slots;
+}
+
+// The shape each sport lines up in when nobody has chosen one
+export const defaultFormation: Record<LineupSport, FormationId> = {
+  football: '4-3-3',
+  kabaddi: 'K 4-1-2',
+  basketball: 'B Classic',
+};
+
+// A whole sheet picked for a team that has not picked its own, such as a bot's: the natural order
+// or shape, the best players in it, and the best-rated of them as captain
+export function suggestedSheet(
+  sport: Sport,
+  franchiseId: string,
+  squad: Pickable[],
+): Omit<TeamSheet, 'updatedAt' | 'confirmedAt'> {
+  // A squad smaller than a side, as in a sprint, simply plays everyone and needs no shape
+  const outfield = squad.filter((p) => p.role !== 'coach').length;
+  const lineup =
+    sport === 'cricket' || sport === 'wrestling' || outfield < sideSizes[sport]
+      ? null
+      : defaultFormation[sport];
+  const battingOrder = suggestedOrder(squad);
+  const slots = lineup ? autoFill(lineup, squad) : {};
+  const playing = lineup
+    ? squad.filter((p) => Object.values(slots).includes(p.id))
+    : squad.filter((p) => battingOrder.slice(0, sideSizes[sport]).includes(p.id));
+  const [captain, vice] = [...playing].filter((p) => p.role !== 'coach').sort(byRating);
+  return {
+    franchiseId,
+    battingOrder,
+    formation: lineup,
+    slots,
+    headCoachId: squad.find((p) => p.role === 'coach')?.id ?? null,
+    captainId: captain?.id ?? null,
+    viceCaptainId: vice?.id ?? null,
+  };
+}

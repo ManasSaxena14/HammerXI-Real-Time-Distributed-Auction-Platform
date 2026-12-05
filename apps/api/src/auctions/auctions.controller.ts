@@ -206,6 +206,16 @@ export class AuctionsController {
     };
   }
 
+  @Get('auctions/:auctionId/lineups')
+  @RequirePermission('auctions:read')
+  async lineups(
+    @Auth() auth: AuthContext,
+    @Membership() membership: MembershipContext,
+    @Param('auctionId') auctionId: string,
+  ) {
+    return this.sheets.lineups(actorOf(auth, membership), parseId(auctionId, 'Auction'));
+  }
+
   @Get('auctions/:auctionId/franchises/:franchiseId/sheet')
   @RequirePermission('auctions:read')
   async teamSheet(

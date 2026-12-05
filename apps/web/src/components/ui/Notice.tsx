@@ -5,7 +5,7 @@ type Tone = 'info' | 'success' | 'danger';
 
 const tones: Record<Tone, string> = {
   info: 'shadow-[inset_0_0_0_1px_var(--color-rail-strong)] text-mist',
-  success: 'shadow-[inset_0_0_0_1px_rgb(212_255_58/0.45)] text-chalk',
+  success: 'shadow-[inset_0_0_0_1px_rgb(242_179_61/0.45)] text-chalk',
   danger: 'shadow-[inset_0_0_0_1px_rgb(255_90_78/0.5)] text-chalk',
 };
 
