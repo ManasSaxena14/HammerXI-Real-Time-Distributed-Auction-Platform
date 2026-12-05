@@ -451,15 +451,19 @@ export function RoomPage() {
       </div>
     ) : null;
 
+  // The auto-bid on this lot, and whether the price has gone past it: then the box opens again,
+  // empty, so a higher ceiling can be set
+  const armed =
+    bidder && lot && room.autoBids[bidder]?.playerId === lot.playerId
+      ? room.autoBids[bidder]
+      : undefined;
+  const armedSpent = Boolean(armed && lot?.leaderId !== bidder && nextAmount > armed.max);
   const autoBid =
     lot && snapshot && biddableTeamIds.length > 0 && !sealed ? (
       <AutoBid
         key={`${bidder}:${lot.playerId}`}
-        current={
-          bidder && room.autoBids[bidder]?.playerId === lot.playerId
-            ? room.autoBids[bidder].max
-            : null
-        }
+        current={armed && !armedSpent ? armed.max : null}
+        spent={armed && armedSpent ? armed.max : null}
         minimum={nextAmount}
         disabled={connection !== 'live' || snapshot.phase !== 'bidding'}
         onSet={armAutoBid}

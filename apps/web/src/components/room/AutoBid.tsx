@@ -6,6 +6,8 @@ import { cn } from '../../lib/cn';
 interface AutoBidProps {
   // The ceiling armed for this lot, if any
   current: number | null;
+  // A ceiling the price has already gone past, so the owner can set a higher one
+  spent: number | null;
   minimum: number;
   disabled: boolean;
   onSet: (max: number | null) => Promise<string | null>;
@@ -13,7 +15,12 @@ interface AutoBidProps {
 
 // Proxy bidding: the server answers every rival bid for this team, one step at a time, up to the
 // ceiling. Only this team ever sees the number.
-export function AutoBid({ current, minimum, disabled, onSet }: AutoBidProps) {
+// Gives the keyboard back to the room, so Space and B bid again straight after arming
+const releaseFocus = () => {
+  if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+};
+
+export function AutoBid({ current, spent, minimum, disabled, onSet }: AutoBidProps) {
   const { format: money, units } = useMoney();
   const unit = units.large;
   const [value, setValue] = useState('');
@@ -28,15 +35,20 @@ export function AutoBid({ current, minimum, disabled, onSet }: AutoBidProps) {
       return;
     }
     setSaving(true);
-    setError(await onSet(max));
+    const failed = await onSet(max);
+    setError(failed);
     setSaving(false);
-    setValue('');
+    if (!failed) {
+      setValue('');
+      releaseFocus();
+    }
   }
 
   async function clear() {
     setSaving(true);
     setError(await onSet(null));
     setSaving(false);
+    releaseFocus();
   }
 
   return (
@@ -105,6 +117,13 @@ export function AutoBid({ current, minimum, disabled, onSet }: AutoBidProps) {
             Arm
           </button>
         </form>
+      )}
+      {spent !== null && current === null && !error && (
+        <p className="mt-2 text-small text-haze" aria-live="polite">
+          The price went past your{' '}
+          <span className="font-semibold text-chalk tabular">{money(spent)}</span> auto-bid. Set a
+          higher one, or bid yourself.
+        </p>
       )}
       {error && (
         <p id="auto-bid-error" className="mt-2 text-small text-flare">
